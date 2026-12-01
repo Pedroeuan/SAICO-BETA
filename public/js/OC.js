@@ -1,5 +1,5 @@
 
-    /*Selección de Firmas */
+    /*SelecciÃƒÂ³n de Firmas */
     document.addEventListener('DOMContentLoaded', function() {
     const numFirmasLocal = localStorage.getItem(document.querySelectorAll("form")[1].id+'_numFirmas');
     const numFirmasSelect = document.getElementById('numFirmas');
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function toggleCliente() {
         const valor = document.querySelector('input[name="TieneCliente"]:checked').value;
-
+        //console.log('Valor seleccionado:', valor);
         if (valor === 'si') {
             // Mostrar select
             select.style.display = 'block';
@@ -82,14 +82,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
             input.value = '';   // limpiar input
 
-        } else {
-            // Mostrar input vacío
+        } else if (valor === 'no') {
+            // Mostrar input vacÃƒÂ­o
             select.style.display = 'none';
             input.style.display  = 'block';
 
             select.value = '';  // limpiar select
-            input.value  = '';  // aseguramos vacío
-            input.focus();      // cursor automático
+            input.value  = '';  // aseguramos vacÃƒÂ­o
+            input.focus();      // cursor automÃƒÂ¡tico
+        }
+        else if (valor === 'n/a'){
+            // Mostrar input vacÃƒÂ­o
+            select.style.display = 'none';
+            input.style.display  = 'block';
+
+            input.value  = 'N/A';  // aseguramos vacÃƒÂ­o
+            input.readOnly = true; // hacer el input de solo lectura
+            input.focus();      // cursor automÃƒÂ¡tico
         }
     }
 
@@ -98,6 +107,54 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     toggleCliente(); // ejecutar al cargar
+});
+
+/*OC */
+/*check del OC, si y no */
+document.addEventListener('DOMContentLoaded', function () {
+
+    const radios = document.querySelectorAll('input[name="TieneOC"]');
+    const select = document.getElementById('campoOCInput');
+    const input  = document.getElementById('campoOCInputNA');
+
+    function toggleOC() {
+        const valor = document.querySelector('input[name="TieneOC"]:checked').value;
+        //console.log('Valor seleccionado:', valor);
+        if (valor === 'si') {
+            // Mostrar campo editable
+            select.style.display = 'block';
+            input.style.display  = 'none';
+
+            select.disabled = false;
+            input.disabled = true;
+            input.value = '';   // limpiar input
+
+        } /*else if (valor === 'no') {
+            // Mostrar input vacÃƒÂ­o
+            select.style.display = 'none';
+            input.style.display  = 'block';
+
+            select.value = '';  // limpiar select
+            input.value  = '';  // aseguramos vacÃƒÂ­o
+            input.focus();      // cursor automÃƒÂ¡tico
+        }*/
+        else if (valor === 'n/a'){
+            select.style.display = 'none';
+            select.disabled = true;
+            input.disabled = false;
+            input.style.display  = 'block';
+
+            input.value  = 'N/A';  // aseguramos vacÃƒÂ­o
+            input.readOnly = true; // hacer el input de solo lectura
+            input.focus();      // cursor automÃƒÂ¡tico
+        }
+    }
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', toggleOC);
+    });
+
+    toggleOC(); // ejecutar al cargar
 });
 
 /*check del contrato, si y no */
@@ -109,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
     radios.forEach(radio => {
         radio.addEventListener("change", async function () {
 
-            // 💾 Guardar selección
+            // Ã°Å¸â€™Â¾ Guardar selecciÃƒÂ³n
             sessionStorage.setItem("TieneContrato", this.value);
 
             if (this.value === "si") {
@@ -123,7 +180,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (this.value === "no") {
                 //console.log("Seleccionado: no");
-                campoContrato.readOnly = false;
+                campoContrato.readOnly = true;
                 campoContrato.required = false;
                 campoContrato.placeholder = "Generando contrato interno...";
 
@@ -139,10 +196,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     alert("No se pudo generar el contrato interno");
                 }
             }
+            if( this.value === "n/a") {
+                //console.log("Seleccionado: n/a");
+                campoContrato.readOnly = true;
+                campoContrato.required = false;
+                campoContrato.value = "N/A";
+                campoContrato.placeholder = "N/A";
+            }
         });
     });
 
-    // 🔄 Restaurar selección al recargar
+    // Ã°Å¸â€â€ž Restaurar selecciÃƒÂ³n al recargar
     const seleccionado = sessionStorage.getItem("TieneContrato");
 
     if (seleccionado) {
@@ -211,9 +275,9 @@ document.addEventListener("DOMContentLoaded", function () {
             $('input[name="Total"]').val(((subtotalCents + taxCents) / 100).toFixed(2));
         }
 
-        // Datos del catálogo pasados desde la vista Blade
+        // Datos del catÃƒÂ¡logo pasados desde la vista Blade
         var catalogoData = (typeof catalogo !== 'undefined') ? catalogo : [];
-        //console.log("Datos del catálogo:", catalogoData); // Verificar los datos del catálogo   
+        //console.log("Datos del catÃƒÂ¡logo:", catalogoData); // Verificar los datos del catÃƒÂ¡logo   
 
         $('#addRowBtn').click(function() {
             rowCount++;
@@ -228,7 +292,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </td>
                 <td><textarea class="form-control descripcion-input" name="descripcion[]" placeholder="Descripcion"></textarea></td>
                 <td class="text-center">
-                    <img class="catalogo-preview-img" src="" alt="Imagen del catálogo" style="width: 52px; height: 52px; object-fit: contain; border-radius: 8px; border: 1px solid #ddd; display: none;">
+                    <img class="catalogo-preview-img" src="" alt="Imagen del catÃƒÂ¡logo" style="width: 52px; height: 52px; object-fit: contain; border-radius: 8px; border: 1px solid #ddd; display: none;">
                     <span class="catalogo-preview-placeholder text-muted small" style="display: block;">Sin imagen</span>
                 </td>
                 <td><input type="number" class="form-control cantidad-input" name="cantidad[]" placeholder="Cantidad" min="0" step="any"></td>
@@ -243,7 +307,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         $('#dynamicTable').on('input', '.cantidad-input, .valor-unitario-input', calculateTotals);
 
-        // Autocompletar descripción, unidad e imagen al seleccionar del catálogo
+        // Autocompletar descripciÃƒÂ³n, unidad e imagen al seleccionar del catÃƒÂ¡logo
         $('#dynamicTable').on('change', '.catalogo-select', function() {
             var selectedOption = $(this).find('option:selected');
             var descripcion = selectedOption.data('descripcion') || '';
@@ -284,7 +348,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const item = row.querySelector('input[name="item[]"]')?.value || '';
                 const catalogoSelect = row.querySelector('select[name="catalogo[]"]');
                 const catalogo = catalogoSelect?.value || '';
-                // Obtener la ruta de la imagen del catálogo seleccionado
+                // Obtener la ruta de la imagen del catÃƒÂ¡logo seleccionado
                 const catalogoOption = catalogoSelect?.querySelector('option:checked');
                 const imagen = catalogoOption?.dataset.imagen || '';
                 const descripcion = row.querySelector('.descripcion-input')?.value || '';

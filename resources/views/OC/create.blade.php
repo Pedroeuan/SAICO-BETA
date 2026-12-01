@@ -75,6 +75,11 @@
                                                     <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_no" value="no">
                                                     <label class="form-check-label" for="contrato_no">No</label>
                                                 </div>
+
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_n_a" value="n/a">
+                                                    <label class="form-check-label" for="contrato_n_a">N/A</label>
+                                                </div>
                                             </div>
 
                                             <!-- Input visible solo si es "SI" -->
@@ -129,6 +134,9 @@
                                                     </label>
                                                     <label>
                                                         <input type="radio" name="TieneCliente" value="no"> No
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneCliente" value="n/a"> N/A
                                                     </label>
                                                 </span>
                                             </label>
@@ -252,7 +260,16 @@
                                     <div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="col-form-label" for="inputSuccess">Número de Orden de Compra</label>
-                                            <input type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}">
+                                                <span class="ml-3">
+                                                    <label class="mr-2">
+                                                        <input type="radio" name="TieneOC" value="si" checked> Sí
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneOC" value="n/a"> N/A
+                                                    </label>
+                                                </span>
+                                                <input id="campoOCInput" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}">
+                                                <input id="campoOCInputNA" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}">
                                             @error('Numero_OC')
                                                     <div class="invalid-feedback"><span>{{ $message }}</span></div>
                                             @enderror

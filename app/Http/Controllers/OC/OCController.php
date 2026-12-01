@@ -129,10 +129,10 @@ class OCController extends Controller
     public function storeOC(Request $request)
     {
         //
-        //$request->all();
+        $request->all();
         $request->validate([
             //'Contrato' => 'required|string',
-            'TieneCliente' => 'required|in:si,no',
+            'TieneCliente' => 'required|in:si,no,n/a',
             //'Numero_OC' => 'required|string',
             //'Requisicion' => 'required|string',
             //'Proyecto' => 'required|string',
@@ -152,10 +152,10 @@ class OCController extends Controller
 
             // Si el usuario altera el value o no llegue, se recalcula en backend
             $actual = $request->input('Contrato');
-            if($actual === 'N/A' || $actual === 'n/a' || $actual === null || $actual === '') {
+            /*if($actual === 'N/A' || $actual === 'n/a' || $actual === null || $actual === '') {
                 $actual = 'N/A';
                 $OC->Contrato = $actual;
-            }
+            }*/
             // Verificar que realmente tenga el formato correcto
             if (!$actual || !preg_match('/^AICO-INT-[0-9]{4}$/', $actual)) {
 
@@ -171,8 +171,11 @@ class OCController extends Controller
                 // Si el frontend envia un contrato valido, se utiliza ese
                 $OC->Contrato = $actual;
             }
+        } elseif ($request->input('TieneContrato') === "si") {
+            $OC->Contrato = $request->input('Contrato');
         } else {
-            $OC->Contrato = $request->input('Contrato', $EsperaDato);
+            $OC->Contrato = $request->input('Contrato', 'N/A');
+            
         }
 
         /* NumCotizacion*/
@@ -220,7 +223,13 @@ class OCController extends Controller
 
                 $OC->idClientes = $NewCliente->idClientes;
             }
-        }
+        }/*elseif($request->input('TieneCliente') === 'N/A') {
+            // Si el usuario seleccionó "si" pero no proporcionó un cliente válido
+            return back()->withErrors([
+                'ClienteSelect' => 'Por favor, selecciona un cliente válido.',
+            ])->withInput();
+
+        }*/
 
         /* Tipo_servicio*/
         if($request->input('Contacto')==null)
@@ -283,12 +292,22 @@ class OCController extends Controller
         }else{
             $detallesOCModel->Vigencia = $request->input('Vigencia');
         }
-        /* Numero_OC*/
-        if($request->input('Numero_OC')==null)
-        {
+        /* Numero_OC */
+        // ==========================
+        // Logica para manejar OC
+        // ==========================
+        // Se usa el campo realmente visible: campoOCInput para "Sí"
+        // y campoOCInputNA para "N/A".
+        $ocNombre = $request->input('TieneOC') === 'si'
+            ? $request->input('campoOCInput')
+            : $request->input('campoOCInputNA');
+
+        $ocNombre = trim((string) $ocNombre);
+
+        if ($ocNombre === '' || $ocNombre === null) {
             $OC->Num_OC = $EsperaDato;
-        }else{
-            $OC->Num_OC = $request->input('Numero_OC');
+        } else {
+            $OC->Num_OC = $ocNombre;
         }
 
         /* Requisicion*/
