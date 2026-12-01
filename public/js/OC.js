@@ -1,5 +1,5 @@
 
-    /*SelecciÃƒÂ³n de Firmas */
+    /*Seleccion de Firmas */
     document.addEventListener('DOMContentLoaded', function() {
     const numFirmasLocal = localStorage.getItem(document.querySelectorAll("form")[1].id+'_numFirmas');
     const numFirmasSelect = document.getElementById('numFirmas');
@@ -83,22 +83,22 @@ document.addEventListener('DOMContentLoaded', function () {
             input.value = '';   // limpiar input
 
         } else if (valor === 'no') {
-            // Mostrar input vacÃƒÂ­o
+            // Mostrar input vaci­o
             select.style.display = 'none';
             input.style.display  = 'block';
 
             select.value = '';  // limpiar select
-            input.value  = '';  // aseguramos vacÃƒÂ­o
-            input.focus();      // cursor automÃƒÂ¡tico
+            input.value  = '';  // aseguramos vaci­o
+            input.focus();      // cursor automatico
         }
         else if (valor === 'n/a'){
-            // Mostrar input vacÃƒÂ­o
+            // Mostrar input vaci­o
             select.style.display = 'none';
             input.style.display  = 'block';
 
-            input.value  = 'N/A';  // aseguramos vacÃƒÂ­o
+            input.value  = 'N/A';  // aseguramos vaci­o
             input.readOnly = true; // hacer el input de solo lectura
-            input.focus();      // cursor automÃƒÂ¡tico
+            input.focus();      // cursor automatico
         }
     }
 
@@ -108,7 +108,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
     toggleCliente(); // ejecutar al cargar
 });
+/*OC original*/
+/*check del OC, si y no */
+document.addEventListener('DOMContentLoaded', function () {
 
+    const radios = document.querySelectorAll('input[name="TieneOCOriginal"]');
+    const select = document.getElementById('campoOCOriginal');
+    const input  = document.getElementById('campoOCInputNA2');
+
+    function toggleOCOriginal() {
+        const valor = document.querySelector('input[name="TieneOCOriginal"]:checked').value;
+
+        if (valor === 'si') {
+            select.style.display = 'block';
+            select.disabled = false;
+            input.style.display = 'none';
+            input.disabled = true;
+            input.value = '';
+        } else if (valor === 'n/a') {
+            select.style.display = 'none';
+            select.disabled = true;
+            input.style.display = 'block';
+            input.disabled = false;
+            input.value = 'N/A';
+            input.readOnly = true;
+            input.focus();
+        }
+    }
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', toggleOCOriginal);
+    });
+
+    toggleOCOriginal(); // ejecutar al cargar
+});
 /*OC */
 /*check del OC, si y no */
 document.addEventListener('DOMContentLoaded', function () {
@@ -130,13 +163,13 @@ document.addEventListener('DOMContentLoaded', function () {
             input.value = '';   // limpiar input
 
         } /*else if (valor === 'no') {
-            // Mostrar input vacÃƒÂ­o
+            // Mostrar input vaci­o
             select.style.display = 'none';
             input.style.display  = 'block';
 
             select.value = '';  // limpiar select
-            input.value  = '';  // aseguramos vacÃƒÂ­o
-            input.focus();      // cursor automÃƒÂ¡tico
+            input.value  = '';  // aseguramos vaci­o
+            input.focus();      // cursor automatico
         }*/
         else if (valor === 'n/a'){
             select.style.display = 'none';
@@ -144,9 +177,9 @@ document.addEventListener('DOMContentLoaded', function () {
             input.disabled = false;
             input.style.display  = 'block';
 
-            input.value  = 'N/A';  // aseguramos vacÃƒÂ­o
+            input.value  = 'N/A';  // aseguramos vaci­o
             input.readOnly = true; // hacer el input de solo lectura
-            input.focus();      // cursor automÃƒÂ¡tico
+            input.focus();      // cursor automatico
         }
     }
 
@@ -166,7 +199,7 @@ document.addEventListener("DOMContentLoaded", function () {
     radios.forEach(radio => {
         radio.addEventListener("change", async function () {
 
-            // Ã°Å¸â€™Â¾ Guardar selecciÃƒÂ³n
+            // Guardar seleccion
             sessionStorage.setItem("TieneContrato", this.value);
 
             if (this.value === "si") {
@@ -206,7 +239,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Ã°Å¸â€â€ž Restaurar selecciÃƒÂ³n al recargar
+    // Restaurar seleccion al recargar
     const seleccionado = sessionStorage.getItem("TieneContrato");
 
     if (seleccionado) {
@@ -275,9 +308,9 @@ document.addEventListener("DOMContentLoaded", function () {
             $('input[name="Total"]').val(((subtotalCents + taxCents) / 100).toFixed(2));
         }
 
-        // Datos del catÃƒÂ¡logo pasados desde la vista Blade
+        // Datos del catalogo pasados desde la vista Blade
         var catalogoData = (typeof catalogo !== 'undefined') ? catalogo : [];
-        //console.log("Datos del catÃƒÂ¡logo:", catalogoData); // Verificar los datos del catÃƒÂ¡logo   
+        //console.log("Datos del catalogo:", catalogoData); // Verificar los datos del catalogo   
 
         $('#addRowBtn').click(function() {
             rowCount++;
@@ -292,7 +325,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </td>
                 <td><textarea class="form-control descripcion-input" name="descripcion[]" placeholder="Descripcion"></textarea></td>
                 <td class="text-center">
-                    <img class="catalogo-preview-img" src="" alt="Imagen del catÃƒÂ¡logo" style="width: 52px; height: 52px; object-fit: contain; border-radius: 8px; border: 1px solid #ddd; display: none;">
+                    <img class="catalogo-preview-img" src="" alt="Imagen del catÃƒÆ’Ã‚Â¡logo" style="width: 52px; height: 52px; object-fit: contain; border-radius: 8px; border: 1px solid #ddd; display: none;">
                     <span class="catalogo-preview-placeholder text-muted small" style="display: block;">Sin imagen</span>
                 </td>
                 <td><input type="number" class="form-control cantidad-input" name="cantidad[]" placeholder="Cantidad" min="0" step="any"></td>
@@ -307,7 +340,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         $('#dynamicTable').on('input', '.cantidad-input, .valor-unitario-input', calculateTotals);
 
-        // Autocompletar descripciÃƒÂ³n, unidad e imagen al seleccionar del catÃƒÂ¡logo
+        // Autocompletar descripcion, unidad e imagen al seleccionar del catalogo
         $('#dynamicTable').on('change', '.catalogo-select', function() {
             var selectedOption = $(this).find('option:selected');
             var descripcion = selectedOption.data('descripcion') || '';
@@ -348,7 +381,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const item = row.querySelector('input[name="item[]"]')?.value || '';
                 const catalogoSelect = row.querySelector('select[name="catalogo[]"]');
                 const catalogo = catalogoSelect?.value || '';
-                // Obtener la ruta de la imagen del catÃƒÂ¡logo seleccionado
+                // Obtener la ruta de la imagen del catalogo seleccionado
                 const catalogoOption = catalogoSelect?.querySelector('option:checked');
                 const imagen = catalogoOption?.dataset.imagen || '';
                 const descripcion = row.querySelector('.descripcion-input')?.value || '';

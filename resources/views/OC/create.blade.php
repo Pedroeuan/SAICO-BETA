@@ -296,8 +296,6 @@
                                         </div>
                                     </div>
 
-
-
                                     {{--<div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="col-form-label" for="inputSuccess">Fecha</label>
@@ -315,7 +313,16 @@
                                     <div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="col-form-label" for="inputSuccess">Cargar Orden de Compra Original</label>
-                                            <input type="file" class="form-control inputForm @if ($errors->any()) is-invalid @endif" name="OC_archivo" placeholder="">
+                                                <span class="ml-3">
+                                                    <label class="mr-2">
+                                                        <input type="radio" name="TieneOCOriginal" value="si" checked> Sí
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneOCOriginal" value="n/a"> N/A
+                                                    </label>
+                                                </span>
+                                            <input id="campoOCOriginal" type="file" class="form-control inputForm @if ($errors->any()) is-invalid @endif" name="OC_archivo" placeholder="">
+                                            <input id="campoOCInputNA2" type="text" class="form-control inputForm @error('OC_archivo') is-invalid @enderror" name="OC_archivo"  value="{{old('OC_archivo')}}">
                                             @if ($errors->any())
                                                 <div class="invalid-feedback">Por favor, vuelva a cargar el archivo de ser necesario.</div>
                                             @endif
