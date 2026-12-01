@@ -136,3 +136,65 @@ document.addEventListener('DOMContentLoaded', function () {
 
     mostrarFirmas(numFirmasSelect.value || '1');
     });
+
+    /*check del contrato, si y no */
+document.addEventListener("DOMContentLoaded", function () {
+
+    const radios = document.getElementsByName("TieneContrato");
+    const campoContrato = document.getElementById("campoContrato");
+
+    radios.forEach(radio => {
+        radio.addEventListener("change", async function () {
+
+            // Guardar seleccion
+            sessionStorage.setItem("TieneContrato", this.value);
+
+            if (this.value === "si") {
+                //console.log("Seleccionado: si");
+                campoContrato.readOnly = false;
+                campoContrato.required = true;
+                campoContrato.value = "";
+                campoContrato.placeholder = "Ejemplo: 640853841";
+                return;
+            }
+
+            if (this.value === "no") {
+                //console.log("Seleccionado: no");
+                campoContrato.readOnly = true;
+                campoContrato.required = false;
+                campoContrato.placeholder = "Generando contrato interno...";
+
+                try {
+                    const response = await fetch('/api/siguiente-contrato-interno');
+                    const data = await response.json();
+
+                    const nuevoContrato = data.siguiente;
+                    campoContrato.value = nuevoContrato;
+
+                } catch (error) {
+                    console.error("Error al obtener el contrato interno:", error);
+                    alert("No se pudo generar el contrato interno");
+                }
+            }
+            if( this.value === "n/a") {
+                //console.log("Seleccionado: n/a");
+                campoContrato.readOnly = true;
+                campoContrato.required = false;
+                campoContrato.value = "N/A";
+                campoContrato.placeholder = "N/A";
+            }
+        });
+    });
+
+    // Restaurar seleccion al recargar
+    const seleccionado = sessionStorage.getItem("TieneContrato");
+
+    if (seleccionado) {
+        const radioGuardado = [...radios].find(r => r.value === seleccionado);
+
+        if (radioGuardado) {
+            radioGuardado.checked = true;
+            radioGuardado.dispatchEvent(new Event("change"));
+        }
+    }
+});

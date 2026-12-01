@@ -58,11 +58,36 @@
                                             </div>
                                         </div>
                                     @endif
-
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="inputSuccess">Contrato</label>
-                                            <input type="text" class="form-control inputForm" name="Contrato" placeholder="Ejemplo: 640853841" value="{{ $OC->Contrato}}">
+                                            <label class="col-form-label">
+                                                ¿Contrato existente?
+                                            </label>
+
+                                            <div class="ml-3 d-inline-block align-middle">
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_si" value="si" checked>
+                                                    <label class="form-check-label" for="contrato_si">Sí</label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_no" value="no">
+                                                    <label class="form-check-label" for="contrato_no">No</label>
+                                                </div>
+
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_n_a" value="n/a">
+                                                    <label class="form-check-label" for="contrato_n_a">N/A</label>
+                                                </div>
+                                            </div>
+
+                                            <!-- Input visible solo si es "SI" -->
+                                            <input type="text"
+                                                id="campoContrato"
+                                                class="form-control inputForm"
+                                                name="Contrato"
+                                                placeholder="Ejemplo: 640853841"
+                                                value="{{ old('Contrato', $OC->Contrato) }}"
+                                                required>
                                         </div>
                                     </div>
 

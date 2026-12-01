@@ -310,8 +310,11 @@ let table = new DataTable('#tablaJs', {
                             Swal.fire("Error!", response.message, "error");
                         }
                     },
-                    error: function() {
-                        Swal.fire("Error!", "No se pudo eliminar la OC puede que este relacionado a un registro, consultar al Administrador.", "error");
+                    error: function(xhr) {
+                        const mensaje = xhr.responseJSON && xhr.responseJSON.message
+                            ? xhr.responseJSON.message
+                            : "No se pudo eliminar la OC. Puede que este relacionada con otro registro; consultar al Administrador.";
+                        Swal.fire("Error!", mensaje, "error");
                     }
                 });
             } else if (result.isDenied) {

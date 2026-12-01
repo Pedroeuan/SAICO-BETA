@@ -327,7 +327,6 @@ class OCController extends Controller
 
         $OC->Estatus = $request->input('Estatus');
 
-
         // Validar que se ha enviado el archivo de factura
         if ($request->hasFile('OC_archivo') && $request->file('OC_archivo')->isValid()) {
             $pdf = $request->file('OC_archivo');
@@ -350,6 +349,8 @@ class OCController extends Controller
             // Guardar la ruta en la base de datos
             $OC->OC_archivo = $pdfPath;
         } else {
+            // Sin archivo (o seleccion N/A) se guarda el valor que las vistas
+            // reconocen como "sin archivo", no el texto N/A.
             $OC->OC_archivo = $EsperaDato;
         }
 
@@ -518,18 +519,61 @@ class OCController extends Controller
     public function updateOC(Request $request, $id)
     {
         //dd($request->all());
-        $request->validate([
+        /*$request->validate([
             'Numero_OC' => 'required|string',
             'Requisicion' => 'required|string',
             'Proyecto' => 'required|string',
             'Lugar_trabajo' => 'required|string',
-        ]);
+        ]);*/
 
         $OC = OC::find($id);
-        $detallesOCModel = detallesOC::find($id);
+
+        if (!$OC) {
+            return back()->withErrors([
+                'OC' => 'La orden de compra no existe.',
+            ]);
+        }
+
+        // El id de la ruta es el de la OC, no el de detalles_OC.
+        $detallesOCModel = detallesOC::firstOrNew(['idOC' => $OC->idOC]);
+	    // ==========================
+        // Logica para manejar Contrato
+        // ==========================
+        // Logica para manejar el campo Contrato
+        if ($request->input('TieneContrato') === "no") {
+
+            // Si el usuario altera el value o no llegue, se recalcula en backend
+            $actual = $request->input('Contrato');
+            /*if($actual === 'N/A' || $actual === 'n/a' || $actual === null || $actual === '') {
+                $actual = 'N/A';
+                $OC->Contrato = $actual;
+            }*/
+            // Verificar que realmente tenga el formato correcto
+            if (!$actual || !preg_match('/^AICO-INT-[0-9]{4}$/', $actual)) {
+
+                $registros = OC::where('Contrato', 'LIKE', 'AICO-INT-%')
+                            ->orderBy('Contrato', 'DESC')
+                            ->value('Contrato');
+                $ultimoNumero = $registros ? intval(substr($registros, strrpos($registros, '-') + 1)) : 0;
+                $nuevo = "AICO-INT-" . str_pad($ultimoNumero + 1, 4, '0', STR_PAD_LEFT);
+
+                $OC->Contrato = $nuevo;
+
+            } else {
+                // Si el frontend envia un contrato valido, se utiliza ese
+                $OC->Contrato = $actual;
+            }
+        } elseif ($request->input('TieneContrato') === "si") {
+            $OC->Contrato = $request->input('Contrato');
+        } else {
+            $OC->Contrato = $request->input('Contrato', 'N/A');
+            
+        }
+
         // Actualizar los datos de la OC
         $OC->update([
-            'Contrato' => $request->input('Contrato'),
+            // Se usa el valor ya calculado por la logica de Contrato.
+            'Contrato' => $OC->Contrato,
             'Num_OC' => $request->input('Numero_OC'),
             'Requisicion' => $request->input('Requisicion'),
             'Proyecto' => $request->input('Proyecto'),
@@ -778,24 +822,35 @@ class OCController extends Controller
             ], 404);
         }
 
-        // Eliminar el archivo asociado desde storage/app/public/Ventas/OC.
+        try {
+            // Primero se eliminan todos los registros que dependen de la OC.
+            // Si queda alguno, MySQL bloquea el DELETE por las llaves foraneas.
+            DB::transaction(function () use ($OC) {
+                DB::table('lineal_ideal')->where('idOC', $OC->idOC)->delete();
+                DB::table('firmantes_oc')->where('idOC', $OC->idOC)->delete();
+                OCComentario::where('idOC', $OC->idOC)->delete();
+                detallesOC::where('idOC', $OC->idOC)->delete();
+
+                $OC->delete();
+            });
+        } catch (\Throwable $e) {
+            Log::error('Error al eliminar la OC ' . $OC->idOC . ': ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo eliminar la OC. Puede que siga relacionada con otro registro.',
+            ], 500);
+        }
+
+        // El archivo se elimina despues de que la transaccion haya confirmado.
         if ($OC->OC_archivo && Storage::disk('public')->exists($OC->OC_archivo)) {
             Storage::disk('public')->delete($OC->OC_archivo);
         }
 
-        // Eliminar los detalles de la OC
-        $detallesOC = detallesOC::where('idOC', $OC->idOC)->first();
-        if($detallesOC)
-            {
-                $detallesOC->delete();
-            }
-
-        // El historial tiene llave foranea hacia OC; se elimina primero.
-        OCComentario::where('idOC', $OC->idOC)->delete();
-
-        $OC->delete();
-         // Responder con exito
-        return response()->json(['success' => true, 'message' => 'Orden de compra eliminada exitosamente']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Orden de compra eliminada exitosamente',
+        ]);
     }
 
     /**

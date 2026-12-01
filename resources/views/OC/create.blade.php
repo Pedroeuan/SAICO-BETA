@@ -58,7 +58,6 @@
                             <form id="OC" action="{{route('OC.storeOC')}}" method="post" enctype="multipart/form-data">
                                 @csrf 
                                 <div class="row">
-
                                     
                                     <div class="col-sm-4">
                                         <div class="form-group">
@@ -66,7 +65,7 @@
                                                 ¿Contrato existente?
                                             </label>
 
-                                            <div class="ml-3">
+                                            <div class="ml-3 d-inline-block align-middle">
                                                 <div class="form-check form-check-inline">
                                                     <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_si" value="si" checked>
                                                     <label class="form-check-label" for="contrato_si">Sí</label>
