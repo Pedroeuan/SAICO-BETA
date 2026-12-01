@@ -499,7 +499,7 @@
         </th>
         <td class="line">
             <div class="linea-general">
-                {{ $Detalles_Generales['Contrato'] ?? '' }}
+                {{ ($Detalles_Generales['Contrato_Reporte'] ?? '') !== '' ? $Detalles_Generales['Contrato_Reporte'] : ($Detalles_Generales['Contrato'] ?? '') }}
             </div>
         </td>
     </tr>

@@ -56,6 +56,19 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class FOR_PIMP_04_02Controller extends Controller
 {
+    /** Mantiene separado el contrato interno del contrato visible en el informe. */
+    private function contratoReporteCaracterizacion(array $detalles): array
+    {
+        $contrato = trim((string) ($detalles['Contrato'] ?? ''));
+        $contratoReporte = trim((string) ($detalles['Contrato_Reporte'] ?? ''));
+
+        $detalles['Contrato_Reporte'] = $contratoReporte !== ''
+            ? $contratoReporte
+            : (str_starts_with($contrato, 'AICO-INT-') ? 'N/A' : $contrato);
+
+        return $detalles;
+    }
+
     /** Devuelve las rutas posibles de un PDF guardado en BD sin asumir un solo prefijo. */
     private function getPdfCandidatePaths($rutaDb)
     {
@@ -1381,6 +1394,7 @@ class FOR_PIMP_04_02Controller extends Controller
             'Detalles_Generales.No_Reporte' => 'nullable|string',
             'Detalles_Generales.Cliente' => 'nullable|string',
             'Detalles_Generales.Contrato' => 'nullable|string',
+            'Detalles_Generales.Contrato_Reporte' => 'nullable|string|max:255',
             'Detalles_Generales.Proyecto' => 'nullable|string',
             'Detalles_Generales.Orden_Trabajo' => 'nullable|string',
             'Detalles_Generales.Folio' => 'nullable|string',
@@ -1612,6 +1626,10 @@ class FOR_PIMP_04_02Controller extends Controller
                 $validatedData['Detalles_Generales']['Contrato'] = $actual;
             }
         }
+
+        $validatedData['Detalles_Generales'] = $this->contratoReporteCaracterizacion(
+            $validatedData['Detalles_Generales']
+        );
 
         // El servidor recalcula dureza y congela la norma/XRF dentro del JSON del reporte.
         $this->guardarPromedioDureza($request, $validatedData['Datos_Equipo']);
@@ -1950,6 +1968,7 @@ class FOR_PIMP_04_02Controller extends Controller
             'Detalles_Generales.No_Reporte' => 'nullable|string',
             'Detalles_Generales.Cliente' => 'nullable|string',
             'Detalles_Generales.Contrato' => 'nullable|string',
+            'Detalles_Generales.Contrato_Reporte' => 'nullable|string|max:255',
             'Detalles_Generales.Proyecto' => 'nullable|string',
             'Detalles_Generales.Orden_Trabajo' => 'nullable|string',
             'Detalles_Generales.Folio' => 'nullable|string',
@@ -2191,6 +2210,9 @@ class FOR_PIMP_04_02Controller extends Controller
 
         // Conservar cualquier informacion previa que no venga en el formulario de edicion.
         $validatedData['Detalles_Generales'] = array_merge($detallesActuales, $validatedData['Detalles_Generales']);
+        $validatedData['Detalles_Generales'] = $this->contratoReporteCaracterizacion(
+            $validatedData['Detalles_Generales']
+        );
         $validatedData['Datos_Equipo'] = array_merge($datosEquipoActuales, $validatedData['Datos_Equipo']);
 
         // Recalcula valores derivados y actualiza la copia histórica seleccionada por el usuario.
