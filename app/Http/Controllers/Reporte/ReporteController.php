@@ -605,6 +605,13 @@ class ReporteController extends Controller
         /*Obtener el Nombre del Formato */
         $Nombre_Formato = $Buscar_idFormato->Nombre;
         $idProcedimiento = $Buscar_idFormato->idProcedimiento;
+        if ($Nombre_Formato === 'FOR-PIMP-06_B/01') {
+            // Mostrar en edición el nombre vigente del catálogo, no la copia
+            // histórica guardada cuando se creó el reporte.
+            $procedimiento06B = Procedimiento::find($idProcedimiento);
+            $Detalles_Generales['idProcedimiento'] = $procedimiento06B?->idProcedimiento;
+            $Detalles_Generales['Procedimiento'] = $procedimiento06B?->Nombre ?? '';
+        }
         if ($Nombre_Formato === 'FOR-PINS-16-01') {
             $procedimiento16 = Procedimiento::find($idProcedimiento);
             $Detalles_Generales['idProcedimiento'] = $procedimiento16?->idProcedimiento;
