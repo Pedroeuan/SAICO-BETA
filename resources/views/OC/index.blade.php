@@ -121,7 +121,17 @@
                                 <td>{{ $OCS->formatted_date }}</td>                   
                         @endif
                         <td>{{ $OCS->Tipo_servicio }}</td>
-                        <td class="estatusOC">{{ $OCS->Estatus }}</td>
+                        <td class="estatusOC">
+                            {{ $OCS->Estatus }}
+                            @if (($OCS->cambios_sin_ver ?? 0) > 0)
+                                <a href="{{ route('OC.revisionPDF', ['id' => $OCS->idOC]) }}"
+                                   class="badge badge-warning d-block mt-1 text-decoration-none"
+                                   title="El revisor modificó campos que aún no has revisado">
+                                    <i class="fas fa-user-edit"></i>
+                                    {{ $OCS->cambios_sin_ver }} cambio(s) del revisor
+                                </a>
+                            @endif
+                        </td>
                         {{--@if($OCS->OC_archivo == 'ESPERA DE DATO' || $OCS->OC_archivo == 'ESPERA DE DATOS')
                                 <td>
                                     <a target="_blank" class="btn btn-secondary" role="button"><i class="fa fa-ban" aria-hidden="true"></i></a>
@@ -138,8 +148,8 @@
                             <button type="button" class="btn btn-info btnEnviar" idOC="{{$OCS->idOC}}"><i class="far fa-envelope-open" aria-hidden="true"></i></button>
                         </td>
                         <td>
-                            @if (!empty($OCS->Revision_Marcas) && $OCS->Revision_Marcas !== '[]')
-                                <a href="{{ route('OC.revisionPDF', ['id' => $OCS->idOC]) }}" target="_blank" class="btn btn-danger" role="button" title="Ver el PDF con las marcas de la revisión">
+                            @if ((!empty($OCS->Revision_Marcas) && $OCS->Revision_Marcas !== '[]') || ($OCS->cambios_count ?? 0) > 0)
+                                <a href="{{ route('OC.revisionPDF', ['id' => $OCS->idOC]) }}" target="_blank" class="btn btn-danger" role="button" title="Ver la revisión y los cambios del revisor">
                                     <i class="fas fa-highlighter" aria-hidden="true"></i>
                                 </a>
                             {{--<a href="{{ route('OC.PDFMarcas', ['id' => $OCS->idOC]) }}" class="btn btn-outline-danger long-button" role="button" title="Descargar el PDF con las marcas incrustadas" download="OC_{{ $OCS->idOC }}_marcas.pdf">

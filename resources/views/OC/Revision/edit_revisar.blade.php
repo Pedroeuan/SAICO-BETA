@@ -93,7 +93,7 @@
 <br>
 <br>
 <br>
-<h3 align="center">Revisión de la Orden de Compra</h3>
+<h3 align="center">Revisión de la Cotización</h3>
 @if (!empty($OC->Revision_Autor) || stripos((string) $OC->Estatus, 'Revisado') === 0)
     <div class="text-center text-muted">
         <i class="fas fa-user-check"></i>
@@ -108,10 +108,14 @@
 @endphp
 <br>
 
+<form id="OC" action="{{ route('OC.updateOC_Revision', ['id' => $id]) }}" method="post" enctype="multipart/form-data">
+@csrf
+<input type="hidden" id="Revision_Marcas" name="Revision_Marcas" value="{{ old('Revision_Marcas', $OC->Revision_Marcas) }}">
+
 <div class="card card-outline card-primary mb-3">
     <div class="card-header">
         <h3 class="card-title mb-0">
-            <i class="fas fa-edit"></i> Editar datos de la Orden de Compra
+            <i class="fas fa-edit"></i> Editar datos de la Cotización
         </h3>
     </div>
     <div class="card-body">
@@ -126,6 +130,7 @@
             'Condiciones_Pago' => $Condiciones_Pago,
             'Condiciones_Generales' => $Condiciones_Generales,
             'numFirmas' => $numFirmas,
+            'sinFormulario' => true,
         ])
     </div>
 </div>
@@ -140,9 +145,6 @@
 
     <div class="card">
         <div class="card-body row">
-            <form id="OCRevision" action="{{ route('OC.updateOC_Revision', ['id' => $id]) }}" method="post" enctype="multipart/form-data">
-            @csrf 
-                <input type="hidden" id="Revision_Marcas" name="Revision_Marcas">
                 <section class="content">
                     <div class="row">
                         <div class="col-lg-8">
@@ -197,7 +199,7 @@
                                 </div>
                                 <div class="card-body p-2">
                                     <label for="Revision_OC" class="mb-1">Escribe una nueva observación</label>
-                                    <textarea form="OCRevision"
+                                    <textarea form="OC"
                                             name="Revision_OC"
                                             id="Revision_OC"
                                             class="form-control @error('Revision_OC') is-invalid @enderror"
@@ -225,10 +227,10 @@
                                     </div>
 
                                 </div>
-                            </form>
                         </div>
                     </div>
                 </section>
+</form>
 @stop
 
 

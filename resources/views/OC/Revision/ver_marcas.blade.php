@@ -105,6 +105,8 @@
     </div>
 </div>
 
+@include('OC.Revision.partials.cambios', ['cambios' => $cambios ?? collect()])
+
 <div id="oc-comentarios-historial" data-id="{{ $id }}">
 @include('OC.Revision.partials.comentarios', [
     'comentariosRevision' => $comentariosRevision ?? collect(),

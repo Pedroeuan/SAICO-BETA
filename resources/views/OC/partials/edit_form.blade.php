@@ -21,8 +21,10 @@
             : (in_array(strtoupper($numeroOCActual), ['', 'ESPERA DE DATO', 'ESPERA DE DATOS'], true) ? '' : $numeroOCActual)
     );
 @endphp
+                            @if (empty($sinFormulario))
                             <form id="OC" action="{{ route('OC.updateOC', ['id' => $id]) }}" method="post" enctype="multipart/form-data">
-                                @csrf 
+                                @csrf
+                            @endif
                                 <div class="row">
 
                                     @if (!empty($OC->Revision_Marcas) && $OC->Revision_Marcas !== '[]')
@@ -711,4 +713,6 @@
                                     </div>
 
                                 </div>
+                            @if (empty($sinFormulario))
                             </form>
+                            @endif
