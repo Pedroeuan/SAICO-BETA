@@ -4,6 +4,22 @@
     $comentariosVentas = $comentariosVentas ?? collect();
     $ultimoComentarioRevision = $ultimoComentarioRevision ?? $comentariosRevision->last();
     $ultimoComentarioVentas = $ultimoComentarioVentas ?? $comentariosVentas->last();
+
+    $clientesDisponibles = $Clientes ?? collect();
+    $clienteActual = trim((string) ($Nombre_Cliente ?? ''));
+    $tieneClienteSeleccionado = old('TieneCliente', strtoupper($clienteActual) === 'N/A' ? 'n/a' : 'si');
+    $clienteSeleccionado = old('ClienteSelect', $clienteActual);
+    $clienteInput = old('ClienteInput', strtoupper($clienteActual) === 'N/A' ? 'N/A' : '');
+
+    $numeroOCActual = trim((string) ($OC->Num_OC ?? ''));
+    $numeroOCEsNA = strtoupper($numeroOCActual) === 'N/A';
+    $tieneOCSeleccionado = old('TieneOC', $numeroOCEsNA ? 'n/a' : 'si');
+    $numeroOCValor = old(
+        'Numero_OC',
+        $numeroOCEsNA
+            ? 'N/A'
+            : (in_array(strtoupper($numeroOCActual), ['', 'ESPERA DE DATO', 'ESPERA DE DATOS'], true) ? '' : $numeroOCActual)
+    );
 @endphp
                             <form id="OC" action="{{ route('OC.updateOC', ['id' => $id]) }}" method="post" enctype="multipart/form-data">
                                 @csrf 
@@ -122,10 +138,53 @@
                                     </div>
 
 
-                                    <div class="col-sm-4">
+                                    {{--<div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="col-form-label">Cliente</label>
                                             <input type="text" class="form-control inputForm" name="Cliente" placeholder="Ejemplo: 640853841" value="{{ $Nombre_Cliente}}" readonly>
+                                        </div>
+                                    </div>--}}
+
+                                    <div class="row">
+                                    <div class="col-sm-4">
+                                        <div class="form-group">
+                                            <div class="col-form-label">¿Cliente existente?</div>
+                                            <span class="ml-3">
+                                                    <label class="mr-2">
+                                                        <input type="radio" name="TieneCliente" value="si" @if($tieneClienteSeleccionado === 'si') checked @endif> Sí
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneCliente" value="no" @if($tieneClienteSeleccionado === 'no') checked @endif> No
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneCliente" value="n/a" @if($tieneClienteSeleccionado === 'n/a') checked @endif> N/A
+                                                    </label>
+                                            </span>
+
+                                            <!-- SELECT cuando es SI -->
+                                            <select id="campoClienteSelect"
+                                                    class="form-select"
+                                                    name="ClienteSelect"
+                                                    @if($tieneClienteSeleccionado !== 'si') disabled @endif
+                                                    style="{{ $tieneClienteSeleccionado === 'si' ? '' : 'display:none;' }}">
+                                                <option value="" disabled>Seleccione un Cliente</option>
+                                                @foreach($clientesDisponibles as $Cliente)
+                                                    <option value="{{ $Cliente->Cliente }}" @if($clienteSeleccionado === $Cliente->Cliente) selected @endif>
+                                                        {{ $Cliente->Cliente }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+
+                                            <!-- INPUT cuando es NO -->
+                                            <input type="text"
+                                                id="campoClienteInput"
+                                                class="form-control inputForm mt-2"
+                                                name="ClienteInput"
+                                                placeholder="Ingrese nombre del cliente"
+                                                value="{{ $clienteInput }}"
+                                                @if($tieneClienteSeleccionado === 'si') disabled @endif
+                                                @if($tieneClienteSeleccionado === 'n/a') readonly @endif
+                                                style="{{ $tieneClienteSeleccionado === 'si' ? 'display:none;' : '' }}">
                                         </div>
                                     </div>
 
@@ -225,7 +284,16 @@
                                     <div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="col-form-label" for="inputSuccess">Número de Orden de Compra</label>
-                                            <input type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{ $OC->Num_OC }}">
+                                            <span class="ml-3">
+                                                    <label class="mr-2">
+                                                        <input type="radio" name="TieneOC" value="si" @if($tieneOCSeleccionado === 'si') checked @endif> Sí
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneOC" value="n/a" @if($tieneOCSeleccionado === 'n/a') checked @endif> N/A
+                                                    </label>
+                                                </span>
+                                                <input id="campoOCInput" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC" placeholder="Ejemplo: 76810" value="{{ $tieneOCSeleccionado === 'si' ? $numeroOCValor : '' }}" @if($tieneOCSeleccionado !== 'si') disabled @endif style="{{ $tieneOCSeleccionado === 'si' ? '' : 'display:none;' }}">
+                                                <input id="campoOCInputNA" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC" placeholder="Ejemplo: 76810" value="{{ $tieneOCSeleccionado === 'n/a' ? 'N/A' : '' }}" @if($tieneOCSeleccionado !== 'n/a') disabled @endif readonly style="{{ $tieneOCSeleccionado === 'n/a' ? '' : 'display:none;' }}">
                                             @error('Numero_OC')
                                                     <div class="invalid-feedback"><span>{{ $message }}</span></div>
                                             @enderror

@@ -238,3 +238,96 @@ $(function () {
             aplicarEstado(valorInicial);
         }
     });
+
+    /* Cliente existente: alternar select / input nuevo / N/A. */
+    $(function () {
+        const radios = document.querySelectorAll('input[name="TieneCliente"]');
+        const select = document.getElementById('campoClienteSelect');
+        const input = document.getElementById('campoClienteInput');
+
+        if (!radios.length || !select || !input) {
+            return;
+        }
+
+        function toggleCliente() {
+            const seleccionado = document.querySelector('input[name="TieneCliente"]:checked');
+
+            if (!seleccionado) {
+                return;
+            }
+
+            if (seleccionado.value === 'si') {
+                select.style.display = 'block';
+                select.disabled = false;
+                input.style.display = 'none';
+                input.disabled = true;
+                input.readOnly = false;
+                return;
+            }
+
+            select.style.display = 'none';
+            select.disabled = true;
+            input.style.display = 'block';
+            input.disabled = false;
+
+            if (seleccionado.value === 'n/a') {
+                input.value = 'N/A';
+                input.readOnly = true;
+                return;
+            }
+
+            input.readOnly = false;
+
+            if (input.value === 'N/A') {
+                input.value = '';
+            }
+
+            input.focus();
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', toggleCliente);
+        });
+
+        toggleCliente();
+    });
+
+    /* Numero de Orden de Compra: alternar campo normal / N/A. */
+    $(function () {
+        const radios = document.querySelectorAll('input[name="TieneOC"]');
+        const input = document.getElementById('campoOCInput');
+        const inputNA = document.getElementById('campoOCInputNA');
+
+        if (!radios.length || !input || !inputNA) {
+            return;
+        }
+
+        function toggleOC() {
+            const seleccionado = document.querySelector('input[name="TieneOC"]:checked');
+
+            if (!seleccionado) {
+                return;
+            }
+
+            if (seleccionado.value === 'si') {
+                input.style.display = 'block';
+                input.disabled = false;
+                inputNA.style.display = 'none';
+                inputNA.disabled = true;
+                return;
+            }
+
+            input.style.display = 'none';
+            input.disabled = true;
+            inputNA.style.display = 'block';
+            inputNA.disabled = false;
+            inputNA.value = 'N/A';
+            inputNA.readOnly = true;
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', toggleOC);
+        });
+
+        toggleOC();
+    });

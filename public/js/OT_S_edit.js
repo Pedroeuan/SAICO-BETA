@@ -198,3 +198,82 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 });
+
+/*CLIENTE */
+/*check del cliente, si y no */
+document.addEventListener('DOMContentLoaded', function () {
+
+    const radios = document.querySelectorAll('input[name="TieneCliente"]');
+    const select = document.getElementById('campoClienteSelect');
+    const input  = document.getElementById('campoClienteInput');
+
+    function toggleCliente() {
+        const valor = document.querySelector('input[name="TieneCliente"]:checked').value;
+        //console.log('Valor seleccionado:', valor);
+        if (valor === 'si') {
+            // Mostrar select
+            select.style.display = 'block';
+            input.style.display  = 'none';
+
+            input.value = '';   // limpiar input
+
+        } else if (valor === 'no') {
+            // Mostrar input vaci­o
+            select.style.display = 'none';
+            input.style.display  = 'block';
+
+            select.value = '';  // limpiar select
+            input.value  = '';  // aseguramos vaci­o
+            input.focus();      // cursor automatico
+        }
+        else if (valor === 'n/a'){
+            // Mostrar input vaci­o
+            select.style.display = 'none';
+            input.style.display  = 'block';
+
+            input.value  = 'N/A';  // aseguramos vaci­o
+            input.readOnly = true; // hacer el input de solo lectura
+            input.focus();      // cursor automatico
+        }
+    }
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', toggleCliente);
+    });
+
+    toggleCliente(); // ejecutar al cargar
+});
+/*OC original*/
+/*check del OC, si y no */
+document.addEventListener('DOMContentLoaded', function () {
+
+    const radios = document.querySelectorAll('input[name="TieneOCOriginal"]');
+    const select = document.getElementById('campoOCOriginal');
+    const input  = document.getElementById('campoOCInputNA2');
+
+    function toggleOCOriginal() {
+        const valor = document.querySelector('input[name="TieneOCOriginal"]:checked').value;
+
+        if (valor === 'si') {
+            select.style.display = 'block';
+            select.disabled = false;
+            input.style.display = 'none';
+            input.disabled = true;
+            input.value = '';
+        } else if (valor === 'n/a') {
+            select.style.display = 'none';
+            select.disabled = true;
+            input.style.display = 'block';
+            input.disabled = false;
+            input.value = 'N/A';
+            input.readOnly = true;
+            input.focus();
+        }
+    }
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', toggleOCOriginal);
+    });
+
+    toggleOCOriginal(); // ejecutar al cargar
+});

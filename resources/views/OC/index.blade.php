@@ -99,8 +99,8 @@
                         <th>Fecha Solicitud</th>
                         <th>Tipo Servicio</th>
                         <th>Estatus</th>
-                        <th>OC Original</th>
-                        <th>OC AICO</th>
+                        {{--<th>OC Original</th>--}}
+                        <th>Cotización PDF</th>
                         <th>Enviar a revisión</th>
                         <th>Revisión con marcas</th>
                         <th>Comentarios de la Revisión</th>
@@ -122,13 +122,13 @@
                         @endif
                         <td>{{ $OCS->Tipo_servicio }}</td>
                         <td class="estatusOC">{{ $OCS->Estatus }}</td>
-                        @if($OCS->OC_archivo == 'ESPERA DE DATO' || $OCS->OC_archivo == 'ESPERA DE DATOS')
+                        {{--@if($OCS->OC_archivo == 'ESPERA DE DATO' || $OCS->OC_archivo == 'ESPERA DE DATOS')
                                 <td>
                                     <a target="_blank" class="btn btn-secondary" role="button"><i class="fa fa-ban" aria-hidden="true"></i></a>
                                 </td>
                             @else
                                 <td><a class="btn btn-primary" href="{{ asset('storage/' . $OCS->OC_archivo) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a></td>
-                            @endif
+                            @endif--}}
                         <!--PDF GENERADO-->
                         <td>
                             <a class="btn btn-primary" href="{{ route('OC.PDF', ['id' => $OCS->idOC]) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a>

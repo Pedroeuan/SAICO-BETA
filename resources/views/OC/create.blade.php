@@ -125,9 +125,8 @@
                                 <div class="row">
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label">
-                                                ¿Cliente existente?
-                                                <span class="ml-3">
+                                            <div class="col-form-label">¿Cliente existente?</div>
+                                            <span class="ml-3">
                                                     <label class="mr-2">
                                                         <input type="radio" name="TieneCliente" value="si" checked> Sí
                                                     </label>
@@ -137,8 +136,7 @@
                                                     <label>
                                                         <input type="radio" name="TieneCliente" value="n/a"> N/A
                                                     </label>
-                                                </span>
-                                            </label>
+                                            </span>
 
                                             <!-- SELECT cuando es SI -->
                                             <select id="campoClienteSelect"
@@ -268,7 +266,7 @@
                                                     </label>
                                                 </span>
                                                 <input id="campoOCInput" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}">
-                                                <input id="campoOCInputNA" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}">
+                                                <input id="campoOCInputNA" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}" disabled style="display:none;">
                                             @error('Numero_OC')
                                                     <div class="invalid-feedback"><span>{{ $message }}</span></div>
                                             @enderror

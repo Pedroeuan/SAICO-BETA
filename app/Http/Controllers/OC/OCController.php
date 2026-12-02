@@ -38,7 +38,12 @@ class OCController extends Controller
         $idCliente = $OC->idClientes;
         // Obtener todos los clientes excepto el cliente "POR DEFINIR"
         $Cliente = clientes::where('idClientes', $idCliente)->first(); 
-        $Nombre_Cliente = $Cliente->Cliente;
+        $Nombre_Cliente = $Cliente->Cliente ?? 'POR DEFINIR';
+        // Se excluye el cliente "POR DEFINIR", pero se conserva el cliente
+        // actual si la OC ya estaba asignada a ese registro.
+        $Clientes = clientes::where('Cliente', '!=', 'POR DEFINIR')
+            ->orWhere('idClientes', $idCliente)
+            ->get();
         // Soporta tanto el formato anterior (lista de detalles) como el formato
         // actual que guarda los detalles junto con sus totales.
         $datosGuardados = $detallesOCM ? json_decode($detallesOCM->Detalles, true) : [];
@@ -87,7 +92,7 @@ class OCController extends Controller
         $comentariosRevision = $comentarios['revision'];
         $comentariosVentas = $comentarios['ventas'];
 
-        return view('OC.Revision.edit_revisar', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','marcas','comentariosRevision','comentariosVentas'));
+        return view('OC.Revision.edit_revisar', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','marcas','comentariosRevision','comentariosVentas'));
     }
 
     /**
@@ -296,15 +301,13 @@ class OCController extends Controller
         // ==========================
         // Logica para manejar OC
         // ==========================
-        // Se usa el campo realmente visible: campoOCInput para "Sí"
-        // y campoOCInputNA para "N/A".
-        $ocNombre = $request->input('TieneOC') === 'si'
-            ? $request->input('campoOCInput')
-            : $request->input('campoOCInputNA');
+        // Los dos campos de la vista se llaman Numero_OC; el JS deshabilita
+        // el que no está activo. Si se eligió "N/A", se guarda ese valor.
+        $ocNombre = $request->input('TieneOC') === 'n/a'
+            ? 'N/A'
+            : trim((string) $request->input('Numero_OC'));
 
-        $ocNombre = trim((string) $ocNombre);
-
-        if ($ocNombre === '' || $ocNombre === null) {
+        if ($ocNombre === '') {
             $OC->Num_OC = $EsperaDato;
         } else {
             $OC->Num_OC = $ocNombre;
@@ -470,7 +473,12 @@ class OCController extends Controller
         $idCliente = $OC->idClientes;
         // Obtener todos los clientes excepto el cliente "POR DEFINIR"
         $Cliente = clientes::where('idClientes', $idCliente)->first(); 
-        $Nombre_Cliente = $Cliente->Cliente;
+        $Nombre_Cliente = $Cliente->Cliente ?? 'POR DEFINIR';
+        // Se excluye el cliente "POR DEFINIR", pero se conserva el cliente
+        // actual si la OC ya estaba asignada a ese registro.
+        $Clientes = clientes::where('Cliente', '!=', 'POR DEFINIR')
+            ->orWhere('idClientes', $idCliente)
+            ->get();
         // Soporta tanto el formato anterior (lista de detalles) como el formato
         // actual que guarda los detalles junto con sus totales.
         $datosGuardados = $detallesOCM ? json_decode($detallesOCM->Detalles, true) : [];
@@ -510,7 +518,7 @@ class OCController extends Controller
         $comentariosRevision = $comentarios['revision'];
         $comentariosVentas = $comentarios['ventas'];
 
-        return view('OC.edit', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','comentariosRevision','comentariosVentas'));
+        return view('OC.edit', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','comentariosRevision','comentariosVentas'));
     }
 
     /**
@@ -570,11 +578,44 @@ class OCController extends Controller
             
         }
 
+        // Cliente: puede ser uno existente (select) o uno nuevo (input).
+        $clienteNombre = $request->input('TieneCliente') === 'si'
+            ? $request->input('ClienteSelect')
+            : $request->input('ClienteInput');
+
+        if ($clienteNombre !== null && trim((string) $clienteNombre) !== '') {
+            $clienteNombre = trim((string) $clienteNombre);
+            $cliente = clientes::where('Cliente', $clienteNombre)->first();
+
+            if (!$cliente) {
+                $cliente = new clientes();
+                $cliente->Cliente = $clienteNombre;
+                $cliente->RFC = 'ESPERA DE DATO';
+                $cliente->Telefono = 'ESPERA DE DATO';
+                $cliente->Correo = 'ESPERA DE DATO';
+                $cliente->Logo = 'ESPERA DE DATO';
+                $cliente->portal_token = (string) Str::uuid();
+                $cliente->save();
+            }
+
+            $OC->idClientes = $cliente->idClientes;
+        }
+
+        // Numero de OC: "N/A" o el numero capturado.
+        $numeroOC = trim((string) $request->input('Numero_OC'));
+
+        if ($request->input('TieneOC') === 'n/a' || strtoupper($numeroOC) === 'N/A') {
+            $numeroOC = 'N/A';
+        } elseif ($numeroOC === '') {
+            $numeroOC = 'ESPERA DE DATO';
+        }
+
         // Actualizar los datos de la OC
         $OC->update([
             // Se usa el valor ya calculado por la logica de Contrato.
             'Contrato' => $OC->Contrato,
-            'Num_OC' => $request->input('Numero_OC'),
+            'idClientes' => $OC->idClientes,
+            'Num_OC' => $numeroOC,
             'Requisicion' => $request->input('Requisicion'),
             'Proyecto' => $request->input('Proyecto'),
             'Lugar_trabajo' => $request->input('Lugar_trabajo'),
