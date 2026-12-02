@@ -170,3 +170,71 @@ $(function () {
 
     mostrarFirmas(numFirmasSelect.value || '1');
     });
+
+    /* Contrato existente: habilitar/deshabilitar el campo segun el radio. */
+    $(function () {
+        const radios = document.querySelectorAll('input[name="TieneContrato"]');
+        const campoContrato = document.getElementById('campoContrato');
+
+        if (!radios.length || !campoContrato) {
+            return;
+        }
+
+        function aplicarEstado(valor, limpiar = false) {
+            if (valor === 'si') {
+                campoContrato.readOnly = false;
+                campoContrato.required = true;
+                campoContrato.placeholder = 'Ejemplo: 640853841';
+
+                if (limpiar) {
+                    campoContrato.value = '';
+                }
+
+                return;
+            }
+
+            if (valor === 'n/a') {
+                campoContrato.readOnly = true;
+                campoContrato.required = false;
+                campoContrato.value = 'N/A';
+                campoContrato.placeholder = 'N/A';
+            }
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', async function () {
+                if (this.value === 'no') {
+                    campoContrato.readOnly = true;
+                    campoContrato.required = false;
+                    campoContrato.placeholder = 'Generando contrato interno...';
+
+                    try {
+                        const response = await fetch('/api/siguiente-contrato-interno');
+                        const data = await response.json();
+                        campoContrato.value = data.siguiente || '';
+                    } catch (error) {
+                        console.error('Error al obtener el contrato interno:', error);
+                        // El backend genera el contrato si el campo llega vacio.
+                        campoContrato.value = '';
+                        alert('No se pudo generar el contrato interno');
+                    }
+
+                    return;
+                }
+
+                aplicarEstado(this.value, this.value === 'si');
+            });
+        });
+
+        // En edicion no se restaura sessionStorage: se toma el valor actual.
+        const valorActual = (campoContrato.value || '').trim().toUpperCase();
+        const valorInicial = valorActual === 'N/A' ? 'n/a' : 'si';
+        const radioInicial = document.querySelector(
+            'input[name="TieneContrato"][value="' + valorInicial + '"]'
+        );
+
+        if (radioInicial) {
+            radioInicial.checked = true;
+            aplicarEstado(valorInicial);
+        }
+    });

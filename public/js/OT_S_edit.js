@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", function () {
             sessionStorage.setItem("TieneContrato", this.value);
 
             if (this.value === "si") {
-                //console.log("Seleccionado: si");
+                console.log("Seleccionado: si");
                 campoContrato.readOnly = false;
                 campoContrato.required = true;
                 campoContrato.value = "";
@@ -159,7 +159,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (this.value === "no") {
-                //console.log("Seleccionado: no");
+                console.log("Seleccionado: no");
                 campoContrato.readOnly = true;
                 campoContrato.required = false;
                 campoContrato.placeholder = "Generando contrato interno...";
@@ -177,7 +177,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             }
             if( this.value === "n/a") {
-                //console.log("Seleccionado: n/a");
+                console.log("Seleccionado: n/a");
                 campoContrato.readOnly = true;
                 campoContrato.required = false;
                 campoContrato.value = "N/A";
