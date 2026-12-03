@@ -286,7 +286,7 @@
 
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="inputSuccess">Número de Orden de Compra</label>
+                                            <label class="col-form-label" for="inputSuccess">Número de Cotización</label>
                                             <span class="ml-3">
                                                     <label class="mr-2">
                                                         <input type="radio" name="TieneOC" value="si" @if($tieneOCSeleccionado === 'si') checked @endif> Sí
@@ -384,6 +384,7 @@
                                     <input type="hidden" id="dynamicTableData" name="dynamicTableData">
 
                                     <button id="addRowBtn" type="button" class="btn-redondo">Agregar Detalles</button>
+                                    <div class="table-responsive oc-detalles-scroll">
                                     <table id="dynamicTable" class="table table-bordered table-striped dt-responsive tablas">
                                         <thead>
                                             <tr>
@@ -421,11 +422,12 @@
                                                     <td><input type="text" class="form-control unidad-input" name="unidad[]" placeholder="Unidad/Medida" value="{{ $detalle['unidad'] ?? '' }}"></td>
                                                     <td><input type="number" class="form-control valor-unitario-input" name="valor_unitario[]" placeholder="Valor Unitario" min="0" step="0.01" value="{{ $detalle['valor_unitario'] ?? '' }}"></td>
                                                     <td><input type="number" class="form-control valor-total-input" name="valor_total[]" placeholder="Valor Total" step="0.01" value="{{ $detalle['valor_total'] ?? '' }}" readonly></td>
-                                                    <td><button type="button" class="btn btn-danger btnEliminar"><i class="fa fa-times" aria-hidden="true"></i></button></td>
+                                                    <td><button type="button" class="btn btn-danger btnEliminar" title="Eliminar detalle" aria-label="Eliminar detalle"><i class="fas fa-trash" aria-hidden="true"></i></button></td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
                                     </table>
+                                    </div>
 
                                     <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">Cuenta</div>
                                     <div class="col-sm-4">
@@ -703,13 +705,13 @@
                                             </table>
                                         </div>
                                         
-                                    @if ($esRevision)
+                                    {{--@if ($esRevision)
                                         <label for="Revision_OC" class="mb-3">Escribe una nueva observación de revisión</label>
                                         <textarea name="Revision_OC" id="Revision_OC" class="form-control @error('Revision_OC') is-invalid @enderror" rows="4" placeholder="Escribe una nueva observación de la revisión...">{{ old('Revision_OC') }}</textarea>
                                         @error('Revision_OC')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
-                                    @endif
+                                    @endif--}}
 
                                     <div class="container">
                                         <div class="float-right">

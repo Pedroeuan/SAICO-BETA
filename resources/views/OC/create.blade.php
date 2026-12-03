@@ -1,7 +1,7 @@
 
 @extends('adminlte::page')
 
-@section('title', 'Orden de Compra')
+@section('title', 'Cotización')
 
 @section('css')
 <!--datatable -->
@@ -256,7 +256,7 @@
 
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="inputSuccess">Número de Orden de Compra</label>
+                                            <label class="col-form-label" for="inputSuccess">Número de Cotización</label>
                                                 <span class="ml-3">
                                                     <label class="mr-2">
                                                         <input type="radio" name="TieneOC" value="si" checked> Sí

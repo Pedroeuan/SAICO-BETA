@@ -51,6 +51,20 @@
         height: 80vh;
         overflow: auto;
     }
+    .oc-detalles-scroll {
+        overflow-x: auto;
+    }
+    .oc-detalles-scroll #dynamicTable th:last-child,
+    .oc-detalles-scroll #dynamicTable td:last-child {
+        position: sticky;
+        right: 0;
+        background: #fff;
+        z-index: 2;
+        box-shadow: -2px 0 4px rgba(0, 0, 0, .08);
+    }
+    .oc-detalles-scroll #dynamicTable thead th:last-child {
+        background: #f4f6f9;
+    }
 </style>
 @endsection
 
@@ -141,7 +155,7 @@
                     @if (empty($marcas))
                         <div class="alert alert-warning m-3 mb-0">
                             <i class="fas fa-exclamation-triangle"></i>
-                            Esta orden de compra no tiene marcas de revisión guardadas.
+                            Esta Cotización no tiene marcas de revisión guardadas.
                         </div>
                     @endif
 

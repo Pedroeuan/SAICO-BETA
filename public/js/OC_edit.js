@@ -76,7 +76,7 @@ $(function () {
             <td><input type="text" class="form-control unidad-input" name="unidad[]" placeholder="Unidad/Medida"></td>
             <td><input type="number" class="form-control valor-unitario-input" name="valor_unitario[]" placeholder="Valor Unitario" min="0" step="0.01"></td>
             <td><input type="number" class="form-control valor-total-input" name="valor_total[]" placeholder="Valor Total" step="0.01" readonly></td>
-            <td><button type="button" class="btn btn-danger btnEliminar"><i class="fa fa-times" aria-hidden="true"></i></button></td>
+            <td><button type="button" class="btn btn-danger btnEliminar" title="Eliminar detalle" aria-label="Eliminar detalle"><i class="fas fa-trash" aria-hidden="true"></i></button></td>
         `;
 
         row.querySelector(".item-input").value = detalle.item || "";
@@ -298,7 +298,7 @@ $(function () {
         toggleCliente();
     });
 
-    /* Numero de Orden de Compra: alternar campo normal / N/A. */
+    /* Numero de Cotización: alternar campo normal / N/A. */
     $(function () {
         const radios = document.querySelectorAll('input[name="TieneOC"]');
         const input = document.getElementById('campoOCInput');
