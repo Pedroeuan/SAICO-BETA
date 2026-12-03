@@ -163,11 +163,12 @@
                         <div id="pdfMarcasMensaje">Cargando vista previa...</div>
                     </div>
                 </div>
+                @include('OC.Revision.partials.cambios', ['cambios' => $cambios ?? collect()])
             </div>
         </div>
 </form>
 
-@include('OC.Revision.partials.cambios', ['cambios' => $cambios ?? collect()])
+
 
 <div id="oc-comentarios-historial" data-id="{{ $id }}">
 @include('OC.Revision.partials.comentarios', [

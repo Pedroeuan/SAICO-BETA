@@ -40,7 +40,7 @@
                             <th>Campo</th>
                             <th>Antes</th>
                             <th>Después</th>
-                            <th>Sección</th>
+                            {{--<th>Sección</th>--}}
                             <th>Modificado por</th>
                             <th>Fecha</th>
                         </tr>
@@ -60,10 +60,11 @@
                                 <td>
                                     <div class="oc-cambio-valor">{{ $cambio->valor_nuevo !== '' ? $cambio->valor_nuevo : '—' }}</div>
                                 </td>
-                                <td>{{ $etiquetasAmbito[$cambio->ambito] ?? $cambio->ambito }}</td>
+                                {{-- <td>$etiquetasAmbito[$cambio->ambito]??$cambio->ambito </td>--}}
                                 <td>{{ $cambio->modificado_por ?: 'No registrado' }}</td>
                                 <td class="text-nowrap">
-                                    {{ $cambio->modificado_at ? $cambio->modificado_at->format('d/m/Y H:i') : '—' }}
+                                {{-- {{ $cambio->modificado_at ? $cambio->modificado_at->format('d/m/Y H:i') : '—' }}--}}
+                                {{ $cambio->modificado_at ? $cambio->modificado_at->format('d/m/Y') : '—' }}
                                 </td>
                             </tr>
                         @endforeach
