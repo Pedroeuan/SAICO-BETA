@@ -72,9 +72,8 @@
     @csrf
     <input type="hidden" id="Revision_Marcas" name="Revision_Marcas" value="{{ old('Revision_Marcas', $OC->Revision_Marcas) }}">
 
+    <!-- LADO IZQUIERDO: Edición -->
     <div class="row">
-
-        <!-- LADO IZQUIERDO: Edición -->
         <div class="col-md-6">
                 @can('ventas-access')
                     <div class="card card-outline card-primary mb-3">
@@ -104,10 +103,11 @@
                             ])
                         </div>
                     </div>
-            @endcan
+                @endcan
         </div>
+    </div>
 
-        <!-- LADO DERECHO: Visor PDF -->
+    <!-- LADO DERECHO: Visor PDF -->
         <div class="col-md-6">
             <div class="card card-outline card-danger">
                 <!-- Contenido del visor PDF -->
@@ -151,8 +151,6 @@
                 </div>
             </div>
         </div>
-
-    </div>
 </form>
 
 @include('OC.Revision.partials.cambios', ['cambios' => $cambios ?? collect()])
@@ -230,6 +228,7 @@
     const viewAllNotificationsUrl = "{{ url('notificacion/index') }}";
 </script>
 <script src="{{ asset('js/notificaciones.js') }}"></script>
+<script src="{{ asset('js/OC_edit.js') }}"></script>
 <script>
 (function () {
     const contenedor = document.getElementById('oc-comentarios-historial');
