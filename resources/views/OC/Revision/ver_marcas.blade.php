@@ -47,6 +47,10 @@
         font-family: inherit;
         font-size: 0.95rem;
     }
+    #pdfMarcasContenedor {
+        height: 80vh;
+        overflow: auto;
+    }
 </style>
 @endsection
 
@@ -68,79 +72,86 @@
     @csrf
     <input type="hidden" id="Revision_Marcas" name="Revision_Marcas" value="{{ old('Revision_Marcas', $OC->Revision_Marcas) }}">
 
-<div class="row">
-    <div class="col-lg-7">
-        @can('ventas-access')
-        <div class="card card-outline card-primary mb-3">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i class="fas fa-edit"></i>
-                    Editar datos de la Orden de Compra
-                </h3>
-            </div>
-            <div class="card-body">
-                @include('OC.partials.edit_form', [
-                    'id' => $id,
-                    'OC' => $OC,
-                    'detallesOC' => $detallesOC,
-                    'catalogo' => $catalogo,
-                    'detallesOCM' => $detallesOCM,
-                    'Nombre_Cliente' => $Nombre_Cliente,
-                    'Clientes' => $Clientes,
-                    'totales' => $totales,
-                    'Condiciones_Pago' => $Condiciones_Pago,
-                    'Condiciones_Generales' => $Condiciones_Generales,
-                    'Firmas' => $Firmas,
-                    'numFirmas' => $numFirmas,
-                    'sinFormulario' => true,
-                    'esRevision' => true,
-                ])
-            </div>
-        </div>
-        @endcan
-    </div>
-    <div class="col-lg-5">
-<div class="card card-outline card-danger">
-    <div class="card-header">
-        <h3 class="card-title mb-0">
-            <i class="far fa-file-pdf"></i> Cotización
-            @if (!empty($OC->Estatus))
-                <span class="badge badge-secondary ml-1">{{ $OC->Estatus }}</span>
-            @endif
-            @if (stripos((string) $OC->Estatus, 'Revisado') === 0)
-                <span class="badge badge-info ml-1"
-                    title="{{ !empty($OC->Revision_At) ? 'Fecha de revisión: ' . \Carbon\Carbon::parse($OC->Revision_At)->format('d/m/Y H:i') : '' }}">
-                    <i class="fas fa-user-check"></i>
-                    Revisado por: {{ $OC->Revision_Autor ?: 'No registrado' }}
-                </span>
-            @endif
-        </h3>
-        <div class="card-tools">
-            <a href="{{ route('OC.PDFMarcas', ['id' => $id]) }}" class="btn btn-sm btn-danger" download="OC_{{ $id }}_marcas.pdf">
-                <i class="fas fa-download"></i> Descargar PDF con marcas
-            </a>
-            <a href="{{ route('OC.PDF', ['id' => $id]) }}" target="_blank" class="btn btn-sm btn-primary">
-                <i class="fas fa-file-pdf"></i> Abrir PDF sin marcas
-            </a>
-            <a href="{{ route('OC.edit', ['id' => $id]) }}" class="btn btn-sm btn-secondary">
-                <i class="fas fa-edit"></i> Volver a edición
-            </a>
-        </div>
-    </div>
-    <div class="card-body p-0">
-        @if (empty($marcas))
-            <div class="alert alert-warning m-3 mb-0">
-                <i class="fas fa-exclamation-triangle"></i>
-                Esta orden de compra no tiene marcas de revisión guardadas.
-            </div>
-        @endif
+    <div class="row">
 
-        <div id="pdfMarcasContenedor" class="readonly">
-            <div id="pdfMarcasMensaje">Cargando vista previa...</div>
+        <!-- LADO IZQUIERDO: Edición -->
+        <div class="col-md-6">
+                @can('ventas-access')
+                    <div class="card card-outline card-primary mb-3">
+                        <!-- Contenido del formulario -->
+                        <div class="card-header">
+                            <h3 class="card-title mb-0">
+                                <i class="fas fa-edit"></i>
+                                Editar datos de la Cotización
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            @include('OC.partials.edit_form', [
+                            'id' => $id,
+                            'OC' => $OC,
+                            'detallesOC' => $detallesOC,
+                            'catalogo' => $catalogo,
+                            'detallesOCM' => $detallesOCM,
+                            'Nombre_Cliente' => $Nombre_Cliente,
+                            'Clientes' => $Clientes,
+                            'totales' => $totales,
+                            'Condiciones_Pago' => $Condiciones_Pago,
+                            'Condiciones_Generales' => $Condiciones_Generales,
+                            'Firmas' => $Firmas,
+                            'numFirmas' => $numFirmas,
+                            'sinFormulario' => true,
+                            'esRevision' => true,
+                            ])
+                        </div>
+                    </div>
+            @endcan
         </div>
-    </div>
-</div>
+
+        <!-- LADO DERECHO: Visor PDF -->
+        <div class="col-md-6">
+            <div class="card card-outline card-danger">
+                <!-- Contenido del visor PDF -->
+                <div class="card-header">
+                    <h3 class="card-title mb-0">
+                        <i class="far fa-file-pdf"></i> Cotización
+                        @if (!empty($OC->Estatus))
+                            <span class="badge badge-secondary ml-1">{{ $OC->Estatus }}</span>
+                        @endif
+                        @if (stripos((string) $OC->Estatus, 'Revisado') === 0)
+                            <span class="badge badge-info ml-1"
+                                title="{{ !empty($OC->Revision_At) ? 'Fecha de revisión: ' . \Carbon\Carbon::parse($OC->Revision_At)->format('d/m/Y H:i') : '' }}">
+                                <i class="fas fa-user-check"></i>
+                                Revisado por: {{ $OC->Revision_Autor ?: 'No registrado' }}
+                            </span>
+                        @endif
+                    </h3>
+                    <div class="card-tools">
+                        <a href="{{ route('OC.PDFMarcas', ['id' => $id]) }}" class="btn btn-sm btn-danger" download="OC_{{ $id }}_marcas.pdf">
+                            <i class="fas fa-download"></i> Descargar PDF con marcas
+                        </a>
+                        <a href="{{ route('OC.PDF', ['id' => $id]) }}" target="_blank" class="btn btn-sm btn-primary">
+                            <i class="fas fa-file-pdf"></i> Abrir PDF sin marcas
+                        </a>
+                        <a href="{{ route('OC.edit', ['id' => $id]) }}" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-edit"></i> Volver a edición
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    @if (empty($marcas))
+                        <div class="alert alert-warning m-3 mb-0">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Esta orden de compra no tiene marcas de revisión guardadas.
+                        </div>
+                    @endif
+
+                    <div id="pdfMarcasContenedor" class="readonly">
+                        <div id="pdfMarcasMensaje">Cargando vista previa...</div>
+                    </div>
+                </div>
+            </div>
         </div>
+
     </div>
 </form>
 
@@ -206,9 +217,9 @@
 <script src="https://cdn.datatables.net/2.0.7/js/dataTables.js"></script>
 <script src="https://cdn.datatables.net/2.0.7/js/dataTables.bootstrap5.js"></script>
 <!--<script src="https://cdn.datatables.net/2.0.8/js/jquery.dataTables.min.js"></script>-->
-<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet"> -----
 <link href="https://cdn.datatables.net/v/bs5/jqc-1.12.4/dt-2.1.4/datatables.min.css" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script> -----
 <script src="https://cdn.datatables.net/v/bs5/jqc-1.12.4/dt-2.1.4/datatables.min.js"></script>
 <!--sweet alert -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
