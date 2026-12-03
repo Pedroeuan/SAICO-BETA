@@ -20,6 +20,7 @@
             ? 'N/A'
             : (in_array(strtoupper($numeroOCActual), ['', 'ESPERA DE DATO', 'ESPERA DE DATOS'], true) ? '' : $numeroOCActual)
     );
+    $esRevision = $esRevision ?? false;
 @endphp
                             @if (empty($sinFormulario))
                             <form id="OC" action="{{ route('OC.updateOC', ['id' => $id]) }}" method="post" enctype="multipart/form-data">
@@ -702,6 +703,14 @@
                                             </table>
                                         </div>
                                         
+                                    @if ($esRevision)
+                                        <label for="Revision_OC" class="mb-3">Escribe una nueva observación de revisión</label>
+                                        <textarea name="Revision_OC" id="Revision_OC" class="form-control @error('Revision_OC') is-invalid @enderror" rows="4" placeholder="Escribe una nueva observación de la revisión...">{{ old('Revision_OC') }}</textarea>
+                                        @error('Revision_OC')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                    @endif
+
                                     <div class="container">
                                         <div class="float-right">
                                             <button type="submit" class="btn btn-info bg-primary">Finalizar</button>

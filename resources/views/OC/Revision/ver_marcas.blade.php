@@ -1,7 +1,7 @@
 
 @extends('adminlte::page')
 
-@section('title', 'OC con marcas de revisión')
+@section('title', 'Marcas de revisión')
 
 @section('css')
 <style>
@@ -55,7 +55,7 @@
 <br>
 <br>
 <br>
-<h3 align="center">OC con marcas de revisión</h3>
+<h3 align="center">Cotización con marcas de revisión</h3>
 <br>
 
 @if (session('success'))
@@ -64,10 +64,46 @@
     </div>
 @endif
 
+<form id="OC" action="{{ route('OC.updateOC_Revision', ['id' => $id]) }}" method="post" enctype="multipart/form-data">
+    @csrf
+    <input type="hidden" id="Revision_Marcas" name="Revision_Marcas" value="{{ old('Revision_Marcas', $OC->Revision_Marcas) }}">
+
+<div class="row">
+    <div class="col-lg-7">
+        @can('ventas-access')
+        <div class="card card-outline card-primary mb-3">
+            <div class="card-header">
+                <h3 class="card-title mb-0">
+                    <i class="fas fa-edit"></i>
+                    Editar datos de la Orden de Compra
+                </h3>
+            </div>
+            <div class="card-body">
+                @include('OC.partials.edit_form', [
+                    'id' => $id,
+                    'OC' => $OC,
+                    'detallesOC' => $detallesOC,
+                    'catalogo' => $catalogo,
+                    'detallesOCM' => $detallesOCM,
+                    'Nombre_Cliente' => $Nombre_Cliente,
+                    'Clientes' => $Clientes,
+                    'totales' => $totales,
+                    'Condiciones_Pago' => $Condiciones_Pago,
+                    'Condiciones_Generales' => $Condiciones_Generales,
+                    'Firmas' => $Firmas,
+                    'numFirmas' => $numFirmas,
+                    'sinFormulario' => true,
+                    'esRevision' => true,
+                ])
+            </div>
+        </div>
+        @endcan
+    </div>
+    <div class="col-lg-5">
 <div class="card card-outline card-danger">
     <div class="card-header">
         <h3 class="card-title mb-0">
-            <i class="far fa-file-pdf"></i> Orden de Compra
+            <i class="far fa-file-pdf"></i> Cotización
             @if (!empty($OC->Estatus))
                 <span class="badge badge-secondary ml-1">{{ $OC->Estatus }}</span>
             @endif
@@ -104,6 +140,9 @@
         </div>
     </div>
 </div>
+        </div>
+    </div>
+</form>
 
 @include('OC.Revision.partials.cambios', ['cambios' => $cambios ?? collect()])
 

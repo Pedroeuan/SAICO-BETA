@@ -27,6 +27,90 @@ use Illuminate\Support\Facades\Hash;
 class OCController extends Controller
 {
     /**
+     * Recopila los datos que necesita la vista para editar una OC durante la
+     * revisión.
+     */
+    private function datosEdicionOC(int $id): array
+    {
+        $OC = OC::where('idOC', $id)->first();
+
+        if (!$OC) {
+            abort(404, 'Orden de compra no encontrada.');
+        }
+
+        $detallesOCM = detallesOC::where('idOC', $OC->idOC)->first();
+        $catalogo = DB::table('Catalogo_OC')->get();
+        $Condiciones_Pago = DB::table('Condiciones_Pago')->get();
+        $Condiciones_Generales = DB::table('Condiciones_Generales')->get();
+
+        $idCliente = $OC->idClientes;
+        $Cliente = clientes::where('idClientes', $idCliente)->first();
+        $Nombre_Cliente = $Cliente->Cliente ?? 'POR DEFINIR';
+        $Clientes = clientes::where('Cliente', '!=', 'POR DEFINIR')
+            ->orWhere('idClientes', $idCliente)
+            ->get();
+
+        $datosGuardados = $detallesOCM ? json_decode($detallesOCM->Detalles, true) : [];
+        $detallesOC = $datosGuardados['detallesOC'] ?? $datosGuardados;
+        $detallesOC = is_array($detallesOC) ? array_values($detallesOC) : [];
+        $totales = $datosGuardados['totales'] ?? [];
+
+        if (empty($totales) && !empty($detallesOC)) {
+            $subtotalCentavos = 0;
+            foreach ($detallesOC as $detalle) {
+                $cantidad = (float) ($detalle['cantidad'] ?? 0);
+                $valorUnitario = (float) ($detalle['valor_unitario'] ?? 0);
+                $subtotalCentavos += (int) round($cantidad * $valorUnitario * 100);
+            }
+
+            $ivaCentavos = (int) round($subtotalCentavos * 0.16);
+            $totales = [
+                'subtotal' => $subtotalCentavos / 100,
+                'iva' => $ivaCentavos / 100,
+                'total' => ($subtotalCentavos + $ivaCentavos) / 100,
+            ];
+        }
+
+        $totales = array_merge([
+            'subtotal' => 0,
+            'iva' => 0,
+            'total' => 0,
+        ], is_array($totales) ? $totales : []);
+
+        $Firmantes = Firmantes_OC::where('idOC', $OC->idOC)->first();
+        $Firmas = $Firmantes ? json_decode($Firmantes->Nombre_Cargo, true) : [];
+        $numFirmas = $Firmas['numFirmas'] ?? 1;
+
+        $marcas = [];
+        if (!empty($OC->Revision_Marcas)) {
+            $marcasDecodificadas = json_decode($OC->Revision_Marcas, true);
+            if (is_array($marcasDecodificadas)) {
+                $marcas = $marcasDecodificadas;
+            }
+        }
+
+        $comentarios = $this->comentariosDeOC($OC->idOC);
+
+        return [
+            'id' => $id,
+            'OC' => $OC,
+            'detallesOC' => $detallesOC,
+            'catalogo' => $catalogo,
+            'detallesOCM' => $detallesOCM,
+            'Nombre_Cliente' => $Nombre_Cliente,
+            'Clientes' => $Clientes,
+            'totales' => $totales,
+            'Condiciones_Pago' => $Condiciones_Pago,
+            'Condiciones_Generales' => $Condiciones_Generales,
+            'Firmas' => $Firmas,
+            'numFirmas' => $numFirmas,
+            'marcas' => $marcas,
+            'comentariosRevision' => $comentarios['revision'],
+            'comentariosVentas' => $comentarios['ventas'],
+        ];
+    }
+
+    /**
      * Show the form for editing the specified resource.
      */
     public function edit_revisar($id)
@@ -744,6 +828,14 @@ class OCController extends Controller
 
         if (!$OC) {
             abort(404, 'Orden de compra no encontrada.');
+        }
+
+        // Solo un administrador o super administrador puede finalizar la revisión.
+        $usuario = auth()->user();
+        $rol = $usuario ? trim((string) $usuario->rol) : '';
+
+        if (!in_array($rol, ['Administrador', 'Super Administrador', 'Ventas'], true)) {
+            abort(403, 'No tiene permisos para finalizar una orden de compra en revisión.');
         }
 
         // Validar el detalle dinamico antes de guardar para no dejar cambios a medias.
@@ -1530,16 +1622,8 @@ class OCController extends Controller
      */
     public function revisionPDF($id)
     {
-        $OC = OC::where('idOC', $id)->first();
-
-        if (!$OC) {
-            abort(404, 'Orden de compra no encontrada.');
-        }
-
-        $marcas = $this->marcasDeOC($OC);
-        $comentarios = $this->comentariosDeOC($OC->idOC);
-        $comentariosRevision = $comentarios['revision'];
-        $comentariosVentas = $comentarios['ventas'];
+        $datos = $this->datosEdicionOC($id);
+        $OC = $datos['OC'];
 
         $cambios = OCCambio::where('idOC', $OC->idOC)
             ->orderBy('modificado_at')
@@ -1553,7 +1637,9 @@ class OCController extends Controller
                 ->update(['visto_por_ventas' => 1]);
         }
 
-        return view('OC.Revision.ver_marcas', compact('id', 'OC', 'marcas', 'cambios', 'comentariosRevision', 'comentariosVentas'));
+        return view('OC.Revision.ver_marcas', array_merge($datos, [
+            'cambios' => $cambios,
+        ]));
     }
 
     /**
