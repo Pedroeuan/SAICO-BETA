@@ -228,6 +228,9 @@
     const viewAllNotificationsUrl = "{{ url('notificacion/index') }}";
 </script>
 <script src="{{ asset('js/notificaciones.js') }}"></script>
+<script>
+    const catalogo = @json($catalogo ?? []);
+</script>
 <script src="{{ asset('js/OC_edit.js') }}"></script>
 <script>
 (function () {

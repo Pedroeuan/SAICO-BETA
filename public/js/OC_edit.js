@@ -1,7 +1,13 @@
 $(function () {
     const tableBody = document.querySelector("#dynamicTable tbody");
     const form = document.getElementById("OC");
-    const catalogoData = Array.isArray(catalogo) ? catalogo : [];
+    const addRowBtn = document.getElementById("addRowBtn");
+
+    if (!tableBody || !form || !addRowBtn) {
+        return;
+    }
+
+    const catalogoData = (typeof catalogo !== 'undefined' && Array.isArray(catalogo)) ? catalogo : [];
 
     function catalogOptions(selectedId = "") {
         const options = catalogoData.map(item => {
@@ -90,7 +96,7 @@ $(function () {
         showCatalogImage(row);
     });
 
-    document.getElementById("addRowBtn").addEventListener("click", () => addRow());
+    addRowBtn.addEventListener("click", () => addRow());
 
     tableBody.addEventListener("input", event => {
         if (event.target.matches(".cantidad-input, .valor-unitario-input")) {
