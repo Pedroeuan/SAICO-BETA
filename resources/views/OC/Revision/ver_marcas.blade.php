@@ -152,6 +152,21 @@
                     </div>
                 </div>
                 <div class="card-body p-0">
+                    <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-light">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Zoom del PDF">
+                            <button type="button" class="btn btn-outline-secondary" id="pdfZoomOut" title="Alejar PDF" aria-label="Alejar PDF">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" id="pdfZoomReset" title="Restablecer zoom" aria-label="Restablecer zoom">
+                                <span id="pdfZoomLevel">100%</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" id="pdfZoomIn" title="Acercar PDF" aria-label="Acercar PDF">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <small class="text-muted">Zoom del PDF</small>
+                    </div>
+
                     @if (empty($marcas))
                         <div class="alert alert-warning m-3 mb-0">
                             <i class="fas fa-exclamation-triangle"></i>

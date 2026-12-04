@@ -181,6 +181,17 @@
                                             <button type="button" class="btn btn-sm btn-outline-secondary" id="marcaLimpiar" title="Limpiar todas las marcas">
                                                 <i class="fas fa-trash"></i>
                                             </button>
+                                            <div class="btn-group btn-group-sm" role="group" aria-label="Zoom del PDF">
+                                                <button type="button" class="btn btn-outline-secondary" id="pdfZoomOut" title="Alejar PDF" aria-label="Alejar PDF">
+                                                    <i class="fas fa-minus"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" id="pdfZoomReset" title="Restablecer zoom" aria-label="Restablecer zoom">
+                                                    <span id="pdfZoomLevel">100%</span>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" id="pdfZoomIn" title="Acercar PDF" aria-label="Acercar PDF">
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </div>
                                             <span id="marcaEstado" class="text-muted small ml-2"></span>
                                         </div>
                                         <div id="pdfMarcasContenedor">
