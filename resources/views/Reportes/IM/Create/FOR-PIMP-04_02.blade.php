@@ -196,6 +196,11 @@
                                 placeholder="Ejemplo: 640853841"
                                 value="{{ old('Detalles_Generales.Contrato') }}"
                                 required>
+                            <label class="col-form-label">Contrato para imprimir en PDF</label>
+                            <input type="text" class="form-control inputForm"
+                                name="Detalles_Generales[Contrato_Reporte]"
+                                placeholder="Ejemplo: N/A"
+                                value="{{ old('Detalles_Generales.Contrato_Reporte', $Detalles_Generales['Contrato_Reporte'] ?? (isset($Detalles_Generales['Contrato']) ? (str_starts_with($Detalles_Generales['Contrato'], 'AICO-INT-') ? 'N/A' : $Detalles_Generales['Contrato']) : 'N/A')) }}">
                         </div>
                     </div>
 
