@@ -64,7 +64,7 @@
                                 <td>{{ $cambio->modificado_por ?: 'No registrado' }}</td>
                                 <td class="text-nowrap">
                                 {{-- {{ $cambio->modificado_at ? $cambio->modificado_at->format('d/m/Y H:i') : '—' }}--}}
-                                {{ $cambio->modificado_at ? $cambio->modificado_at->format('d/m/Y') : '—' }}
+                                {{ $cambio->modificado_at ? $cambio->modificado_at->format('d/m/y') : '—' }}
                                 </td>
                             </tr>
                         @endforeach
