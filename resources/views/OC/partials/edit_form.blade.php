@@ -21,6 +21,8 @@
             : (in_array(strtoupper($numeroOCActual), ['', 'ESPERA DE DATO', 'ESPERA DE DATOS'], true) ? '' : $numeroOCActual)
     );
     $esRevision = $esRevision ?? false;
+    $rolActual = trim((string) (auth()->user()->rol ?? ''));
+    $puedeVerAvisoMarcas = in_array($rolActual, ['Super Administrador', 'Ventas'], true);
 @endphp
                             @if (empty($sinFormulario))
                             <form id="OC" action="{{ route('OC.updateOC', ['id' => $id]) }}" method="post" enctype="multipart/form-data">
@@ -28,7 +30,7 @@
                             @endif
                                 <div class="row">
 
-                                    @if (!empty($OC->Revision_Marcas) && $OC->Revision_Marcas !== '[]')
+                                    {{--@if ($puedeVerAvisoMarcas && !empty($OC->Revision_Marcas) && $OC->Revision_Marcas !== '[]')
                                         <div class="col-sm-12">
                                             <div class="alert alert-warning">
                                                 <i class="fas fa-highlighter"></i>
@@ -61,7 +63,7 @@
                                                 @endif
                                             </p>
                                         </div>
-                                    @endif
+                                    @endif--}}
 
                                     @if ($ultimoComentarioVentas)
                                         <div class="col-sm-12">
