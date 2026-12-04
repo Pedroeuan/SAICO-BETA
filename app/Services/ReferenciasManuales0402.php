@@ -22,12 +22,13 @@ class ReferenciasManuales0402
                 }
             }
             unset($fila);
-            $filas = array_values(array_filter($filas, fn ($fila) => !is_array($fila) || count(array_filter($fila, fn ($v) => $v !== null && $v !== '')) > 0));
+            $filas = array_values(array_filter($filas, fn ($fila) => !is_array($fila) || trim((string) ($fila['norma'] ?? '')) !== ''));
         }
         $datos = validator(['referencias' => $filas], [
             'referencias' => 'present|array|max:30',
-            'referencias.*' => 'array:norma,dureza_max,tension_min,cedencia_min,tension_max',
+            'referencias.*' => 'array:norma,dureza_max,tension_min,cedencia_min,tension_max,color_referencia',
             'referencias.*.norma' => 'required|string|max:255',
+            'referencias.*.color_referencia' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'referencias.*.dureza_max' => 'nullable|numeric|min:0',
             'referencias.*.tension_min' => 'nullable|numeric|min:0',
             'referencias.*.cedencia_min' => 'nullable|numeric|min:0',

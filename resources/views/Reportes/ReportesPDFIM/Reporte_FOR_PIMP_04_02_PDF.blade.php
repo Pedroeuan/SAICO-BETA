@@ -238,9 +238,7 @@
             width: 92%;
             border-collapse: collapse;
             table-layout: fixed;
-            margin-top: 10px;
-            position: relative;
-            left: 0px;
+            margin: 10px auto 0;
         }
         .layoutComposicion > tbody > tr > td {
             padding: 0;
@@ -254,6 +252,15 @@
         .resultadoComposicion {
             padding-right: 5px !important;
         }
+        @if(empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+        .resultadoComposicion { width: 55%; }
+        .capturaComposicion { width: 45%; }
+        @if(empty($CapturaXrf))
+        .layoutComposicion { width: 100%; }
+        .resultadoComposicion { width: 100%; padding-right: 0 !important; }
+        .capturaComposicion { display: none; }
+        @endif
+        @endif
         .capturaComposicion {
             width: 55%;
             padding-left: 5px !important;
@@ -261,10 +268,10 @@
         }
         /* TABLA RESULTADOS QUÍMICOS */
         .tablaResultadosQuimicos {
-            width: 78%;
+            width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
-            font-size: 5.7px;
+            font-size: 7.5px;
             margin-top: 0;
             margin-left: auto;
             margin-right: auto;
@@ -276,21 +283,21 @@
             padding: 0 2px;
             text-align: center;
             vertical-align: middle;
-            line-height: 7px;
+            line-height: 8px;
             overflow-wrap: break-word;
         }
         .tablaResultadosQuimicos thead th {
             height: auto;
             min-height: 25px;
-            font-size: 5.2px;
-            line-height: 6px;
+            font-size: 7px;
+            line-height: 7px;
             background: #e7e6e6;
         }
         .tablaResultadosQuimicos thead th.tituloComparacion {
             height: auto;
             min-height: 25px;
             padding: 2px 4px;
-            font-size: 5.5px;
+            font-size: 6.5px;
             line-height: 7px;
             font-weight: bold;
             text-align: center;
@@ -298,14 +305,48 @@
         }
         .tablaResultadosQuimicos .label-es,
         .tablaResultadosQuimicos .label-en {
-            font-size: 5.2px;
-            line-height: 6px;
+            font-size: 7px;
+            line-height: 7px;
             font-weight: bold;
         }
         .tablaResultadosQuimicos .tituloComparacion .label-es,
         .tablaResultadosQuimicos .tituloComparacion .label-en {
-            font-size: 5.5px;
+            font-size: 6.5px;
             line-height: 7px;
+        }
+        .tablaResultadosQuimicos .subcolumna-norma {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: normal;
+        }
+        .tablaResultadosQuimicos .columna-elemento {
+            width: {{ !empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? '25%' : '30%' }};
+        }
+        .tablaResultadosQuimicos .columna-promedio {
+            width: {{ !empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? '16%' : '38%' }};
+        }
+        .tablaResultadosQuimicos thead .columna-promedio {
+            white-space: normal;
+        }
+        @if(empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+        .tablaResultadosQuimicos thead .columna-elemento { padding-right: 4px !important; }
+        .tablaResultadosQuimicos thead .columna-promedio { padding-left: 4px !important; }
+        @endif
+        .tablaResultadosQuimicos .elemento-compuesto {
+            white-space: {{ !empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? 'normal' : 'nowrap' }};
+            overflow-wrap: {{ !empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? 'anywhere' : 'normal' }};
+            word-break: {{ !empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? 'normal' : 'keep-all' }};
+            font-size: {{ !empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? '7.5px' : '6.5px' }};
+        }
+        .tablaResultadosQuimicos .columna-elemento {
+            white-space: nowrap;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+        .tablaResultadosQuimicos thead .columna-elemento {
+            white-space: normal;
+            overflow-wrap: break-word;
+            word-break: normal;
         }
         /* CAPTURA QUÍMICA */
         .tituloCapturaQuimica {
@@ -330,7 +371,7 @@
         .bloqueCapturaQuimica {
             width: 60%;
             position: relative;
-            left: 20%;     /* (100% - 60%) / 2 = 20% */
+            left: 20%;
             margin: 0;
             padding: 0;
         }
@@ -920,7 +961,6 @@
             </span>
         </th>
     </tr>
-
     <tr>
         <td>
             {{ $Datos_Equipo['DESCRIPCION_MATERIAL'] ?? '' }}
@@ -938,28 +978,18 @@
             {{ $Datos_Equipo['TAMANO_GRANO'] ?? '' }}
         </td>
     </tr>
-    @if(($Datos_Equipo['METODO_CALCULO_DUREZA'] ?? '') === 'a370_tabla3')
-        <tr>
-            <td colspan="5" style="text-align:left; font-size:7px; padding:2px 3px;">
-                @if(($Datos_Equipo['CALCULO_DUREZA']['estado'] ?? '') === 'formula_tecnico')
-                    Tensión estimada: fórmula técnica (500 × HB) / 1000, en ksi.
-                @else
-                    Tensión aproximada: ASTM A370-20, tabla 3.
-                @endif
-                Cedencia estimada: fórmula de referencia.
-                @if(($Datos_Equipo['CALCULO_DUREZA']['estado'] ?? '') === 'fuera_rango')
-                    Fuera del rango de cálculo (100–240 HB); valores pendientes de revisión.
-                @endif
-            </td>
-        </tr>
-    @endif
     </tbody>
 </table>
 
 <table class="grid">
+    @php $paletaSeguraReferencias = ['#1565c0', '#283593', '#6a1b9a', '#8e24aa', '#111111', '#455a64', '#0277bd', '#1a237e', '#3949ab', '#9575cd', '#039be5']; @endphp
+    @php $paletaHistoricaReferencias = ['#c62828', '#1565c0', '#111111', '#6a1b9a', '#2e7d32', '#ad5700']; @endphp
+    @php $numeroNormasReferencia = max(count($Datos_Equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] ?? []), 1); @endphp
+    @php $referenciasPdfOrdenadas = array_values($Datos_Equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] ?? []); @endphp
+    @php $etiquetasPdfGuardadas = $Datos_Equipo['ETIQUETAS_NORMAS_PDF'] ?? []; @endphp
     <thead>
     <tr class="section-title">
-        <th colspan="5">
+        <th colspan="{{ !empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? 5 * $numeroNormasReferencia : 5 }}">
             <span class="titulo-azul-es">
                 DATOS DE LA NORMA DE REFERENCIA /Reference Standard Data
             </span>
@@ -968,6 +998,12 @@
     </thead>
     <tbody>
     <tr>
+        @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+        <th class="label" colspan="{{ $numeroNormasReferencia }}">
+            <span class="label-es">NORMA DE REFERENCIA</span>
+            <span class="label-en">Reference Standard</span>
+        </th>
+        @else
         <th class="label">
             <span class="label-es">
                 NORMA DE REFERENCIA
@@ -976,7 +1012,8 @@
                 Reference Standard
             </span>
         </th>
-        <th class="label">
+        @endif
+        <th class="label" @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) colspan="{{ $numeroNormasReferencia }}" @endif>
             <span class="label-es">
                 DUREZA / ESCALA
             </span>
@@ -984,7 +1021,7 @@
                 Hardness / Scale
             </span>
         </th>
-        <th class="label">
+        <th class="label" @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) colspan="{{ $numeroNormasReferencia }}" @endif>
             <span class="label-es">
                 TENSIÓN MÍNIMA (KSI)
             </span>
@@ -992,7 +1029,7 @@
                 Minimum Tensile Strength (KSI)
             </span>
         </th>
-        <th class="label">
+        <th class="label" @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) colspan="{{ $numeroNormasReferencia }}" @endif>
             <span class="label-es">
                 CEDENCIA ESPECIFICADA (KSI)
             </span>
@@ -1000,7 +1037,7 @@
                 Specified Yield Strength (KSI)
             </span>
         </th>
-        <th class="label">
+        <th class="label" @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) colspan="{{ $numeroNormasReferencia }}" @endif>
             <span class="label-es">
                 TENSIÓN MÁXIMA (KSI)
             </span>
@@ -1009,41 +1046,84 @@
             </span>
         </th>
     </tr>
+    @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+    <tr>
+        @foreach(['NORMA DE REFERENCIA', 'DUREZA / ESCALA', 'TENSIÓN MÍNIMA', 'CEDENCIA', 'TENSIÓN MÁXIMA'] as $grupo)
+            @for($indiceNorma = 0; $indiceNorma < $numeroNormasReferencia; $indiceNorma++)
+                @php
+                    $referenciaEtiquetaPdf = $referenciasPdfOrdenadas[$indiceNorma] ?? [];
+                    $claveEtiquetaPdf = isset($referenciaEtiquetaPdf['idnormas_im'], $referenciaEtiquetaPdf['fila']) ? $referenciaEtiquetaPdf['idnormas_im'].':'.$referenciaEtiquetaPdf['fila'] : 'manual:'.$indiceNorma;
+                    $etiquetaColumnaPdf = trim((string) ($etiquetasPdfGuardadas[$claveEtiquetaPdf] ?? $referenciaEtiquetaPdf['etiqueta_pdf'] ?? ''));
+                    if ($etiquetaColumnaPdf === '') $etiquetaColumnaPdf = $indiceNorma === 0 ? (trim((string) ($Datos_Equipo['ETIQUETA_MTR_PDF'] ?? '')) ?: 'MTR') : (trim((string) ($Datos_Equipo['ETIQUETA_NORMA_PDF'] ?? '')) ?: 'Norma');
+                @endphp
+                <th class="label">{{ $etiquetaColumnaPdf }}</th>
+            @endfor
+        @endforeach
+    </tr>
+    @endif
 
     @if(array_key_exists('NORMAS_REFERENCIA_COINCIDENCIAS', $Datos_Equipo))
         @php
             $referencias = array_values($Datos_Equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] ?? []);
-            $coloresReferencias = ['#c62828', '#1565c0', '#111111', '#6a1b9a', '#2e7d32', '#ad5700'];
+            $coloresReferencias = [];
+            foreach ($referencias as $indiceColor => $referenciaColor) {
+                $colorGuardado = strtolower((string) ($referenciaColor['color_referencia'] ?? ''));
+                if ($colorGuardado === '') {
+                    $coloresReferencias[$indiceColor] = $paletaHistoricaReferencias[$indiceColor % count($paletaHistoricaReferencias)];
+                } else {
+                    $coloresReferencias[$indiceColor] = preg_match('/^#[0-9a-f]{6}$/i', $colorGuardado)
+                        ? $colorGuardado
+                        : $paletaSeguraReferencias[$indiceColor % count($paletaSeguraReferencias)];
+                }
+            }
         @endphp
         @if(count($referencias))
         <tr>
             @foreach(['norma', 'dureza_max', 'tension_min', 'cedencia_min', 'tension_max'] as $campoReferencia)
+            @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+                @foreach($referencias as $indiceReferencia => $referencia)
+                @php
+                    $valorCeldaReferencia = $campoReferencia === 'norma'
+                        ? preg_replace('/\s*\/\s*/u', ' ', $referencia['norma'] ?? '')
+                        : ($referencia[$campoReferencia] ?? '');
+                    if ($campoReferencia !== 'norma') {
+                        $valorCeldaReferencia = preg_replace('/\s*m(?:á|a)x(?:imo)?\.?\s*|\s*m(?:í|i)n(?:imo)?\.?\s*/iu', '', (string) $valorCeldaReferencia);
+                    }
+                    $valorCeldaReferencia = trim((string) $valorCeldaReferencia) !== '' ? $valorCeldaReferencia : '---';
+                @endphp
+                <td><span style="color: {{ $coloresReferencias[$indiceReferencia % count($coloresReferencias)] }}; font-weight:bold">{{ $valorCeldaReferencia }}</span></td>
+                @endforeach
+            @else
             <td>
                 @foreach($referencias as $indiceReferencia => $referencia)
-                    @if(!$loop->first)<span style="color: #111111;"> / </span>@endif
-                    <span style="color: {{ $coloresReferencias[$indiceReferencia % count($coloresReferencias)] }}; font-weight: bold;">{{ $campoReferencia === 'norma' ? preg_replace('/\s*\/\s*/u', ' ', $referencia['norma'] ?? '') : ($referencia[$campoReferencia] ?? '—') }}</span>
+                    @if(!$loop->first)<span style="color:#111111"> / </span>@endif
+                    <span style="color: {{ $coloresReferencias[$indiceReferencia % count($coloresReferencias)] }}; font-weight:bold">{{ $campoReferencia === 'norma' ? preg_replace('/\s*\/\s*/u', ' ', $referencia['norma'] ?? '') : ($referencia[$campoReferencia] ?? '—') }}</span>
                 @endforeach
             </td>
+            @endif
             @endforeach
         </tr>
         @endif
     @else
     <tr>
-        <td>
-            {{ $Datos_Equipo['NORMA_REFERENCIA'] ?? '' }}
-        </td>
-        <td>
-            {{ $Datos_Equipo['DUREZA_BRINELL_MAX'] ?? '' }}
-        </td>
-        <td>
-            {{ $Datos_Equipo['RESISTENCIA_TENSION_MIN'] ?? '' }}
-        </td>
-        <td>
-            {{ $Datos_Equipo['RESISTENCIA_CEDENCIA_ESPECIFICADA'] ?? '' }}
-        </td>
-        <td>
-            {{ $Datos_Equipo['RESISTENCIA_TENSION_MAX'] ?? '' }}
-        </td>
+        @php
+            $valoresReferenciaLegacy = [
+                'norma' => $Datos_Equipo['NORMA_REFERENCIA'] ?? '',
+                'dureza_max' => $Datos_Equipo['DUREZA_BRINELL_MAX'] ?? '',
+                'tension_min' => $Datos_Equipo['RESISTENCIA_TENSION_MIN'] ?? '',
+                'cedencia_min' => $Datos_Equipo['RESISTENCIA_CEDENCIA_ESPECIFICADA'] ?? '',
+                'tension_max' => $Datos_Equipo['RESISTENCIA_TENSION_MAX'] ?? '',
+            ];
+        @endphp
+        @foreach($valoresReferenciaLegacy as $campoReferencia => $valorReferencia)
+            <td>
+                @if($campoReferencia === 'norma' && !empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+                    {{ $Datos_Equipo['MTR_REFERENCIA'] ?: ($Datos_Equipo['NORMA_REFERENCIA_SPLIT'] ?? $valorReferencia) }}
+                @else
+                    {{ $valorReferencia }}
+                @endif
+            </td>
+        @endforeach
     </tr>
     @endif
     </tbody>
@@ -1130,11 +1210,21 @@
         <tbody>
         <tr>
             <td class="resultadoComposicion">
+                @php
+                    if (!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) {
+                        if ($numeroNormasReferencia >= 4) { $anchoElementoQuimicoPdf = 24; $anchoPromedioQuimicoPdf = 20; }
+                        elseif ($numeroNormasReferencia === 3) { $anchoElementoQuimicoPdf = 27; $anchoPromedioQuimicoPdf = 21; }
+                        else { $anchoElementoQuimicoPdf = 29; $anchoPromedioQuimicoPdf = 22; }
+                        $anchoSubcolumnaNormaPdf = (100 - $anchoElementoQuimicoPdf - $anchoPromedioQuimicoPdf) / $numeroNormasReferencia;
+                    } else {
+                        $anchoElementoQuimicoPdf = 25; $anchoPromedioQuimicoPdf = 31; $anchoSubcolumnaNormaPdf = 44;
+                    }
+                @endphp
                 <table class="tablaResultadosQuimicos">
                     <thead>
                     <tr>
                         <th
-                            class="tituloComparacion" colspan="3">
+                            class="tituloComparacion" colspan="{{ 2 + (!empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? $numeroNormasReferencia : 1) }}">
                             <span class="label-es">
                                 COMPOSICIÓN QUÍMICA TEÓRICA MÁXIMA VS PROMEDIO DE VALORES EN LA PIEZA ANALIZADA
                             </span>
@@ -1145,7 +1235,7 @@
                     </tr>
 
                     <tr>
-                        <th>
+                        <th class="columna-elemento" style="width: {{ $anchoElementoQuimicoPdf }}%" @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) rowspan="2" @endif>
                             <span class="label-es">
                                 ELEMENTO QUÍMICO
                             </span>
@@ -1153,15 +1243,23 @@
                                 Chemical Element
                             </span>
                         </th>
-                        <th>
+                        <th class="columna-promedio" style="width: {{ $anchoPromedioQuimicoPdf }}%" @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) rowspan="2" @endif>
                             <span class="label-es">
-                                PROMEDIOS DE LA PIEZA ANALIZADA
+                                @if(empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+                                    PROMEDIOS DE LA PIEZA<br>ANALIZADA
+                                @else
+                                    PROMEDIOS DE LA PIEZA ANALIZADA
+                                @endif
                             </span>
                             <span class="label-en">
-                                Analyzed Piece Average
+                                @if(empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+                                    Analyzed Piece<br>Average
+                                @else
+                                    Analyzed Piece Average
+                                @endif
                             </span>
                         </th>
-                        <th>
+                        <th @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR'])) colspan="{{ $numeroNormasReferencia }}" @endif>
                             <span class="label-es">
                                 COMPOSICIÓN QUÍMICA TEÓRICA MÁXIMA
                             </span>
@@ -1170,34 +1268,77 @@
                             </span>
                         </th>
                     </tr>
+                    @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+                    <tr>
+                        @for($indiceNormaQuimica = 0; $indiceNormaQuimica < $numeroNormasReferencia; $indiceNormaQuimica++)
+                            @php
+                                $referenciaEtiquetaQuimicaPdf = $referenciasPdfOrdenadas[$indiceNormaQuimica] ?? [];
+                                $claveEtiquetaQuimicaPdf = isset($referenciaEtiquetaQuimicaPdf['idnormas_im'], $referenciaEtiquetaQuimicaPdf['fila']) ? $referenciaEtiquetaQuimicaPdf['idnormas_im'].':'.$referenciaEtiquetaQuimicaPdf['fila'] : 'manual:'.$indiceNormaQuimica;
+                                $etiquetaColumnaQuimicaPdf = trim((string) ($etiquetasPdfGuardadas[$claveEtiquetaQuimicaPdf] ?? $referenciaEtiquetaQuimicaPdf['etiqueta_pdf'] ?? ''));
+                                if ($etiquetaColumnaQuimicaPdf === '') $etiquetaColumnaQuimicaPdf = $indiceNormaQuimica === 0 ? (trim((string) ($Datos_Equipo['ETIQUETA_MTR_PDF'] ?? '')) ?: 'MTR') : (trim((string) ($Datos_Equipo['ETIQUETA_NORMA_PDF'] ?? '')) ?: 'Norma');
+                            @endphp
+                            <th class="subcolumna-norma" style="width: {{ $anchoSubcolumnaNormaPdf }}%">{{ $etiquetaColumnaQuimicaPdf }}</th>
+                        @endfor
+                    </tr>
+                    @endif
                     </thead>
                     <tbody>
                     @foreach($NormaIM['Tabla'] as $filaNorma)
                         <tr>
-                            <th>
-                                {{ $filaNorma['Elemento'] ?? '' }}
+                            <th class="elemento-compuesto">
+                                @php $elementoQuimico = (string) ($filaNorma['Elemento'] ?? ''); @endphp
+                                @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+                                    <span style="display:inline; white-space:nowrap; font-size:5.5px;">{{ $elementoQuimico }}</span>
+                                @else
+                                    {{ $elementoQuimico }}
+                                @endif
                             </th>
-                            <td>
+                            <td style="width: {{ $anchoPromedioQuimicoPdf }}%">
                                 {{ $filaNorma['Promedio'] ?? '' }}
                             </td>
+                            @if(!empty($Datos_Equipo['SEPARAR_NORMA_MTR']))
+                                @for($indiceNormaQuimica = 0; $indiceNormaQuimica < $numeroNormasReferencia; $indiceNormaQuimica++)
+                                <td class="subcolumna-norma" style="width: {{ $anchoSubcolumnaNormaPdf }}%">
+                                    @php $valorNormaQuimicaEncontrado = false; @endphp
+                                    @foreach(($filaNorma['Referencias'] ?? []) as $referenciaQuimica)
+                                        @if((int) ($referenciaQuimica['indice'] ?? -1) === $indiceNormaQuimica)
+                                            @php
+                                                $valorNormaQuimicaEncontrado = true;
+                                                $valorNormaQuimica = \App\Services\ComposicionNormaIM::abreviarLimites((string) ($referenciaQuimica['valor'] ?? ''));
+                                                $valorNormaQuimica = preg_replace('/\s*m(?:á|a)x(?:imo)?\.?\s*|\s*m(?:í|i)n(?:imo)?\.?\s*/iu', '', $valorNormaQuimica);
+                                            @endphp
+                                            <span style="color: {{ $coloresReferencias[$indiceNormaQuimica] ?? $paletaSeguraReferencias[$indiceNormaQuimica % count($paletaSeguraReferencias)] }}; font-weight:bold">{{ trim($valorNormaQuimica) !== '' ? trim($valorNormaQuimica) : '---' }}</span>
+                                        @endif
+                                    @endforeach
+                                    @if(empty($filaNorma['Referencias']) && $indiceNormaQuimica === 0)
+                                        @php $valorNormaQuimicaEncontrado = true; @endphp
+                                        <span style="color: {{ $coloresReferencias[$indiceNormaQuimica] ?? $paletaSeguraReferencias[$indiceNormaQuimica % count($paletaSeguraReferencias)] }}; font-weight:bold">{{ trim(\App\Services\ComposicionNormaIM::abreviarLimites((string) ($filaNorma['Composicion'] ?? ''))) ?: '---' }}</span>
+                                    @endif
+                                    @if(!$valorNormaQuimicaEncontrado)
+                                        <span style="color: {{ $coloresReferencias[$indiceNormaQuimica] ?? $paletaSeguraReferencias[$indiceNormaQuimica % count($paletaSeguraReferencias)] }}; font-weight:bold">---</span>
+                                    @endif
+                                </td>
+                                @endfor
+                            @else
                             <td>
                                 @if(!empty($filaNorma['Referencias']))
                                     @foreach($filaNorma['Referencias'] as $referenciaQuimica)
                                         @if(!$loop->first) / @endif
-                                        <span style="color: {{ ['#c62828', '#1565c0', '#111111', '#6a1b9a', '#2e7d32', '#ad5700'][($referenciaQuimica['indice'] ?? 0) % 6] }}; font-weight: bold;">{{ \App\Services\ComposicionNormaIM::abreviarLimites((string) ($referenciaQuimica['valor'] ?? '—')) }}</span>
+                                        <span style="color: {{ $coloresReferencias[$referenciaQuimica['indice'] ?? 0] ?? $paletaSeguraReferencias[($referenciaQuimica['indice'] ?? 0) % count($paletaSeguraReferencias)] }}; font-weight: bold;">{{ \App\Services\ComposicionNormaIM::abreviarLimites((string) ($referenciaQuimica['valor'] ?? '—')) }}</span>
                                     @endforeach
                                 @else
                                     {{ \App\Services\ComposicionNormaIM::abreviarLimites((string) ($filaNorma['Composicion'] ?? '')) }}
                                 @endif
                             </td>
+                            @endif
                         </tr>
                     @endforeach
                     </tbody>
                 </table>
                 @if(!empty($NormaIM['Notas_Composicion']))
-                    <div style="margin-top: 8px; font-size: 9px; text-align: left;">
+                    <div style="margin-top: 6px; font-size: {{ empty($Datos_Equipo['SEPARAR_NORMA_MTR']) ? '8px' : '9px' }}; text-align: left;">
                         @foreach($NormaIM['Notas_Composicion'] as $notaComposicion)
-                            <div style="margin-top: 4px; color: {{ ['#c62828', '#1565c0', '#111111', '#6a1b9a', '#2e7d32', '#ad5700'][($notaComposicion['indice'] ?? 0) % 6] }};">
+                            <div style="margin-top: 4px; color: {{ $coloresReferencias[$notaComposicion['indice'] ?? 0] ?? $paletaSeguraReferencias[($notaComposicion['indice'] ?? 0) % count($paletaSeguraReferencias)] }};">
                                 <span style="white-space: pre-line;">* {{ $notaComposicion['texto'] ?? '' }}</span>
                             </div>
                         @endforeach

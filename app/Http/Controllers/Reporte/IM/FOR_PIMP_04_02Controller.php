@@ -403,6 +403,36 @@ class FOR_PIMP_04_02Controller extends Controller
         ];
     }
 
+    /** Stores the selected PDF slot when no grain pattern is available. */
+    private function actualizarEspacioSinPatron(Request $request, array &$datosEquipo): void
+    {
+        $tieneControlSinPatron = $request->has('Patron_Grano.sin_patron');
+        $tieneControlActivo = $request->has('Patron_Grano.activo');
+        if (!$tieneControlSinPatron && !$tieneControlActivo) {
+            return;
+        }
+
+        $sinPatron = $tieneControlSinPatron
+            ? $request->boolean('Patron_Grano.sin_patron')
+            : !$request->boolean('Patron_Grano.activo');
+
+        if (!$sinPatron) {
+            unset($datosEquipo['ESPACIO_SIN_PATRON']);
+            return;
+        }
+
+        $layout = $this->normalizeFotoLayout(
+            $request->input('Patron_Grano.layout.pagina', 1),
+            $request->input('Patron_Grano.layout.posicion', 'abajo_izquierda'),
+            2
+        );
+        $datosEquipo['ESPACIO_SIN_PATRON'] = [
+            'pagina' => $layout['pagina'],
+            'posicion' => $layout['posicion'],
+            'comment' => (string) $request->input('Patron_Grano.descripcion', ''),
+        ];
+    }
+
     /** Conserva únicamente disparos existentes y permite trabajar con uno, dos o tres. */
     private function normalizarColumnasXrf(array $analysis, array $requestedColumns): array
     {
@@ -643,6 +673,13 @@ class FOR_PIMP_04_02Controller extends Controller
                 2
             );
             $automaticas[] = array_merge($layoutPatron, ['etiqueta' => 'Imagen de tamaño de grano']);
+        } elseif (!$request->boolean('Patron_Grano.activo')) {
+            $layoutSinPatron = $this->normalizeFotoLayout(
+                $request->input('Patron_Grano.layout.pagina', 1),
+                $request->input('Patron_Grano.layout.posicion', 'abajo_izquierda'),
+                2
+            );
+            $automaticas[] = array_merge($layoutSinPatron, ['etiqueta' => 'Espacio sin patron de grano']);
         }
 
         $ocupadas = [];
@@ -905,10 +942,41 @@ class FOR_PIMP_04_02Controller extends Controller
     private function guardarReferenciasMecanicas(Request $request, array &$equipo): void
     {
         $request->validate(['Modo_Referencias_0402' => 'nullable|in:automatico,manual']);
+        // Normaliza la opcion que controla las dos subcolumnas del PDF, incluso en edicion.
+        $equipo['SEPARAR_NORMA_MTR'] = $request->boolean('Datos_Equipo.SEPARAR_NORMA_MTR');
+        $request->validate([
+            'Datos_Equipo.ETIQUETA_MTR_PDF' => 'nullable|string|max:60',
+            'Datos_Equipo.ETIQUETA_NORMA_PDF' => 'nullable|string|max:60',
+        ]);
+        $equipo['ETIQUETA_MTR_PDF'] = trim((string) $request->input('Datos_Equipo.ETIQUETA_MTR_PDF', $equipo['ETIQUETA_MTR_PDF'] ?? 'MTR')) ?: 'MTR';
+        $equipo['ETIQUETA_NORMA_PDF'] = trim((string) $request->input('Datos_Equipo.ETIQUETA_NORMA_PDF', $equipo['ETIQUETA_NORMA_PDF'] ?? 'Norma')) ?: 'Norma';
+        $request->validate(['ETIQUETAS_REFERENCIAS_0402_JSON' => 'nullable|string|json|max:10000']);
+        $etiquetasPdf = json_decode((string) $request->input('ETIQUETAS_REFERENCIAS_0402_JSON', '{}'), true) ?? [];
+        if (!is_array($etiquetasPdf)) $etiquetasPdf = [];
+        foreach ($etiquetasPdf as $etiquetaPdf) {
+            if (!is_string($etiquetaPdf) || mb_strlen($etiquetaPdf) > 60) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'ETIQUETAS_REFERENCIAS_0402_JSON' => 'Cada etiqueta de norma debe tener como máximo 60 caracteres.',
+                ]);
+            }
+        }
+        $equipo['ETIQUETAS_NORMAS_PDF'] = $etiquetasPdf;
         $equipo['MODO_REFERENCIAS_0402'] = $request->input('Modo_Referencias_0402', 'automatico');
         if ($equipo['MODO_REFERENCIAS_0402'] === 'manual') {
             $request->validate(['Referencias_Manuales_0402' => 'required|string|max:100000']);
             $equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] = app(\App\Services\ReferenciasManuales0402::class)->validar($request->input('Referencias_Manuales_0402'));
+            foreach ($equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] as $referenciaManual) {
+                $colorManual = strtolower((string) ($referenciaManual['color_referencia'] ?? ''));
+                if ($colorManual !== '' && !preg_match('/^#[0-9a-f]{6}$/i', $colorManual)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'Referencias_Manuales_0402' => 'Elige un color disponible para cada norma del formato 04_02.',
+                    ]);
+                }
+            }
+            foreach ($equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] as $indice => &$referencia) {
+                $referencia['etiqueta_pdf'] = trim((string) ($etiquetasPdf['manual:'.$indice] ?? '')) ?: ($indice === 0 ? $equipo['ETIQUETA_MTR_PDF'] : $equipo['ETIQUETA_NORMA_PDF']);
+            }
+            unset($referencia);
             foreach (['NORMA_REFERENCIA', 'DUREZA_BRINELL_MAX', 'RESISTENCIA_TENSION_MIN', 'RESISTENCIA_CEDENCIA_ESPECIFICADA', 'RESISTENCIA_TENSION_MAX'] as $campo) $equipo[$campo] = '';
             return;
         }
@@ -918,13 +986,30 @@ class FOR_PIMP_04_02Controller extends Controller
             'Escalas_Referencias_0402.*' => 'nullable|in:HB,HBW,HRC,HRB,HV',
             'Composiciones_Referencias_0402' => 'nullable|array|max:100',
             'Composiciones_Referencias_0402.*' => 'nullable|string|max:30',
+            'Colores_Referencias_0402_JSON' => 'nullable|string|json|max:10000',
         ]);
         $equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] = \App\Services\SeleccionReferencias0402::filtrar(
             app(\App\Services\CoincidenciasMecanicas0402::class)->catalogo(Normas_IM::all()),
             $request->input('Referencias_Seleccionadas_0402', '[]') ?? '[]'
         );
-        foreach ($equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] as &$referencia) {
+        $paletaReferencias = ['#1565c0', '#283593', '#6a1b9a', '#8e24aa', '#111111', '#455a64', '#0277bd', '#1a237e', '#3949ab', '#9575cd', '#039be5'];
+        $coloresSolicitados = json_decode((string) $request->input('Colores_Referencias_0402_JSON', '{}'), true) ?? [];
+        if (!is_array($coloresSolicitados)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'Colores_Referencias_0402_JSON' => 'No se pudo leer la selección de colores de las normas.',
+            ]);
+        }
+        foreach ($coloresSolicitados as $colorSolicitado) {
+            if (!preg_match('/^#[0-9a-f]{6}$/i', (string) $colorSolicitado)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'Colores_Referencias_0402_JSON' => 'Elige un color disponible para cada norma seleccionada.',
+                ]);
+            }
+        }
+        foreach ($equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] as $indiceReferencia => &$referencia) {
             $clave = $referencia['idnormas_im'].':'.$referencia['fila'];
+            $referencia['etiqueta_pdf'] = trim((string) ($etiquetasPdf[$clave] ?? '')) ?: ($indiceReferencia === 0 ? $equipo['ETIQUETA_MTR_PDF'] : $equipo['ETIQUETA_NORMA_PDF']);
+            $referencia['color_referencia'] = $coloresSolicitados[$clave] ?? ($referencia['color_referencia'] ?? $paletaReferencias[$indiceReferencia % count($paletaReferencias)]);
             $escala = $request->input('Escalas_Referencias_0402', [])[$clave] ?? '';
             $referencia['escala_dureza'] = $escala;
             if ($escala && ($referencia['dureza_max'] ?? '') !== '') {
@@ -1451,6 +1536,11 @@ class FOR_PIMP_04_02Controller extends Controller
             'Datos_Equipo.RESISTENCIA_CEDENCIA' => 'nullable|string|max:100',
             'Datos_Equipo.TAMANO_GRANO' => 'nullable|string|max:100',
             'Datos_Equipo.NORMA_REFERENCIA' => 'nullable|string|max:255',
+            'Datos_Equipo.SEPARAR_NORMA_MTR' => 'nullable|boolean',
+            'Datos_Equipo.MTR_REFERENCIA' => 'nullable|string|max:2000',
+            'Datos_Equipo.NORMA_REFERENCIA_SPLIT' => 'nullable|string|max:2000',
+            'Datos_Equipo.ETIQUETA_MTR_PDF' => 'nullable|string|max:60',
+            'Datos_Equipo.ETIQUETA_NORMA_PDF' => 'nullable|string|max:60',
             'Datos_Equipo.DUREZA_BRINELL_MAX' => 'nullable|string|max:100',
             'Datos_Equipo.RESISTENCIA_TENSION_MIN' => 'nullable|string|max:100',
             'Datos_Equipo.RESISTENCIA_CEDENCIA_ESPECIFICADA' => 'nullable|string|max:100',
@@ -1483,6 +1573,7 @@ class FOR_PIMP_04_02Controller extends Controller
             'Patron_Grano.id' => 'nullable|required_if:Patron_Grano.activo,1|integer|min:1',
             'Patron_Grano.descripcion' => 'nullable|required_with:Patron_Grano.id|string|max:500',
             'Patron_Grano.activo' => 'nullable|boolean',
+            'Patron_Grano.sin_patron' => 'nullable|boolean',
             'Patron_Grano.usar_version_catalogo' => 'nullable|boolean',
             'Patron_Grano.layout' => 'nullable|array',
             'Patron_Grano.layout.pagina' => 'nullable|integer|min:1|max:999',
@@ -1660,6 +1751,7 @@ class FOR_PIMP_04_02Controller extends Controller
         if ($patronGrano !== null) {
             $validatedData['Datos_Equipo']['TAMANO_GRANO'] = $servicioPatronGrano->tamanoParaMaterial($patronGrano);
         }
+        $this->actualizarEspacioSinPatron($request, $validatedData['Datos_Equipo']);
 
         // Adjunta únicamente un análisis previamente generado por el mismo usuario autenticado.
         $analisisImagen = null;
@@ -2021,6 +2113,11 @@ class FOR_PIMP_04_02Controller extends Controller
             'Datos_Equipo.RESISTENCIA_CEDENCIA' => 'nullable|string|max:100',
             'Datos_Equipo.TAMANO_GRANO' => 'nullable|string|max:100',
             'Datos_Equipo.NORMA_REFERENCIA' => 'nullable|string|max:255',
+            'Datos_Equipo.SEPARAR_NORMA_MTR' => 'nullable|boolean',
+            'Datos_Equipo.MTR_REFERENCIA' => 'nullable|string|max:2000',
+            'Datos_Equipo.NORMA_REFERENCIA_SPLIT' => 'nullable|string|max:2000',
+            'Datos_Equipo.ETIQUETA_MTR_PDF' => 'nullable|string|max:60',
+            'Datos_Equipo.ETIQUETA_NORMA_PDF' => 'nullable|string|max:60',
             'Datos_Equipo.DUREZA_BRINELL_MAX' => 'nullable|string|max:100',
             'Datos_Equipo.RESISTENCIA_TENSION_MIN' => 'nullable|string|max:100',
             'Datos_Equipo.RESISTENCIA_CEDENCIA_ESPECIFICADA' => 'nullable|string|max:100',
@@ -2053,6 +2150,7 @@ class FOR_PIMP_04_02Controller extends Controller
             'Patron_Grano.id' => 'nullable|required_if:Patron_Grano.activo,1|integer|min:1',
             'Patron_Grano.descripcion' => 'nullable|required_with:Patron_Grano.id|string|max:500',
             'Patron_Grano.activo' => 'nullable|boolean',
+            'Patron_Grano.sin_patron' => 'nullable|boolean',
             'Patron_Grano.usar_version_catalogo' => 'nullable|boolean',
             'Patron_Grano.layout' => 'nullable|array',
             'Patron_Grano.layout.pagina' => 'nullable|integer|min:1|max:999',
@@ -2251,6 +2349,7 @@ class FOR_PIMP_04_02Controller extends Controller
         } elseif ($patronHistorico !== null && $request->has('Patron_Grano.activo')) {
             $validatedData['Datos_Equipo']['TAMANO_GRANO'] = '---';
         }
+        $this->actualizarEspacioSinPatron($request, $validatedData['Datos_Equipo']);
 
         // Un token nuevo reemplaza el análisis anterior; si no llega, se conserva el histórico.
         if (!empty($validatedData['Analisis_Imagen_Token'])) {
@@ -2940,9 +3039,72 @@ class FOR_PIMP_04_02Controller extends Controller
         }
 
         // Los tres formatos Fiji comparten una sola construcción del texto y de sus dos espacios automáticos.
+        $espacioSinPatron = $Datos_Equipo['ESPACIO_SIN_PATRON'] ?? null;
+        $tamanoGrano = strtoupper(trim((string) ($Datos_Equipo['TAMANO_GRANO'] ?? '')));
+        $sinPatronIndicado = in_array($tamanoGrano, ['', '---', 'N/A', 'NA', 'N/D'], true);
+        // Reportes anteriores pueden conservar el patrón histórico aunque el campo actual diga que no hay grano.
+        if (!is_array($espacioSinPatron)
+            && $sinPatronIndicado
+            && !empty($Detalles_Generales['ANALISIS_IMAGEN'])) {
+            $espacioSinPatron = ['pagina' => 1, 'posicion' => 'abajo_izquierda', 'comment' => ''];
+        }
+        if (is_array($espacioSinPatron)) {
+            $Detalles_Generales['PATRON_GRANO'] = null;
+        }
+
         app(ServicioMetalografiaReporte::class)->agregarAnalisisAlPdf($Fotos, $Detalles_Generales, $Datos_Equipo);
         // La copia histórica del patrón ocupa el tercer espacio y reemplaza cualquier asignación manual antigua.
         app(ServicioPatronGranoReporte::class)->agregarAlPdf($Fotos, $Detalles_Generales);
+        if (is_array($espacioSinPatron) && empty($Detalles_Generales['PATRON_GRANO'])) {
+            $paginaSinPatron = max(1, (int) ($espacioSinPatron['pagina'] ?? 1));
+            $posicionSinPatron = (string) ($espacioSinPatron['posicion'] ?? 'abajo_izquierda');
+            $posicionesDisponibles = [
+                $posicionSinPatron,
+                'abajo_izquierda',
+                'abajo_derecha',
+                'arriba_izquierda',
+                'arriba_derecha',
+            ];
+            $posicionesDisponibles = array_values(array_unique(array_filter(
+                $posicionesDisponibles,
+                static fn ($posicion) => in_array($posicion, [
+                    'arriba_izquierda', 'arriba_derecha', 'abajo_izquierda', 'abajo_derecha',
+                ], true)
+            )));
+
+            $posicionOcupada = static fn (string $posicion, int $pagina) => collect($Fotos)->contains(fn ($foto) =>
+                (int) ($foto['pagina'] ?? 1) === $pagina
+                && in_array((string) ($foto['posicion'] ?? ''), ['pagina_completa', $posicion], true));
+
+            $posicionFinal = collect($posicionesDisponibles)->first(
+                fn ($posicion) => !$posicionOcupada($posicion, $paginaSinPatron)
+            );
+
+            // Si la hoja ya está llena, conserva la equis en una hoja nueva en vez de ocultarla.
+            if ($posicionFinal === null) {
+                $paginaSinPatron = max(array_map(
+                    static fn ($foto) => (int) ($foto['pagina'] ?? 1),
+                    $Fotos ?: [['pagina' => 1]]
+                )) + 1;
+                $posicionFinal = $posicionesDisponibles[0] ?? 'abajo_izquierda';
+            }
+
+            $layoutSinPatron = $this->normalizeFotoLayout(
+                $paginaSinPatron,
+                $posicionFinal,
+                2
+            );
+            $Fotos[] = array_merge($espacioSinPatron, [
+                'path' => null,
+                'sin_fotografia' => 1,
+                'comment' => '',
+                'es_cuadro_texto' => 0,
+                'una_hoja' => $layoutSinPatron['una_hoja'],
+                'pagina' => $layoutSinPatron['pagina'],
+                'posicion' => $layoutSinPatron['posicion'],
+                'origen_automatico' => 'patron_grano_sin_patron',
+            ]);
+        }
         $totalFotos = count($Fotos);
 
         $data = [
@@ -2996,8 +3158,8 @@ class FOR_PIMP_04_02Controller extends Controller
                         $caja = $frame->get_border_box();
                         $x = $caja['x']; $y = $caja['y']; $w = $caja['w']; $h = $caja['h'];
                         $canvas->rectangle($x, $y, $w, $h, [0, 0, 0], 0.75);
-                        $canvas->line($x, $y, $x + $w, $y + $h, [0, 0, 0], 0.75);
-                        $canvas->line($x + $w, $y, $x, $y + $h, [0, 0, 0], 0.75);
+                        $canvas->line($x, $y, $x + $w, $y + $h, [0, 0, 0], 1.25);
+                        $canvas->line($x + $w, $y, $x, $y + $h, [0, 0, 0], 1.25);
                     }]]);
                     return $pdf->output();
                 });
