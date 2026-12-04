@@ -65,6 +65,23 @@
     .oc-detalles-scroll #dynamicTable thead th:last-child {
         background: #f4f6f9;
     }
+    .campo-modificado {
+        border-color: #ffc107 !important;
+        background-color: #fff8e1 !important;
+        box-shadow: 0 0 0 0.15rem rgba(255, 193, 7, .20);
+    }
+    .campo-modificado-grupo {
+        outline: 2px solid rgba(255, 193, 7, .85);
+        outline-offset: 4px;
+        border-radius: 4px;
+    }
+    .badge-cambio-campo {
+        font-size: .7rem;
+        vertical-align: middle;
+    }
+    #dynamicTable tbody tr.fila-modificada > td {
+        background-color: #fff8e1 !important;
+    }
 </style>
 @endsection
 
@@ -99,6 +116,13 @@
                             </h3>
                         </div>
                         <div class="card-body">
+                            @if (($cambios ?? collect())->isNotEmpty())
+                                <div class="alert alert-warning py-2 mb-3">
+                                    <i class="fas fa-highlighter"></i>
+                                    Los campos resaltados en amarillo fueron modificados durante la revisión.
+                                </div>
+                            @endif
+
                             @include('OC.partials.edit_form', [
                             'id' => $id,
                             'OC' => $OC,
@@ -262,6 +286,148 @@
     const catalogo = @json($catalogo ?? []);
 </script>
 <script src="{{ asset('js/OC_edit.js') }}"></script>
+@php
+    $cambiosParaMarcar = ($cambios ?? collect())->map(function ($cambio) {
+        return [
+            'campo' => (string) ($cambio->campo ?? ''),
+            'anterior' => (string) ($cambio->valor_anterior ?? ''),
+            'nuevo' => (string) ($cambio->valor_nuevo ?? ''),
+            'fila' => $cambio->fila,
+        ];
+    })->values();
+@endphp
+<script>
+    window.OCRevisionCamposCambiados = @json($cambiosParaMarcar);
+</script>
+<script>
+(function () {
+    var cambios = Array.isArray(window.OCRevisionCamposCambiados) ? window.OCRevisionCamposCambiados : [];
+    if (!cambios.length) return;
+
+    var mapaCampos = {
+        'Contrato': ['[name="Contrato"]', '[name="TieneContrato"]'],
+        'Cliente': ['[name="TieneCliente"]', '#campoClienteSelect', '#campoClienteInput'],
+        'Número de OC': ['[name="TieneOC"]', '#campoOCInput', '#campoOCInputNA'],
+        'Requisición': ['[name="Requisicion"]'],
+        'Proyecto': ['[name="Proyecto"]'],
+        'Lugar de trabajo': ['[name="Lugar_trabajo"]'],
+        'Fecha de solicitud': ['[name="Fecha_solicitud"]'],
+        'Tipo de servicio': ['[name="Tipo_servicio"]'],
+        'Orden de compra original': ['[name="OC_archivo"]'],
+        'Número de cotización': ['[name="NumCotizacion"]'],
+        'Solicitud del cliente': ['[name="SolicitudCliente"]'],
+        'Contacto': ['[name="Contacto"]'],
+        'Puesto': ['[name="Puesto"]'],
+        'Ciudad': ['[name="Ciudad"]'],
+        'Teléfono': ['[name="Telefono"]'],
+        'Correo': ['[name="Correo"]'],
+        'Vigencia': ['[name="Vigencia"]'],
+        'Notas': ['[name="Notas"]'],
+        'Condiciones de pago': ['[name="CP"]', '[name="Condiciones_pago"]'],
+        'Condiciones generales': ['[name="CG"]', '[name="Condiciones_generales"]']
+    };
+
+    var mapaDetalle = {
+        'Ítem': '.item-input',
+        'Catálogo': '.catalogo-select',
+        'Descripción': '.descripcion-input',
+        'Cantidad': '.cantidad-input',
+        'Unidad': '.unidad-input',
+        'Valor unitario': '.valor-unitario-input',
+        'Valor total': '.valor-total-input'
+    };
+
+    function tituloCambio(cambio) {
+        var anterior = cambio.anterior !== '' ? cambio.anterior : '(vacío)';
+        var nuevo = cambio.nuevo !== '' ? cambio.nuevo : '(vacío)';
+        return 'Modificado durante la revisión. Antes: ' + anterior + ' | Ahora: ' + nuevo;
+    }
+
+    function agregarBadge(contenedor, cambio) {
+        if (!contenedor || contenedor.querySelector('.badge-cambio-campo')) {
+            return;
+        }
+
+        var badge = document.createElement('span');
+        badge.className = 'badge badge-warning ml-2 badge-cambio-campo';
+        badge.textContent = 'Modificado';
+        badge.title = tituloCambio(cambio);
+
+        var etiqueta = contenedor.querySelector('.col-form-label') || contenedor.querySelector('label');
+        if (etiqueta) {
+            etiqueta.appendChild(badge);
+        } else {
+            contenedor.insertBefore(badge, contenedor.firstChild);
+        }
+    }
+
+    function marcarCampo(elemento, cambio) {
+        if (!elemento) {
+            return;
+        }
+
+        if (elemento.type !== 'radio' && elemento.type !== 'checkbox') {
+            elemento.classList.add('campo-modificado');
+            elemento.setAttribute('title', tituloCambio(cambio));
+        }
+
+        var grupo = elemento.closest('.form-group');
+        if (grupo) {
+            grupo.classList.add('campo-modificado-grupo');
+            agregarBadge(grupo, cambio);
+        }
+    }
+
+    function marcarFila(fila, cambio) {
+        var row = document.querySelector('#dynamicTable tbody tr:nth-child(' + fila + ')');
+        if (!row) {
+            return null;
+        }
+
+        row.classList.add('fila-modificada');
+
+        var primeraCelda = row.cells[0];
+        if (primeraCelda && !primeraCelda.querySelector('.badge-cambio-campo')) {
+            var badge = document.createElement('span');
+            badge.className = 'badge badge-warning ml-1 badge-cambio-campo';
+            badge.textContent = 'Modificada';
+            badge.title = tituloCambio(cambio);
+            primeraCelda.appendChild(badge);
+        }
+
+        return row;
+    }
+
+    cambios.forEach(function (cambio) {
+        var campo = String(cambio.campo || '').trim();
+
+        var coincidenciaFila = campo.match(/^Fila\s+(\d+)\s*-\s*(.+)$/i);
+        if (coincidenciaFila) {
+            var fila = parseInt(coincidenciaFila[1], 10);
+            var etiqueta = coincidenciaFila[2].trim();
+            var row = marcarFila(fila, cambio);
+            var selector = mapaDetalle[etiqueta];
+
+            if (row && selector) {
+                marcarCampo(row.querySelector(selector), cambio);
+            }
+            return;
+        }
+
+        var coincidenciaFilaCompleta = campo.match(/^Fila\s+(\d+)\s+\((agregada|eliminada)\)$/i);
+        if (coincidenciaFilaCompleta) {
+            marcarFila(parseInt(coincidenciaFilaCompleta[1], 10), cambio);
+            return;
+        }
+
+        (mapaCampos[campo] || []).forEach(function (selector) {
+            document.querySelectorAll(selector).forEach(function (elemento) {
+                marcarCampo(elemento, cambio);
+            });
+        });
+    });
+})();
+</script>
 <script>
 (function () {
     const contenedor = document.getElementById('oc-comentarios-historial');

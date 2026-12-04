@@ -32,7 +32,7 @@
                                         <div class="col-sm-12">
                                             <div class="alert alert-warning">
                                                 <i class="fas fa-highlighter"></i>
-                                                Esta OC tiene marcas de revisión.
+                                                Esta Cotización tiene marcas de revisión.
                                                 <a href="{{ route('OC.revisionPDF', ['id' => $id]) }}" target="_blank" class="alert-link">
                                                     Ver el PDF con marcas
                                                 </a>
@@ -43,7 +43,7 @@
                                         <div class="col-sm-12">
                                             <div class="alert alert-info">
                                                 <i class="fas fa-comment-dots"></i>
-                                                Esta OC ya fue revisada.
+                                                Esta Cotización ya fue revisada.
                                                 <a href="{{ route('OC.revisionPDF', ['id' => $id]) }}" target="_blank" class="alert-link">
                                                     Ver la revisión y agregar un comentario
                                                 </a>.
