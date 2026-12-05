@@ -16,6 +16,11 @@
     $tienePatronOld = is_array($patronOld);
     $idSeleccionado = (string) ($tienePatronOld ? ($patronOld['id'] ?? '') : ($patronHistorico['id'] ?? ''));
     $patronActivo = $tienePatronOld ? !empty($patronOld['activo']) : $idSeleccionado !== '';
+    $sinPatronGuardado = is_array($Datos_Equipo['ESPACIO_SIN_PATRON'] ?? null);
+    $sinPatronActivo = (bool) old(
+        'Patron_Grano.sin_patron',
+        $sinPatronGuardado || $idSeleccionado === '' ? 1 : 0
+    );
     $usarVersionCatalogo = (bool) ($tienePatronOld
         ? ($patronOld['usar_version_catalogo'] ?? false)
         : false);
@@ -43,6 +48,8 @@
 <div data-grain-pattern-config>
     <input type="hidden" name="Patron_Grano[activo]" value="{{ $patronActivo ? 1 : 0 }}"
         data-grain-pattern-active>
+    <input type="hidden" name="Patron_Grano[sin_patron]" value="{{ $sinPatronActivo ? 1 : 0 }}"
+        data-grain-pattern-none>
     <input type="hidden" name="Patron_Grano[id]" value="{{ $idSeleccionado }}"
         data-grain-pattern-id>
     <input type="hidden" name="Patron_Grano[descripcion]" value="{{ $descripcionPatron }}"

@@ -29,9 +29,26 @@
     // Ambos mapas usan la misma clave que las tarjetas seleccionadas en JavaScript.
     $escalasReferencias = [];
     $composicionesReferencias = [];
-    foreach (($Datos_Equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] ?? []) as $referencia) {
+    $coloresReferencias = [];
+    $paletaHistorica0402 = ($referenciasFormId ?? 'FOR-PIMP-04_02') === 'FOR-PIMP-04_02'
+        ? ['#c62828', '#1565c0', '#111111', '#6a1b9a', '#2e7d32', '#ad5700']
+        : ['#111111', '#1565c0', '#c62828', '#6a1b9a', '#2e7d32', '#ad5700'];
+    $etiquetasNormasPdf = old('ETIQUETAS_REFERENCIAS_0402_JSON') ? (json_decode(old('ETIQUETAS_REFERENCIAS_0402_JSON'), true) ?: []) : [];
+    foreach (($Datos_Equipo['NORMAS_REFERENCIA_COINCIDENCIAS'] ?? []) as $indiceReferencia => $referencia) {
         if (isset($referencia['idnormas_im'], $referencia['fila'])) $escalasReferencias[$referencia['idnormas_im'].':'.$referencia['fila']] = $referencia['escala_dureza'] ?? '';
         if (isset($referencia['idnormas_im'], $referencia['fila'])) $composicionesReferencias[$referencia['idnormas_im'].':'.$referencia['fila']] = $referencia['composicion_seleccionada']['configuracion'] ?? '';
+        if (isset($referencia['idnormas_im'], $referencia['fila'])) {
+            $claveColor = $referencia['idnormas_im'].':'.$referencia['fila'];
+            $coloresReferencias[$claveColor] = $referencia['color_referencia'] ?? $paletaHistorica0402[$indiceReferencia % count($paletaHistorica0402)];
+        }
+        $claveEtiqueta = isset($referencia['idnormas_im'], $referencia['fila']) ? $referencia['idnormas_im'].':'.$referencia['fila'] : 'manual:'.$indiceReferencia;
+        if (!array_key_exists($claveEtiqueta, $etiquetasNormasPdf) && !empty($referencia['etiqueta_pdf'])) $etiquetasNormasPdf[$claveEtiqueta] = $referencia['etiqueta_pdf'];
+    }
+    if (($referenciasFormId ?? 'FOR-PIMP-04_02') === 'FOR-PIMP-04_02' && ($Datos_Equipo['MODO_REFERENCIAS_0402'] ?? '') === 'manual') {
+        foreach ($referenciasManuales as $indiceManual => &$referenciaManual) {
+            if (empty($referenciaManual['color_referencia'])) $referenciaManual['color_referencia'] = $paletaHistorica0402[$indiceManual % count($paletaHistorica0402)];
+        }
+        unset($referenciaManual);
     }
 @endphp
 {{--
@@ -41,7 +58,7 @@
     el JavaScript se encarga de interpretarlas. Las opciones JSON_HEX protegen el bloque
     script cuando los nombres o valores contienen caracteres especiales de HTML.
 --}}
-<script type="application/json" id="referencias-manuales-0402-inicial">{!! json_encode(['composiciones' => old('Composiciones_Referencias_0402', $composicionesReferencias), 'escalas' => old('Escalas_Referencias_0402', $escalasReferencias), 'modo' => $modoReferencias, 'filas' => old('Referencias_Manuales_0402', json_encode($referenciasManuales)), 'seleccion' => old('Referencias_Seleccionadas_0402', json_encode($referenciasSeleccionadas))], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script type="application/json" id="referencias-manuales-0402-inicial">{!! json_encode(['composiciones' => old('Composiciones_Referencias_0402', $composicionesReferencias), 'escalas' => old('Escalas_Referencias_0402', $escalasReferencias), 'colores' => old('Colores_Referencias_0402', $coloresReferencias), 'etiquetasNormasPdf' => $etiquetasNormasPdf, 'modo' => $modoReferencias, 'filas' => old('Referencias_Manuales_0402', json_encode($referenciasManuales)), 'seleccion' => old('Referencias_Seleccionadas_0402', json_encode($referenciasSeleccionadas)), 'separarMtr' => old('Datos_Equipo.SEPARAR_NORMA_MTR', $Datos_Equipo['SEPARAR_NORMA_MTR'] ?? false), 'etiquetaMtrPdf' => old('Datos_Equipo.ETIQUETA_MTR_PDF', $Datos_Equipo['ETIQUETA_MTR_PDF'] ?? 'MTR'), 'etiquetaNormaPdf' => old('Datos_Equipo.ETIQUETA_NORMA_PDF', $Datos_Equipo['ETIQUETA_NORMA_PDF'] ?? 'Norma'), 'mtr' => old('Datos_Equipo.MTR_REFERENCIA', $Datos_Equipo['MTR_REFERENCIA'] ?? ''), 'normaSplit' => old('Datos_Equipo.NORMA_REFERENCIA_SPLIT', $Datos_Equipo['NORMA_REFERENCIA_SPLIT'] ?? '')], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 @if(in_array(($referenciasFormId ?? 'FOR-PIMP-04_02'), ['FOR-PIMP-04_02', 'FOR-PIMP-04_03'], true))
     {{-- A370 es un metodo de conversion, separado del catalogo de composicion y limites del material. --}}
     @php
