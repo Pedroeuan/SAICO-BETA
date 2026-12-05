@@ -29,7 +29,8 @@ class PdfSecciones0402
         }
         // Cada reporte mantiene una caché independiente para datos y fotografías.
         // Cambiar un texto invalida solo las secciones cuyo HTML realmente cambió.
-        $firma = hash('sha256', serialize([1, $html, $imagenes, config('dompdf.options'), 'letter', 'portrait']));
+        // Incrementar esta versión fuerza a regenerar secciones cuando cambian los callbacks vectoriales del PDF.
+        $firma = hash('sha256', serialize([4, $html, $imagenes, config('dompdf.options'), 'letter', 'portrait']));
         $directorio = "reportes_generados/04_02/{$reporte}/secciones";
         $ruta = "{$directorio}/{$seccion}-{$firma}.pdf";
         $disco = Storage::disk('local');

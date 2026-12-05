@@ -36,6 +36,7 @@
         const raizFotos = formulario.querySelector('[data-layout-fotos-manual="1"]');
         const contenedorDinamico = formulario.querySelector('#imageFieldsContainer');
         const activoInput = configuracion.querySelector('[data-grain-pattern-active]');
+        const sinPatronInput = configuracion.querySelector('[data-grain-pattern-none]');
         const idInput = configuracion.querySelector('[data-grain-pattern-id]');
         const descripcionInput = configuracion.querySelector('[data-grain-pattern-description]');
         const usarActualInput = configuracion.querySelector('[data-grain-pattern-use-current]');
@@ -108,6 +109,7 @@
                 }
                 // Cambiar el select significa que el técnico eligió conscientemente la versión actual del catálogo.
                 usarActualInput.value = this.value ? '1' : '0';
+                if (sinPatronInput) sinPatronInput.value = this.value ? '0' : '1';
                 idInput.value = this.value;
                 mostrarSeleccion(tarjeta, false);
                 sincronizarDescripcionGrano(tarjeta, true);
@@ -295,6 +297,7 @@
             if (tarjetaActiva === tarjeta) tarjetaActiva = null;
             if (limpiarGlobal) {
                 activoInput.value = '0';
+                if (sinPatronInput) sinPatronInput.value = '1';
                 idInput.value = '';
                 // Sin patron en 04/03 solo sustituye la imagen; conserva el pie escrito.
                 if (!['FOR-PIMP-04_03', 'FOR-PIMP-03_B_01'].includes(formulario.id)) descripcionInput.value = '';
@@ -387,6 +390,7 @@
         if (['FOR-PIMP-04_02', 'FOR-PIMP-04_03', 'FOR-PIMP-03_B_01'].includes(formulario.id)) {
             formulario.addEventListener('saico:grain-pattern-select', function (evento) {
                 const id = String(evento.detail?.id || '');
+                if (sinPatronInput) sinPatronInput.value = id ? '0' : '1';
                 if (['FOR-PIMP-04_02', 'FOR-PIMP-04_03', 'FOR-PIMP-03_B_01'].includes(formulario.id) && !id) {
                     const tarjetaAnterior = tarjetaActiva;
                     if (tarjetaAnterior) desactivarTarjeta(tarjetaAnterior, true);
@@ -419,6 +423,9 @@
 
         actualizarTarjetas();
         crearTarjetaHistorica();
+        if (formulario.id === 'FOR-PIMP-04_02' && sinPatronInput?.value === '1' && !idInput.value) {
+            sincronizarTamanoMaterial('');
+        }
         const observador = new MutationObserver(actualizarTarjetas);
         observador.observe(raizFotos || formulario, { childList: true, subtree: true });
     }

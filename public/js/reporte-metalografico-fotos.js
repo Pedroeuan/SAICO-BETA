@@ -42,7 +42,7 @@
                 const configuracion = formulario.querySelector('[data-grain-pattern-config]');
                 // Sin patron conserva un editor visible del pie y la ubicacion del recuadro con X.
                 let panelSinPatron;
-                if (['FOR-PIMP-04_03', 'FOR-PIMP-03_B_01'].includes(formulario.id) && configuracion) {
+                if (['FOR-PIMP-04_02', 'FOR-PIMP-04_03', 'FOR-PIMP-03_B_01'].includes(formulario.id) && configuracion) {
                     panelSinPatron = document.createElement('div');
                     panelSinPatron.hidden = true;
                     panelSinPatron.className = 'text-left mt-3';

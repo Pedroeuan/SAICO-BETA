@@ -405,7 +405,15 @@ class ReporteController extends Controller
             $contratoSeleccionado = $request->input('selectedContrato_Proyecto');
 
             // Obtener todos los reportes que coincidan con el contrato seleccionado
-            $reportesEncontrados = reporte::whereJsonContains('Detalles_Generales->Contrato', $contratoSeleccionado)->get();
+            // MariaDB puede tratar de forma distinta los caracteres Unicode y sus
+            // escapes JSON (por ejemplo, "–" y "\u2013") al usar JSON_CONTAINS.
+            // Decodificamos el contrato y comparamos exactamente sus bytes, sin
+            // modificar el valor guardado ni confundir guiones o mayúsculas.
+            // JSON_TYPE conserva la búsqueda solo para contratos de tipo texto.
+            $reportesEncontrados = reporte::whereRaw(
+                "JSON_TYPE(JSON_EXTRACT(Detalles_Generales, '$.Contrato')) = 'STRING' AND BINARY JSON_UNQUOTE(JSON_EXTRACT(Detalles_Generales, '$.Contrato')) = BINARY ?",
+                [$contratoSeleccionado]
+            )->get();
 
             // Decodificar el campo Detalles_Generales para cada reporte encontrado
             foreach ($reportesEncontrados as $reporte) {
@@ -420,14 +428,17 @@ class ReporteController extends Controller
 
     public function ObtenerNormas($id)
     {
-        $normas = norma_codigo::where('idPrueba', $id)->get(); // Ajusta según tu estructura de base de datos
+        $normas = norma_codigo::where('idPrueba', $id)->whereHas('formato', function ($query) {
+            $query->where('Nombre', request('categoria') === '17025' ? 'like' : 'not like', 'F-SGLE-708-%');
+        })->get(); // Ajusta según tu estructura de base de datos
         return response()->json($normas); // Devuelve las normas como JSON
     }
 
     public function ObtenerFormatos($id)
     {
         //$formatos = formato::where('idPrueba', $id)->get();
-        $formatos = formato::where('idNorma_codigo', $id)->get();
+        $formatos = formato::where('idNorma_codigo', $id)
+            ->where('Nombre', request('categoria') === '17025' ? 'like' : 'not like', 'F-SGLE-708-%')->get();
         return response()->json($formatos);
     }
 
@@ -441,15 +452,31 @@ class ReporteController extends Controller
         // Obtener el valor de 'service' del cuerpo de la solicitud
         $service = $request->input('service');
 
-        return redirect()->route('Seleccion.Servicios.Pruebas', ['service' => $service]);
+        return redirect()->route('Seleccion.Servicios.Pruebas', ['service' => $service, 'categoria' => $request->input('categoria') === 'im' ? 'im' : 'general']);
     }   
 
     public function Seleccion_Servicios_Pruebas(Request $request)
     {
         $service = $request->query('service');
-        $Pruebas = prueba::with('norma_codigo.formato')->get();
+        $categoria = in_array($request->query('categoria'), ['im', '17025'], true) ? $request->query('categoria') : 'general';
+        $ultrasonido17025 = $categoria === '17025' && $request->query('servicio17025') === 'ULTRASONIDO';
+        if ($categoria === '17025' && !$request->filled('formato17025') && !$ultrasonido17025) {
+            return redirect()->route('Menu.Servicios', ['categoria' => '17025']);
+        }
+        $formatoSeleccionado17025 = null;
+        if ($ultrasonido17025) {
+            $service = 'ULTRASONIDO';
+        } elseif ($categoria === '17025') {
+            $formatoSeleccionado17025 = formato::where('Nombre', $request->query('formato17025'))
+                ->whereIn('Nombre', ['F-SGLE-708-02-PT', 'F-SGLE-708-04-PAUT', 'F-SGLE-708-06-MT', 'F-SGLE-708-08-UT-HR', 'F-SGLE-708-10-UT-HA'])
+                ->firstOrFail();
+            $service = prueba::where('idPrueba', $formatoSeleccionado17025->idPrueba)->value('Nombre');
+        }
+        $Pruebas = prueba::with('norma_codigo.formato')->whereHas('norma_codigo.formato', function ($query) use ($categoria) {
+            $query->where('Nombre', $categoria === '17025' ? 'like' : 'not like', 'F-SGLE-708-%');
+        })->get();
 
-        return view('Reportes.Servicios', compact('service', 'Pruebas'));
+        return view('Reportes.Servicios', compact('service', 'Pruebas', 'categoria', 'formatoSeleccionado17025'));
     }
 
     public function Edicion_Reportes($id)
@@ -578,6 +605,13 @@ class ReporteController extends Controller
         /*Obtener el Nombre del Formato */
         $Nombre_Formato = $Buscar_idFormato->Nombre;
         $idProcedimiento = $Buscar_idFormato->idProcedimiento;
+        if ($Nombre_Formato === 'FOR-PIMP-06_B/01') {
+            // Mostrar en edición el nombre vigente del catálogo, no la copia
+            // histórica guardada cuando se creó el reporte.
+            $procedimiento06B = Procedimiento::find($idProcedimiento);
+            $Detalles_Generales['idProcedimiento'] = $procedimiento06B?->idProcedimiento;
+            $Detalles_Generales['Procedimiento'] = $procedimiento06B?->Nombre ?? '';
+        }
         if ($Nombre_Formato === 'FOR-PINS-16-01') {
             $procedimiento16 = Procedimiento::find($idProcedimiento);
             $Detalles_Generales['idProcedimiento'] = $procedimiento16?->idProcedimiento;
@@ -667,6 +701,11 @@ class ReporteController extends Controller
     public function formatoNombrePersonalizado ($Nombre_Formato)
     {
         $nombresPersonalizados = [
+            'F-SGLE-708-02-PT' => 'LÍQUIDOS PENETRANTES',
+            'F-SGLE-708-04-PAUT' => 'ENSAYO DE ULTRASONIDO CON ARREGLO DE FASES',
+            'F-SGLE-708-06-MT' => 'PARTÍCULAS MAGNÉTICAS',
+            'F-SGLE-708-08-UT-HR' => 'ENSAYO DE ULTRASONIDO CON HAZ RECTO',
+            'F-SGLE-708-10-UT-HA' => 'ENSAYO DE ULTRASONIDO CON HAZ ANGULAR',
             "FOR-PINS-03-02" => "INFORME DE INSPECCIÓN CON PARTÍCULAS MAGNÉTICAS",
             "FOR-PINS-04-01" => "INFORME DE INSPECCIÓN CON LÍQUIDOS PENETRANTES",
             "FOR-PINS-05-01" => "INFORME DE INSPECCIÓN DE SOLDADURAS CON ULTRASONIDO DE ACUERDO CON AWS D1.1 PARA COMPONENTES NO TUBULARES",
@@ -948,7 +987,12 @@ class ReporteController extends Controller
         $contratoSeleccionado = $request->input('contratoSeleccionado');
         $Proyecto = $request->input('Proyecto');
 
-        $reportesEncontrados = reporte::whereJsonContains('Detalles_Generales->Contrato', $contratoSeleccionado)->get();
+        // Repetir la misma comparación del paso de selección: esta vista vuelve
+        // a consultar los reportes y debe encontrar también contratos con Unicode.
+        $reportesEncontrados = reporte::whereRaw(
+            "JSON_TYPE(JSON_EXTRACT(Detalles_Generales, '$.Contrato')) = 'STRING' AND BINARY JSON_UNQUOTE(JSON_EXTRACT(Detalles_Generales, '$.Contrato')) = BINARY ?",
+            [$contratoSeleccionado]
+        )->get();
         // Obtener solo las rutas de los archivos firmados
         /*$Rerpote_Firmado = $reportesEncontrados->map(function ($reporte) {
             $detalles = json_decode($reporte->Detalles_Generales, true);
@@ -1168,6 +1212,21 @@ class ReporteController extends Controller
         $Formato = formato::where('idFormato',$idFormato)->first();
         $Nombre_Formato = $Formato->Nombre;
 
+        if ($Nombre_Formato === 'F-SGLE-708-02-PT') {
+            return redirect()->route('Reporte_F_SGLE_708_02_PT.PDF', ['id' => $id]);
+        }
+        if ($Nombre_Formato === 'F-SGLE-708-04-PAUT') {
+            return redirect()->route('Reporte_F_SGLE_708_04_PAUT.PDF', ['id' => $id]);
+        }
+        if ($Nombre_Formato === 'F-SGLE-708-06-MT') {
+            return redirect()->route('Reporte_F_SGLE_708_06_MT.PDF', ['id' => $id]);
+        }
+        if ($Nombre_Formato === 'F-SGLE-708-08-UT-HR') {
+            return redirect()->route('Reporte_F_SGLE_708_08_UT_HR.PDF', ['id' => $id]);
+        }
+        if ($Nombre_Formato === 'F-SGLE-708-10-UT-HA') {
+            return redirect()->route('Reporte_F_SGLE_708_10_UT_HA.PDF', ['id' => $id]);
+        }
         if($Nombre_Formato == "FOR-PINS-04-01")
         {
             return redirect()->route('Reporte_FOR_PINS_04_01.PDF', ['id' => $id]);
