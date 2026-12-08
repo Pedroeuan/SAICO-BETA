@@ -816,6 +816,10 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     Route::delete('/OT_S/eliminar/{id}', [OrdenServicioController::class, 'destroy'])->name('OT_S.destroy');
     /*Formato PDF Ruta para ver el PDF*/
     Route::get('OT_S/PDF/{id}', [OrdenServicioController::class, 'OT_S_PDF'])->name('OT_S.PDF');
+
+    /*SOLICITUD TICS*/
+    /*Ruta de Guardado-TICS Prestamos*/
+    Route::post('/solicitudes/storeTICS', [PrestamosTICSController::class, 'storeTICS'])->name('solicitudes.storeTICS');
     });
 
     /*admin */
