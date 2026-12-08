@@ -130,7 +130,7 @@
                     <thead>
                         <tr>
                             <th>Nombre</th>
-                            <th>Num. Económico</th>
+                            <th>ID</th>
                             <th>Marca</th>
                             <th>Ultima Calibración</th>
                             <th>Cantidad</th>
@@ -144,7 +144,7 @@
                 </table>
             </div>
         </div>
-        <br><br>
+        {{--<br><br>
         <div class="alert alert-info alert-dismissible">
             <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
             <h5><i class="icon fas fa-info"></i> Importante</h5>
@@ -152,7 +152,7 @@
         </div>
         <div class="left-align">
             <input type="date" class="form-control inputForm d-inline-block" name="Fecha_Servicio" id="Fecha_Servicio" style="width: auto;">
-        </div>
+        </div>--}}
         <br><br>
         <div class="col text-center">
             <button class="btn btn-success" data-toggle="modal" data-target="#modalSolicitarEyC" id="btnFinalizarSolicitud">
