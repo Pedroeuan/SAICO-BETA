@@ -22,7 +22,7 @@
 <br>
 <br>
 <!-- form start -->
-<form id="solicitudForm" role="form" method="POST" action="{{route('solicitudes.storeSolicitud')}}" enctype="multipart/form-data">
+<form id="solicitudForm" role="form" method="POST" action="{{route('TICS.store')}}" enctype="multipart/form-data">
     @csrf
     <h2>Préstamos y Entregas de Equipos de Cómputo</h2>
     <div class="box">
@@ -330,7 +330,7 @@ function consultarCantidadAlmacen(id, callback) {
         }
     });
 }
-    $(document).ready(function() {
+    /*$(document).ready(function() {
     $('#solicitudForm').on('submit', function(event) {
         var fechaServicio = $('#Fecha_Servicio').val();
 
@@ -346,7 +346,7 @@ function consultarCantidadAlmacen(id, callback) {
         localStorage.removeItem("fechaServicio");
     });
     
-});
+});*/
 
 $(document).ready(function() {
     let kitDuplicadoDetectado = false; // Bandera para detectar duplicados

@@ -755,7 +755,6 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     /* */
     Route::get('/solicitudindex/solicitud/', [SolicitudesController::class, 'SolicitudIndex'])->name('solicitud.solicitudindex');
 
-
     /*MANIFIESTO*/
     /*Rutas de Vistas de Solicitudes-Aprobar solicitudes*/
     Route::post('/solicitud/Manifiesto/{id}', [ManifiestoController::class, 'create'])->name('solicitud.manifiesto');
@@ -817,9 +816,6 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     /*Formato PDF Ruta para ver el PDF*/
     Route::get('OT_S/PDF/{id}', [OrdenServicioController::class, 'OT_S_PDF'])->name('OT_S.PDF');
 
-    /*SOLICITUD TICS*/
-    /*Ruta de Guardado-TICS Prestamos*/
-    Route::post('/solicitudes/storeTICS', [PrestamosTICSController::class, 'storeTICS'])->name('solicitudes.storeTICS');
     });
 
     /*admin */
@@ -1044,9 +1040,9 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     /*Ruta de Vista de Registro de TICS*/
     Route::get('/salidas-tics/create', [PrestamosTICSController::class, 'create'])->name('TICS.create');
     /*Ruta de Guardado*/
-    Route::post('/salidas-tics/store', [PrestamosTICSController::class, 'storeOC'])->name('TICS.store'); 
+    Route::post('/salidas-tics/store', [PrestamosTICSController::class, 'store'])->name('TICS.store'); 
     /*Ruta de Actualizar TICS*/
-    Route::post('/salidas-tics/update/{id}', [PrestamosTICSController::class, 'updateOC'])->name('TICS.update');
+    Route::post('/salidas-tics/update/{id}', [PrestamosTICSController::class, 'update'])->name('TICS.update');
     /*Rutas de Vista de Edición-index*/
     Route::get('/TICS/edit/{id}', [PrestamosTICSController::class, 'edit'])->name('TICS.edit');
     /*Ruta de botón Eliminación-index-TICS*/
