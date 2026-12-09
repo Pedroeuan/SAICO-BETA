@@ -1,7 +1,7 @@
 
 @extends('adminlte::page')
 
-@section('title', 'Orden de Compra')
+@section('title', 'Cotización')
 
 @section('css')
 <!--datatable -->
@@ -32,7 +32,7 @@
     <div class="box ">
             <br>
         <div class="box-body">
-        <h3 align="center">Revisión de Ordenes de Compra</h3>
+        <h3 align="center">Revisión de Cotizaciones</h3>
             <table id="tablaJs" class="table table-bordered table-striped dt-responsive tablas">
                 <thead>
                     <tr>
@@ -43,8 +43,8 @@
                         <th>Fecha Solicitud</th>
                         <th>Tipo Servicio</th>
                         <th>Estatus</th>
-                        <th>OC Original</th>
-                        <th>OC AICO</th>
+                        {{--<th>OC Original</th>--}}
+                        <th>Cotización PDF</th>
                         {{--<th>Enviar Revisión</th>--}}
                         <th>Revisar</th>
                         {{--<th>Eliminar</th>--}}
@@ -76,13 +76,13 @@
                                 </div>
                             @endif
                         </td>
-                        @if($OCS->OC_archivo == 'ESPERA DE DATO' || $OCS->OC_archivo == 'ESPERA DE DATOS')
+                        {{--@if($OCS->OC_archivo == 'ESPERA DE DATO' || $OCS->OC_archivo == 'ESPERA DE DATOS')
                                 <td>
                                     <a target="_blank" class="btn btn-secondary" role="button"><i class="fa fa-ban" aria-hidden="true"></i></a>
                                 </td>
                             @else
                                 <td><a class="btn btn-primary" href="{{ asset('storage/' . $OCS->OC_archivo) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a></td>
-                            @endif
+                            @endif--}}
                         <!--PDF GENERADO-->
                         <td>
                             <a class="btn btn-primary" href="{{ route('OC.PDF', ['id' => $OCS->idOC]) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a>
