@@ -1,7 +1,7 @@
 
 @extends('adminlte::page')
 
-@section('title', 'Orden de Compra')
+@section('title', 'Cotización')
 
 @section('css')
 <!--datatable -->
@@ -88,7 +88,7 @@
     <div class="box ">
             <br>
         <div class="box-body">
-        <h3 align="center">Ordenes de Compra Registradas</h3>
+        <h3 align="center">Cotizaciones Registradas</h3>
             <table id="tablaJs" class="table table-bordered table-striped dt-responsive tablas">
                 <thead>
                     <tr>
@@ -99,8 +99,8 @@
                         <th>Fecha Solicitud</th>
                         <th>Tipo Servicio</th>
                         <th>Estatus</th>
-                        <th>OC Original</th>
-                        <th>OC AICO</th>
+                        {{--<th>OC Original</th>--}}
+                        <th>Cotización PDF</th>
                         <th>Enviar a revisión</th>
                         <th>Revisión con marcas</th>
                         <th>Comentarios de la Revisión</th>
@@ -121,14 +121,24 @@
                                 <td>{{ $OCS->formatted_date }}</td>                   
                         @endif
                         <td>{{ $OCS->Tipo_servicio }}</td>
-                        <td class="estatusOC">{{ $OCS->Estatus }}</td>
-                        @if($OCS->OC_archivo == 'ESPERA DE DATO' || $OCS->OC_archivo == 'ESPERA DE DATOS')
+                        <td class="estatusOC">
+                            {{ $OCS->Estatus }}
+                            @if (($OCS->cambios_sin_ver ?? 0) > 0)
+                                <a href="{{ route('OC.revisionPDF', ['id' => $OCS->idOC]) }}"
+                                   class="badge badge-warning d-block mt-1 text-decoration-none"
+                                   title="El revisor modificó campos que aún no has revisado">
+                                    <i class="fas fa-user-edit"></i>
+                                    {{ $OCS->cambios_sin_ver }} cambio(s) del revisor
+                                </a>
+                            @endif
+                        </td>
+                        {{--@if($OCS->OC_archivo == 'ESPERA DE DATO' || $OCS->OC_archivo == 'ESPERA DE DATOS')
                                 <td>
                                     <a target="_blank" class="btn btn-secondary" role="button"><i class="fa fa-ban" aria-hidden="true"></i></a>
                                 </td>
                             @else
                                 <td><a class="btn btn-primary" href="{{ asset('storage/' . $OCS->OC_archivo) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a></td>
-                            @endif
+                            @endif--}}
                         <!--PDF GENERADO-->
                         <td>
                             <a class="btn btn-primary" href="{{ route('OC.PDF', ['id' => $OCS->idOC]) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a>
@@ -138,8 +148,8 @@
                             <button type="button" class="btn btn-info btnEnviar" idOC="{{$OCS->idOC}}"><i class="far fa-envelope-open" aria-hidden="true"></i></button>
                         </td>
                         <td>
-                            @if (!empty($OCS->Revision_Marcas) && $OCS->Revision_Marcas !== '[]')
-                                <a href="{{ route('OC.revisionPDF', ['id' => $OCS->idOC]) }}" target="_blank" class="btn btn-danger" role="button" title="Ver el PDF con las marcas de la revisión">
+                            @if ((!empty($OCS->Revision_Marcas) && $OCS->Revision_Marcas !== '[]') || ($OCS->cambios_count ?? 0) > 0)
+                                <a href="{{ route('OC.revisionPDF', ['id' => $OCS->idOC]) }}" target="_blank" class="btn btn-danger" role="button" title="Ver la revisión y los cambios del revisor">
                                     <i class="fas fa-highlighter" aria-hidden="true"></i>
                                 </a>
                             {{--<a href="{{ route('OC.PDFMarcas', ['id' => $OCS->idOC]) }}" class="btn btn-outline-danger long-button" role="button" title="Descargar el PDF con las marcas incrustadas" download="OC_{{ $OCS->idOC }}_marcas.pdf">
@@ -310,8 +320,11 @@ let table = new DataTable('#tablaJs', {
                             Swal.fire("Error!", response.message, "error");
                         }
                     },
-                    error: function() {
-                        Swal.fire("Error!", "No se pudo eliminar la OC puede que este relacionado a un registro, consultar al Administrador.", "error");
+                    error: function(xhr) {
+                        const mensaje = xhr.responseJSON && xhr.responseJSON.message
+                            ? xhr.responseJSON.message
+                            : "No se pudo eliminar la OC. Puede que este relacionada con otro registro; consultar al Administrador.";
+                        Swal.fire("Error!", mensaje, "error");
                     }
                 });
             } else if (result.isDenied) {

@@ -1,7 +1,7 @@
 
 @extends('adminlte::page')
 
-@section('title', 'Orden de Compra')
+@section('title', 'Cotización')
 
 @section('css')
 <!--datatable -->
@@ -50,7 +50,7 @@
 <br>
 <br>
 <br>
-<h3 align="center">Registro de Orden de Compra</h3>
+<h3 align="center">Registro de Cotización</h3>
 <br>
                 <section class="content">
                     <div class="card">
@@ -58,7 +58,6 @@
                             <form id="OC" action="{{route('OC.storeOC')}}" method="post" enctype="multipart/form-data">
                                 @csrf 
                                 <div class="row">
-
                                     
                                     <div class="col-sm-4">
                                         <div class="form-group">
@@ -66,7 +65,7 @@
                                                 ¿Contrato existente?
                                             </label>
 
-                                            <div class="ml-3">
+                                            <div class="ml-3 d-inline-block align-middle">
                                                 <div class="form-check form-check-inline">
                                                     <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_si" value="si" checked>
                                                     <label class="form-check-label" for="contrato_si">Sí</label>
@@ -74,6 +73,11 @@
                                                 <div class="form-check form-check-inline">
                                                     <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_no" value="no">
                                                     <label class="form-check-label" for="contrato_no">No</label>
+                                                </div>
+
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" name="TieneContrato" id="contrato_n_a" value="n/a">
+                                                    <label class="form-check-label" for="contrato_n_a">N/A</label>
                                                 </div>
                                             </div>
 
@@ -121,17 +125,18 @@
                                 <div class="row">
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label">
-                                                ¿Cliente existente?
-                                                <span class="ml-3">
+                                            <div class="col-form-label">¿Cliente existente?</div>
+                                            <span class="ml-3">
                                                     <label class="mr-2">
                                                         <input type="radio" name="TieneCliente" value="si" checked> Sí
                                                     </label>
                                                     <label>
                                                         <input type="radio" name="TieneCliente" value="no"> No
                                                     </label>
-                                                </span>
-                                            </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneCliente" value="n/a"> N/A
+                                                    </label>
+                                            </span>
 
                                             <!-- SELECT cuando es SI -->
                                             <select id="campoClienteSelect"
@@ -251,8 +256,17 @@
 
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="inputSuccess">Número de Orden de Compra</label>
-                                            <input type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}">
+                                            <label class="col-form-label" for="inputSuccess">Número de Cotización</label>
+                                                <span class="ml-3">
+                                                    <label class="mr-2">
+                                                        <input type="radio" name="TieneOC" value="si" checked> Sí
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneOC" value="n/a"> N/A
+                                                    </label>
+                                                </span>
+                                                <input id="campoOCInput" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}">
+                                                <input id="campoOCInputNA" type="text" class="form-control inputForm @error('Numero_OC') is-invalid @enderror" name="Numero_OC"  placeholder="Ejemplo: 76810" value="{{old('Numero_OC')}}" disabled style="display:none;">
                                             @error('Numero_OC')
                                                     <div class="invalid-feedback"><span>{{ $message }}</span></div>
                                             @enderror
@@ -279,8 +293,6 @@
                                         </div>
                                     </div>
 
-
-
                                     {{--<div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="col-form-label" for="inputSuccess">Fecha</label>
@@ -298,7 +310,16 @@
                                     <div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="col-form-label" for="inputSuccess">Cargar Orden de Compra Original</label>
-                                            <input type="file" class="form-control inputForm @if ($errors->any()) is-invalid @endif" name="OC_archivo" placeholder="">
+                                                <span class="ml-3">
+                                                    <label class="mr-2">
+                                                        <input type="radio" name="TieneOCOriginal" value="si" checked> Sí
+                                                    </label>
+                                                    <label>
+                                                        <input type="radio" name="TieneOCOriginal" value="n/a"> N/A
+                                                    </label>
+                                                </span>
+                                            <input id="campoOCOriginal" type="file" class="form-control inputForm @if ($errors->any()) is-invalid @endif" name="OC_archivo" placeholder="">
+                                            <input id="campoOCInputNA2" type="text" class="form-control inputForm @error('OC_archivo') is-invalid @enderror" name="OC_archivo"  value="{{old('OC_archivo')}}">
                                             @if ($errors->any())
                                                 <div class="invalid-feedback">Por favor, vuelva a cargar el archivo de ser necesario.</div>
                                             @endif
