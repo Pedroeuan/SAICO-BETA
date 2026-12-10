@@ -30,7 +30,7 @@
         </div>
         <div class="card-body">
             <p class="text-muted mb-2">
-                Estos son los campos que modificó el Administrador o Super Administrador durante la revisión de la Cotización.
+                Estos son los campos que modificaron durante la revisión de la Cotización.
             </p>
 
             <div class="table-responsive">
