@@ -47,8 +47,9 @@ class PrestamosTICSController extends Controller
      */
     public function store(Request $request)
     {
-        //
-        dd($request->all());
+        //dd($request->all());
+
+        return view('TICS.create_F');
     }
 
     /**
