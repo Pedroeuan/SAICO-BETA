@@ -136,3 +136,144 @@ document.addEventListener('DOMContentLoaded', function () {
 
     mostrarFirmas(numFirmasSelect.value || '1');
     });
+
+    /*check del contrato, si y no */
+document.addEventListener("DOMContentLoaded", function () {
+
+    const radios = document.getElementsByName("TieneContrato");
+    const campoContrato = document.getElementById("campoContrato");
+
+    radios.forEach(radio => {
+        radio.addEventListener("change", async function () {
+
+            // Guardar seleccion
+            sessionStorage.setItem("TieneContrato", this.value);
+
+            if (this.value === "si") {
+                console.log("Seleccionado: si");
+                campoContrato.readOnly = false;
+                campoContrato.required = true;
+                campoContrato.value = "";
+                campoContrato.placeholder = "Ejemplo: 640853841";
+                return;
+            }
+
+            if (this.value === "no") {
+                console.log("Seleccionado: no");
+                campoContrato.readOnly = true;
+                campoContrato.required = false;
+                campoContrato.placeholder = "Generando contrato interno...";
+
+                try {
+                    const response = await fetch('/api/siguiente-contrato-interno');
+                    const data = await response.json();
+
+                    const nuevoContrato = data.siguiente;
+                    campoContrato.value = nuevoContrato;
+
+                } catch (error) {
+                    console.error("Error al obtener el contrato interno:", error);
+                    alert("No se pudo generar el contrato interno");
+                }
+            }
+            if( this.value === "n/a") {
+                console.log("Seleccionado: n/a");
+                campoContrato.readOnly = true;
+                campoContrato.required = false;
+                campoContrato.value = "N/A";
+                campoContrato.placeholder = "N/A";
+            }
+        });
+    });
+
+    // Restaurar seleccion al recargar
+    const seleccionado = sessionStorage.getItem("TieneContrato");
+
+    if (seleccionado) {
+        const radioGuardado = [...radios].find(r => r.value === seleccionado);
+
+        if (radioGuardado) {
+            radioGuardado.checked = true;
+            radioGuardado.dispatchEvent(new Event("change"));
+        }
+    }
+});
+
+/*CLIENTE */
+/*check del cliente, si y no */
+document.addEventListener('DOMContentLoaded', function () {
+
+    const radios = document.querySelectorAll('input[name="TieneCliente"]');
+    const select = document.getElementById('campoClienteSelect');
+    const input  = document.getElementById('campoClienteInput');
+
+    function toggleCliente() {
+        const valor = document.querySelector('input[name="TieneCliente"]:checked').value;
+        //console.log('Valor seleccionado:', valor);
+        if (valor === 'si') {
+            // Mostrar select
+            select.style.display = 'block';
+            input.style.display  = 'none';
+
+            input.value = '';   // limpiar input
+
+        } else if (valor === 'no') {
+            // Mostrar input vaci­o
+            select.style.display = 'none';
+            input.style.display  = 'block';
+
+            select.value = '';  // limpiar select
+            input.value  = '';  // aseguramos vaci­o
+            input.focus();      // cursor automatico
+        }
+        else if (valor === 'n/a'){
+            // Mostrar input vaci­o
+            select.style.display = 'none';
+            input.style.display  = 'block';
+
+            input.value  = 'N/A';  // aseguramos vaci­o
+            input.readOnly = true; // hacer el input de solo lectura
+            input.focus();      // cursor automatico
+        }
+    }
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', toggleCliente);
+    });
+
+    toggleCliente(); // ejecutar al cargar
+});
+/*OC original*/
+/*check del OC, si y no */
+document.addEventListener('DOMContentLoaded', function () {
+
+    const radios = document.querySelectorAll('input[name="TieneOCOriginal"]');
+    const select = document.getElementById('campoOCOriginal');
+    const input  = document.getElementById('campoOCInputNA2');
+
+    function toggleOCOriginal() {
+        const valor = document.querySelector('input[name="TieneOCOriginal"]:checked').value;
+
+        if (valor === 'si') {
+            select.style.display = 'block';
+            select.disabled = false;
+            input.style.display = 'none';
+            input.disabled = true;
+            input.value = '';
+        } else if (valor === 'n/a') {
+            select.style.display = 'none';
+            select.disabled = true;
+            input.style.display = 'block';
+            input.disabled = false;
+            input.value = 'N/A';
+            input.readOnly = true;
+            input.focus();
+        }
+    }
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', toggleOCOriginal);
+    });
+
+    toggleOCOriginal(); // ejecutar al cargar
+});

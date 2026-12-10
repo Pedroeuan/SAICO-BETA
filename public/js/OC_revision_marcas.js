@@ -42,8 +42,13 @@
             pages: [],
             current: null,
             drawing: false,
-            activePage: null
+            activePage: null,
+            zoom: 1
         };
+
+        var zoomRenderTimer = null;
+        var zoomRenderBusy = false;
+        var zoomRenderPending = false;
 
         var message = document.getElementById('pdfMarcasMensaje');
 
@@ -369,7 +374,143 @@
             }
         }
 
+        function updateZoomLabel() {
+            var label = document.getElementById('pdfZoomLevel');
+
+            if (label) {
+                label.textContent = Math.round(state.zoom * 100) + '%';
+            }
+        }
+
+        function applyPageZoom(entry, zoom) {
+            var viewport = entry.pdfPage.getViewport({ scale: entry.baseScale * zoom });
+            var dpr = entry.dpr || window.devicePixelRatio || 1;
+
+            entry.width = viewport.width;
+            entry.height = viewport.height;
+
+            entry.wrapper.style.width = viewport.width + 'px';
+            entry.wrapper.style.height = viewport.height + 'px';
+
+            entry.base.width = Math.floor(viewport.width * dpr);
+            entry.base.height = Math.floor(viewport.height * dpr);
+            entry.base.style.width = viewport.width + 'px';
+            entry.base.style.height = viewport.height + 'px';
+
+            entry.overlay.width = entry.base.width;
+            entry.overlay.height = entry.base.height;
+            entry.overlay.style.width = viewport.width + 'px';
+            entry.overlay.style.height = viewport.height + 'px';
+
+            var ctx = entry.base.getContext('2d');
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, entry.base.width, entry.base.height);
+            ctx.scale(dpr, dpr);
+
+            return {
+                viewport: viewport,
+                ctx: ctx
+            };
+        }
+
+        function renderZoom() {
+            if (!loaded || !state.pages.length) {
+                return;
+            }
+
+            if (zoomRenderBusy) {
+                zoomRenderPending = true;
+                return;
+            }
+
+            var targetZoom = state.zoom;
+            zoomRenderBusy = true;
+            zoomRenderPending = false;
+
+            var pages = state.pages.slice();
+            var index = 0;
+
+            function finish() {
+                zoomRenderBusy = false;
+
+                if (zoomRenderPending || Math.abs(state.zoom - targetZoom) > 0.001) {
+                    renderZoom();
+                }
+            }
+
+            function next() {
+                if (index >= pages.length) {
+                    finish();
+                    return;
+                }
+
+                var entry = pages[index++];
+                var applied = applyPageZoom(entry, targetZoom);
+
+                entry.pdfPage.render({
+                    canvasContext: applied.ctx,
+                    viewport: applied.viewport
+                }).promise.then(function () {
+                    redraw(entry);
+                    next();
+                }).catch(function (error) {
+                    console.error('Error al aplicar el zoom del PDF:', error);
+                    next();
+                });
+            }
+
+            next();
+        }
+
+        function setZoom(value) {
+            var next = Math.min(3, Math.max(0.5, value));
+
+            if (Math.abs(next - state.zoom) < 0.001) {
+                return;
+            }
+
+            state.zoom = next;
+            updateZoomLabel();
+
+            if (zoomRenderTimer) {
+                clearTimeout(zoomRenderTimer);
+            }
+
+            zoomRenderTimer = setTimeout(function () {
+                zoomRenderTimer = null;
+                renderZoom();
+            }, 80);
+        }
+
+        function bindZoom() {
+            var zoomIn = document.getElementById('pdfZoomIn');
+            var zoomOut = document.getElementById('pdfZoomOut');
+            var zoomReset = document.getElementById('pdfZoomReset');
+
+            if (zoomIn) {
+                zoomIn.addEventListener('click', function () {
+                    setZoom(state.zoom + 0.2);
+                });
+            }
+
+            if (zoomOut) {
+                zoomOut.addEventListener('click', function () {
+                    setZoom(state.zoom - 0.2);
+                });
+            }
+
+            if (zoomReset) {
+                zoomReset.addEventListener('click', function () {
+                    setZoom(1);
+                });
+            }
+
+            updateZoomLabel();
+        }
+
         function renderPdf() {
+            var initialZoom = state.zoom;
+
             pdfjsLib.getDocument({
                 url: cfg.pdfUrl,
                 standardFontDataUrl: cfg.standardFontDataUrl
@@ -385,8 +526,8 @@
                         return pdf.getPage(number).then(function (page) {
                             var unscaled = page.getViewport({ scale: 1 });
                             var available = Math.max(320, container.clientWidth - 20);
-                            var scale = available / unscaled.width;
-                            var viewport = page.getViewport({ scale: scale });
+                            var baseScale = available / unscaled.width;
+                            var viewport = page.getViewport({ scale: baseScale * initialZoom });
                             var dpr = window.devicePixelRatio || 1;
 
                             var wrapper = document.createElement('div');
@@ -416,6 +557,8 @@
                                 wrapper: wrapper,
                                 base: base,
                                 overlay: overlay,
+                                pdfPage: page,
+                                baseScale: baseScale,
                                 width: viewport.width,
                                 height: viewport.height,
                                 dpr: dpr,
@@ -443,11 +586,17 @@
                 loaded = true;
                 loadMarcas(cfg.marcas || []);
                 updateHidden();
+
+                if (Math.abs(state.zoom - initialZoom) > 0.001) {
+                    renderZoom();
+                }
             }).catch(function (error) {
                 console.error('Error al cargar el PDF:', error);
                 container.innerHTML = '<div id="pdfMarcasMensaje">No se pudo cargar el PDF de la orden.</div>';
             });
         }
+
+        bindZoom();
 
         if (!readonly) {
             bindToolbar();

@@ -463,6 +463,4 @@
 </script>
 <script src="{{ asset('js/notificaciones.js') }}"></script>
 <script src="{{ asset('js/OT_S.js') }}"></script>
-<script>
-</script>
 @endsection

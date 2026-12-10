@@ -43,6 +43,13 @@ class OC extends Model
             ->orderBy('idComentario');
     }
 
+    public function cambios()
+    {
+        return $this->hasMany(OCCambio::class, 'idOC', 'idOC')
+            ->orderBy('modificado_at')
+            ->orderBy('idOC_Cambios');
+    }
+
     public function cliente()
     {
         return $this->belongsTo(clientes::class, 'idClientes', 'idClientes');

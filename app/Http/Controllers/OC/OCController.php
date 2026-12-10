@@ -6,6 +6,7 @@ use App\Models\detallesOC\detallesOC;
 use App\Models\Firmantes_OC\Firmantes_OC;
 use App\Models\Catalogo_OC\Catalogo_OC;
 use App\Models\OC\OC;
+use App\Models\OC\OCCambio;
 use App\Models\OC\OCComentario;
 use App\Models\Clientes\clientes;
 use App\Models\Notificacion\Notificacion;
@@ -26,6 +27,90 @@ use Illuminate\Support\Facades\Hash;
 class OCController extends Controller
 {
     /**
+     * Recopila los datos que necesita la vista para editar una OC durante la
+     * revisión.
+     */
+    private function datosEdicionOC(int $id): array
+    {
+        $OC = OC::where('idOC', $id)->first();
+
+        if (!$OC) {
+            abort(404, 'Orden de compra no encontrada.');
+        }
+
+        $detallesOCM = detallesOC::where('idOC', $OC->idOC)->first();
+        $catalogo = DB::table('Catalogo_OC')->get();
+        $Condiciones_Pago = DB::table('Condiciones_Pago')->get();
+        $Condiciones_Generales = DB::table('Condiciones_Generales')->get();
+
+        $idCliente = $OC->idClientes;
+        $Cliente = clientes::where('idClientes', $idCliente)->first();
+        $Nombre_Cliente = $Cliente->Cliente ?? 'POR DEFINIR';
+        $Clientes = clientes::where('Cliente', '!=', 'POR DEFINIR')
+            ->orWhere('idClientes', $idCliente)
+            ->get();
+
+        $datosGuardados = $detallesOCM ? json_decode($detallesOCM->Detalles, true) : [];
+        $detallesOC = $datosGuardados['detallesOC'] ?? $datosGuardados;
+        $detallesOC = is_array($detallesOC) ? array_values($detallesOC) : [];
+        $totales = $datosGuardados['totales'] ?? [];
+
+        if (empty($totales) && !empty($detallesOC)) {
+            $subtotalCentavos = 0;
+            foreach ($detallesOC as $detalle) {
+                $cantidad = (float) ($detalle['cantidad'] ?? 0);
+                $valorUnitario = (float) ($detalle['valor_unitario'] ?? 0);
+                $subtotalCentavos += (int) round($cantidad * $valorUnitario * 100);
+            }
+
+            $ivaCentavos = (int) round($subtotalCentavos * 0.16);
+            $totales = [
+                'subtotal' => $subtotalCentavos / 100,
+                'iva' => $ivaCentavos / 100,
+                'total' => ($subtotalCentavos + $ivaCentavos) / 100,
+            ];
+        }
+
+        $totales = array_merge([
+            'subtotal' => 0,
+            'iva' => 0,
+            'total' => 0,
+        ], is_array($totales) ? $totales : []);
+
+        $Firmantes = Firmantes_OC::where('idOC', $OC->idOC)->first();
+        $Firmas = $Firmantes ? json_decode($Firmantes->Nombre_Cargo, true) : [];
+        $numFirmas = $Firmas['numFirmas'] ?? 1;
+
+        $marcas = [];
+        if (!empty($OC->Revision_Marcas)) {
+            $marcasDecodificadas = json_decode($OC->Revision_Marcas, true);
+            if (is_array($marcasDecodificadas)) {
+                $marcas = $marcasDecodificadas;
+            }
+        }
+
+        $comentarios = $this->comentariosDeOC($OC->idOC);
+
+        return [
+            'id' => $id,
+            'OC' => $OC,
+            'detallesOC' => $detallesOC,
+            'catalogo' => $catalogo,
+            'detallesOCM' => $detallesOCM,
+            'Nombre_Cliente' => $Nombre_Cliente,
+            'Clientes' => $Clientes,
+            'totales' => $totales,
+            'Condiciones_Pago' => $Condiciones_Pago,
+            'Condiciones_Generales' => $Condiciones_Generales,
+            'Firmas' => $Firmas,
+            'numFirmas' => $numFirmas,
+            'marcas' => $marcas,
+            'comentariosRevision' => $comentarios['revision'],
+            'comentariosVentas' => $comentarios['ventas'],
+        ];
+    }
+
+    /**
      * Show the form for editing the specified resource.
      */
     public function edit_revisar($id)
@@ -38,7 +123,12 @@ class OCController extends Controller
         $idCliente = $OC->idClientes;
         // Obtener todos los clientes excepto el cliente "POR DEFINIR"
         $Cliente = clientes::where('idClientes', $idCliente)->first(); 
-        $Nombre_Cliente = $Cliente->Cliente;
+        $Nombre_Cliente = $Cliente->Cliente ?? 'POR DEFINIR';
+        // Se excluye el cliente "POR DEFINIR", pero se conserva el cliente
+        // actual si la OC ya estaba asignada a ese registro.
+        $Clientes = clientes::where('Cliente', '!=', 'POR DEFINIR')
+            ->orWhere('idClientes', $idCliente)
+            ->get();
         // Soporta tanto el formato anterior (lista de detalles) como el formato
         // actual que guarda los detalles junto con sus totales.
         $datosGuardados = $detallesOCM ? json_decode($detallesOCM->Detalles, true) : [];
@@ -87,7 +177,7 @@ class OCController extends Controller
         $comentariosRevision = $comentarios['revision'];
         $comentariosVentas = $comentarios['ventas'];
 
-        return view('OC.Revision.edit_revisar', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','marcas','comentariosRevision','comentariosVentas'));
+        return view('OC.Revision.edit_revisar', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','marcas','comentariosRevision','comentariosVentas'));
     }
 
     /**
@@ -105,7 +195,14 @@ class OCController extends Controller
      */
     public function index()
     {
-        $OC = OC::with('comentarios')->get();
+        $OC = OC::with('comentarios')
+            ->withCount([
+                'cambios',
+                'cambios as cambios_sin_ver' => function ($query) {
+                    $query->where('visto_por_ventas', 0);
+                },
+            ])
+            ->get();
 
         return view('OC.index', compact('OC'));
     }
@@ -131,10 +228,10 @@ class OCController extends Controller
         //
         //$request->all();
         $request->validate([
-            'Contrato' => 'required|string',
-            'TieneCliente' => 'required|in:si,no',
-            'Numero_OC' => 'required|string',
-            'Requisicion' => 'required|string',
+            //'Contrato' => 'required|string',
+            'TieneCliente' => 'required|in:si,no,n/a',
+            //'Numero_OC' => 'required|string',
+            //'Requisicion' => 'required|string',
             //'Proyecto' => 'required|string',
             //'Lugar_trabajo' => 'required|string',
         ]);
@@ -152,7 +249,10 @@ class OCController extends Controller
 
             // Si el usuario altera el value o no llegue, se recalcula en backend
             $actual = $request->input('Contrato');
-
+            /*if($actual === 'N/A' || $actual === 'n/a' || $actual === null || $actual === '') {
+                $actual = 'N/A';
+                $OC->Contrato = $actual;
+            }*/
             // Verificar que realmente tenga el formato correcto
             if (!$actual || !preg_match('/^AICO-INT-[0-9]{4}$/', $actual)) {
 
@@ -168,8 +268,11 @@ class OCController extends Controller
                 // Si el frontend envia un contrato valido, se utiliza ese
                 $OC->Contrato = $actual;
             }
+        } elseif ($request->input('TieneContrato') === "si") {
+            $OC->Contrato = $request->input('Contrato');
         } else {
-            $OC->Contrato = $request->input('Contrato', $EsperaDato);
+            $OC->Contrato = $request->input('Contrato', 'N/A');
+            
         }
 
         /* NumCotizacion*/
@@ -217,7 +320,13 @@ class OCController extends Controller
 
                 $OC->idClientes = $NewCliente->idClientes;
             }
-        }
+        }/*elseif($request->input('TieneCliente') === 'N/A') {
+            // Si el usuario seleccionó "si" pero no proporcionó un cliente válido
+            return back()->withErrors([
+                'ClienteSelect' => 'Por favor, selecciona un cliente válido.',
+            ])->withInput();
+
+        }*/
 
         /* Tipo_servicio*/
         if($request->input('Contacto')==null)
@@ -280,12 +389,20 @@ class OCController extends Controller
         }else{
             $detallesOCModel->Vigencia = $request->input('Vigencia');
         }
-        /* Numero_OC*/
-        if($request->input('Numero_OC')==null)
-        {
+        /* Numero_OC */
+        // ==========================
+        // Logica para manejar OC
+        // ==========================
+        // Los dos campos de la vista se llaman Numero_OC; el JS deshabilita
+        // el que no está activo. Si se eligió "N/A", se guarda ese valor.
+        $ocNombre = $request->input('TieneOC') === 'n/a'
+            ? 'N/A'
+            : trim((string) $request->input('Numero_OC'));
+
+        if ($ocNombre === '') {
             $OC->Num_OC = $EsperaDato;
-        }else{
-            $OC->Num_OC = $request->input('Numero_OC');
+        } else {
+            $OC->Num_OC = $ocNombre;
         }
 
         /* Requisicion*/
@@ -304,7 +421,6 @@ class OCController extends Controller
         }
 
         $OC->Estatus = $request->input('Estatus');
-
 
         // Validar que se ha enviado el archivo de factura
         if ($request->hasFile('OC_archivo') && $request->file('OC_archivo')->isValid()) {
@@ -328,6 +444,8 @@ class OCController extends Controller
             // Guardar la ruta en la base de datos
             $OC->OC_archivo = $pdfPath;
         } else {
+            // Sin archivo (o seleccion N/A) se guarda el valor que las vistas
+            // reconocen como "sin archivo", no el texto N/A.
             $OC->OC_archivo = $EsperaDato;
         }
 
@@ -447,7 +565,12 @@ class OCController extends Controller
         $idCliente = $OC->idClientes;
         // Obtener todos los clientes excepto el cliente "POR DEFINIR"
         $Cliente = clientes::where('idClientes', $idCliente)->first(); 
-        $Nombre_Cliente = $Cliente->Cliente;
+        $Nombre_Cliente = $Cliente->Cliente ?? 'POR DEFINIR';
+        // Se excluye el cliente "POR DEFINIR", pero se conserva el cliente
+        // actual si la OC ya estaba asignada a ese registro.
+        $Clientes = clientes::where('Cliente', '!=', 'POR DEFINIR')
+            ->orWhere('idClientes', $idCliente)
+            ->get();
         // Soporta tanto el formato anterior (lista de detalles) como el formato
         // actual que guarda los detalles junto con sus totales.
         $datosGuardados = $detallesOCM ? json_decode($detallesOCM->Detalles, true) : [];
@@ -487,7 +610,7 @@ class OCController extends Controller
         $comentariosRevision = $comentarios['revision'];
         $comentariosVentas = $comentarios['ventas'];
 
-        return view('OC.edit', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','comentariosRevision','comentariosVentas'));
+        return view('OC.edit', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','comentariosRevision','comentariosVentas'));
     }
 
     /**
@@ -496,19 +619,95 @@ class OCController extends Controller
     public function updateOC(Request $request, $id)
     {
         //dd($request->all());
-        $request->validate([
+        /*$request->validate([
             'Numero_OC' => 'required|string',
             'Requisicion' => 'required|string',
             'Proyecto' => 'required|string',
             'Lugar_trabajo' => 'required|string',
-        ]);
+        ]);*/
 
         $OC = OC::find($id);
-        $detallesOCModel = detallesOC::find($id);
+
+        if (!$OC) {
+            return back()->withErrors([
+                'OC' => 'La Cotización no existe.',
+            ]);
+        }
+
+        // El id de la ruta es el de la OC, no el de detalles_OC.
+        $detallesOCModel = detallesOC::firstOrNew(['idOC' => $OC->idOC]);
+	    // ==========================
+        // Logica para manejar Contrato
+        // ==========================
+        // Logica para manejar el campo Contrato
+        if ($request->input('TieneContrato') === "no") {
+
+            // Si el usuario altera el value o no llegue, se recalcula en backend
+            $actual = $request->input('Contrato');
+            /*if($actual === 'N/A' || $actual === 'n/a' || $actual === null || $actual === '') {
+                $actual = 'N/A';
+                $OC->Contrato = $actual;
+            }*/
+            // Verificar que realmente tenga el formato correcto
+            if (!$actual || !preg_match('/^AICO-INT-[0-9]{4}$/', $actual)) {
+
+                $registros = OC::where('Contrato', 'LIKE', 'AICO-INT-%')
+                            ->orderBy('Contrato', 'DESC')
+                            ->value('Contrato');
+                $ultimoNumero = $registros ? intval(substr($registros, strrpos($registros, '-') + 1)) : 0;
+                $nuevo = "AICO-INT-" . str_pad($ultimoNumero + 1, 4, '0', STR_PAD_LEFT);
+
+                $OC->Contrato = $nuevo;
+
+            } else {
+                // Si el frontend envia un contrato valido, se utiliza ese
+                $OC->Contrato = $actual;
+            }
+        } elseif ($request->input('TieneContrato') === "si") {
+            $OC->Contrato = $request->input('Contrato');
+        } else {
+            $OC->Contrato = $request->input('Contrato', 'N/A');
+            
+        }
+
+        // Cliente: puede ser uno existente (select) o uno nuevo (input).
+        $clienteNombre = $request->input('TieneCliente') === 'si'
+            ? $request->input('ClienteSelect')
+            : $request->input('ClienteInput');
+
+        if ($clienteNombre !== null && trim((string) $clienteNombre) !== '') {
+            $clienteNombre = trim((string) $clienteNombre);
+            $cliente = clientes::where('Cliente', $clienteNombre)->first();
+
+            if (!$cliente) {
+                $cliente = new clientes();
+                $cliente->Cliente = $clienteNombre;
+                $cliente->RFC = 'ESPERA DE DATO';
+                $cliente->Telefono = 'ESPERA DE DATO';
+                $cliente->Correo = 'ESPERA DE DATO';
+                $cliente->Logo = 'ESPERA DE DATO';
+                $cliente->portal_token = (string) Str::uuid();
+                $cliente->save();
+            }
+
+            $OC->idClientes = $cliente->idClientes;
+        }
+
+        // Numero de OC: "N/A" o el numero capturado.
+        $numeroOC = trim((string) $request->input('Numero_OC'));
+
+        if ($request->input('TieneOC') === 'n/a' || strtoupper($numeroOC) === 'N/A') {
+            $numeroOC = 'N/A';
+        } elseif ($numeroOC === '') {
+            $numeroOC = 'ESPERA DE DATO';
+        }
+
         // Actualizar los datos de la OC
         $OC->update([
-            'Contrato' => $request->input('Contrato'),
-            'Num_OC' => $request->input('Numero_OC'),
+            // Se usa el valor ya calculado por la logica de Contrato.
+            'Contrato' => $OC->Contrato,
+            'idClientes' => $OC->idClientes,
+            'Num_OC' => $numeroOC,
             'Requisicion' => $request->input('Requisicion'),
             'Proyecto' => $request->input('Proyecto'),
             'Lugar_trabajo' => $request->input('Lugar_trabajo'),
@@ -568,7 +767,7 @@ class OCController extends Controller
         $detallesOC = json_decode($request->input('dynamicTableData'), true, 512, JSON_THROW_ON_ERROR);
         if (!is_array($detallesOC) || !array_is_list($detallesOC)) {
             return back()->withErrors([
-                'dynamicTableData' => 'Los detalles de la orden tienen un formato invÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡lido.',
+                'dynamicTableData' => 'Los detalles de la orden tienen un formato inválido.',
             ])->withInput();
         }
 
@@ -627,6 +826,35 @@ class OCController extends Controller
     {
         $OC = OC::find($id);
 
+        if (!$OC) {
+            abort(404, 'Orden de compra no encontrada.');
+        }
+
+        // Solo un administrador o super administrador puede finalizar la revisión.
+        $usuario = auth()->user();
+        $rol = $usuario ? trim((string) $usuario->rol) : '';
+
+        if (!in_array($rol, ['Administrador', 'Super Administrador', 'Ventas'], true)) {
+            abort(403, 'No tiene permisos para finalizar una orden de compra en revisión.');
+        }
+
+        // Validar el detalle dinamico antes de guardar para no dejar cambios a medias.
+        $detallesPayload = json_decode((string) $request->input('dynamicTableData'), true);
+        if (!is_array($detallesPayload) || !array_is_list($detallesPayload)) {
+            return back()->withErrors([
+                'dynamicTableData' => 'Los detalles de la orden tienen un formato inválido.',
+            ])->withInput();
+        }
+
+        $cambiosAntes = $this->snapshotCambiosOC($OC);
+
+        // Reutiliza la misma logica del formulario de edicion de la OC.
+        $this->updateOC($request, $id);
+        $OC->refresh();
+
+        $cambiosDespues = $this->snapshotCambiosOC($OC);
+        $this->registrarCambiosOC($OC, $cambiosAntes, $cambiosDespues);
+
         // La version se toma del estatus actual (por ejemplo "Revision: V2").
         $revision = '';
 
@@ -684,7 +912,7 @@ class OCController extends Controller
         }
 
         return redirect()->route('OC.indexOC_AD')
-            ->with('success', 'La revisión de la orden de compra se guardó correctamente.');
+            ->with('success', 'La revisión de Cotización se guardó correctamente.');
     }
 
     /**
@@ -756,28 +984,40 @@ class OCController extends Controller
             ], 404);
         }
 
-        // Eliminar el archivo asociado desde storage/app/public/Ventas/OC.
+        try {
+            // Primero se eliminan todos los registros que dependen de la OC.
+            // Si queda alguno, MySQL bloquea el DELETE por las llaves foraneas.
+            DB::transaction(function () use ($OC) {
+                DB::table('lineal_ideal')->where('idOC', $OC->idOC)->delete();
+                DB::table('firmantes_oc')->where('idOC', $OC->idOC)->delete();
+                OCComentario::where('idOC', $OC->idOC)->delete();
+                OCCambio::where('idOC', $OC->idOC)->delete();
+                detallesOC::where('idOC', $OC->idOC)->delete();
+
+                $OC->delete();
+            });
+        } catch (\Throwable $e) {
+            Log::error('Error al eliminar la OC ' . $OC->idOC . ': ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo eliminar la OC. Puede que siga relacionada con otro registro.',
+            ], 500);
+        }
+
+        // El archivo se elimina despues de que la transaccion haya confirmado.
         if ($OC->OC_archivo && Storage::disk('public')->exists($OC->OC_archivo)) {
             Storage::disk('public')->delete($OC->OC_archivo);
         }
 
-        // Eliminar los detalles de la OC
-        $detallesOC = detallesOC::where('idOC', $OC->idOC)->first();
-        if($detallesOC)
-            {
-                $detallesOC->delete();
-            }
-
-        // El historial tiene llave foranea hacia OC; se elimina primero.
-        OCComentario::where('idOC', $OC->idOC)->delete();
-
-        $OC->delete();
-         // Responder con exito
-        return response()->json(['success' => true, 'message' => 'Orden de compra eliminada exitosamente']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Orden de compra eliminada exitosamente',
+        ]);
     }
 
     /**
-     * Envi­a la orden de compra a revision.
+     * Envi­a Cotización a revision.
      *
      * Si es la primera vez usa "V1". Si la OC ya fue revisada
      * ("Revisado V1", "Revisado V2", ...) el nuevo envío crea la
@@ -824,7 +1064,7 @@ class OCController extends Controller
         $mensajeCortoEnvio = Str::limit($asuntoEnvio, 120);
         $mensajeLargoEnvio = Str::limit($autorEnvio . ' envio la OC ' . $numeroOCEnvio . ' a revision.', 250);
         $mensajeEmailEnvio = '<strong>' . e($autorEnvio) . '</strong><br>'
-            . 'envio la Orden de Compra <strong>' . e($numeroOCEnvio) . '</strong> a revision.';
+            . 'envio la Cotización <strong>' . e($numeroOCEnvio) . '</strong> a revision.';
         $urlEnvio = route('OC.revisionPDF', ['id' => $OC->idOC]);
 
         try {
@@ -846,10 +1086,253 @@ class OCController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'La orden de compra fue enviada a revision.',
+            'message' => 'La Cotización fue enviada a revision.',
             'estatus' => $OC->Estatus,
             'revision' => $revision,
         ]);
+    }
+
+    /**
+     * Toma una fotografia de los datos editables de la OC para detectar
+     * los cambios que realiza el revisor.
+     */
+    private function snapshotCambiosOC(OC $OC): array
+    {
+        $detalle = detallesOC::where('idOC', $OC->idOC)->first();
+
+        return [
+            'oc' => $OC->getAttributes(),
+            'detalle' => $detalle ? $detalle->getAttributes() : [],
+            'items' => $this->itemsDetalleOC($detalle),
+        ];
+    }
+
+    private function itemsDetalleOC(?detallesOC $detalle): array
+    {
+        if (!$detalle || empty($detalle->Detalles)) {
+            return [];
+        }
+
+        $datos = json_decode($detalle->Detalles, true);
+        if (!is_array($datos)) {
+            return [];
+        }
+
+        $items = $datos['detallesOC'] ?? $datos;
+
+        return is_array($items) ? array_values($items) : [];
+    }
+
+    /**
+     * Registra en oc_cambios los campos que modifico un administrador o
+     * super administrador durante la revision de la OC.
+     */
+    private function registrarCambiosOC(OC $OC, array $antes, array $despues): void
+    {
+        $usuario = auth()->user();
+        $rol = $usuario ? trim((string) $usuario->rol) : '';
+
+        if (!in_array($rol, ['Administrador', 'Super Administrador'], true)) {
+            return;
+        }
+
+        $idDetalle = $despues['detalle']['idDetalles_OC']
+            ?? $antes['detalle']['idDetalles_OC']
+            ?? null;
+
+        $clientes = clientes::pluck('Cliente', 'idClientes');
+        $catalogos = DB::table('Catalogo_OC')->pluck('Nombre', 'idCatalogo_OC');
+
+        $valorCliente = function ($id) use ($clientes) {
+            if ($id === null || $id === '') {
+                return '';
+            }
+
+            return $clientes[$id] ?? (string) $id;
+        };
+
+        $valorCatalogo = function ($id) use ($catalogos) {
+            if ($id === null || $id === '') {
+                return '';
+            }
+
+            return $catalogos[$id] ?? (string) $id;
+        };
+
+        $valorArchivo = function ($ruta) {
+            $ruta = trim((string) $ruta);
+
+            if ($ruta === '' || in_array(strtoupper($ruta), ['ESPERA DE DATO', 'ESPERA DE DATOS', 'N/A'], true)) {
+                return '';
+            }
+
+            return basename($ruta);
+        };
+
+        $cambios = [];
+        $registradoEn = now();
+
+        $registrar = function (
+            string $tabla,
+            string $ambito,
+            ?int $fila,
+            string $campo,
+            $anterior,
+            $nuevo
+        ) use (&$cambios, $OC, $idDetalle, $usuario, $registradoEn) {
+            $anterior = $this->normalizarValorAuditoria($anterior);
+            $nuevo = $this->normalizarValorAuditoria($nuevo);
+
+            if ($anterior === $nuevo) {
+                return;
+            }
+
+            $cambios[] = [
+                'idOC' => $OC->idOC,
+                'idDetalles_OC' => $idDetalle,
+                'tabla' => $tabla,
+                'ambito' => $ambito,
+                'fila' => $fila,
+                'campo' => $campo,
+                'valor_anterior' => $anterior,
+                'valor_nuevo' => $nuevo,
+                'modificado_por' => $usuario->name ?? null,
+                'modificado_at' => $registradoEn,
+                'visto_por_ventas' => 0,
+            ];
+        };
+
+        $camposOC = [
+            'Contrato' => 'Contrato',
+            'idClientes' => 'Cliente',
+            'Num_OC' => 'Número de OC',
+            'Requisicion' => 'Requisición',
+            'Proyecto' => 'Proyecto',
+            'Lugar_trabajo' => 'Lugar de trabajo',
+            'Fecha_solicitud' => 'Fecha de solicitud',
+            'Tipo_servicio' => 'Tipo de servicio',
+            'OC_archivo' => 'Orden de compra original',
+        ];
+
+        foreach ($camposOC as $campo => $etiqueta) {
+            $anterior = $antes['oc'][$campo] ?? null;
+            $nuevo = $despues['oc'][$campo] ?? null;
+
+            if ($campo === 'idClientes') {
+                $anterior = $valorCliente($anterior);
+                $nuevo = $valorCliente($nuevo);
+            } elseif ($campo === 'OC_archivo') {
+                $anterior = $valorArchivo($anterior);
+                $nuevo = $valorArchivo($nuevo);
+            }
+
+            $registrar('OC', 'oc', null, $etiqueta, $anterior, $nuevo);
+        }
+
+        $camposDetalle = [
+            'NumCotizacion' => 'Número de cotización',
+            'SolicitudCliente' => 'Solicitud del cliente',
+            'Contacto' => 'Contacto',
+            'Puesto' => 'Puesto',
+            'Ciudad' => 'Ciudad',
+            'Telefono' => 'Teléfono',
+            'Correo' => 'Correo',
+            'Vigencia' => 'Vigencia',
+            'Notas' => 'Notas',
+            'Condiciones_pago' => 'Condiciones de pago',
+            'Condiciones_generales' => 'Condiciones generales',
+        ];
+
+        foreach ($camposDetalle as $campo => $etiqueta) {
+            $registrar(
+                'detalles_OC',
+                'detalle',
+                null,
+                $etiqueta,
+                $antes['detalle'][$campo] ?? null,
+                $despues['detalle'][$campo] ?? null
+            );
+        }
+
+        $camposDinamicos = [
+            'item' => 'Ítem',
+            'catalogo_id' => 'Catálogo',
+            'descripcion' => 'Descripción',
+            'cantidad' => 'Cantidad',
+            'unidad' => 'Unidad',
+            'valor_unitario' => 'Valor unitario',
+            'valor_total' => 'Valor total',
+        ];
+
+        $itemsAntes = $antes['items'];
+        $itemsDespues = $despues['items'];
+        $totalFilas = max(count($itemsAntes), count($itemsDespues));
+
+        for ($i = 0; $i < $totalFilas; $i++) {
+            $anterior = $itemsAntes[$i] ?? null;
+            $nuevo = $itemsDespues[$i] ?? null;
+            $fila = $i + 1;
+
+            if ($anterior === null || $nuevo === null) {
+                $esAgregada = $anterior === null;
+
+                $registrar(
+                    'detalles_OC',
+                    'detalle_dinamico',
+                    $fila,
+                    'Fila ' . $fila . ($esAgregada ? ' (agregada)' : ' (eliminada)'),
+                    $esAgregada ? '' : 'Detalle eliminado',
+                    $esAgregada ? 'Detalle agregado' : ''
+                );
+                continue;
+            }
+
+            if (!is_array($anterior) || !is_array($nuevo)) {
+                continue;
+            }
+
+            foreach ($camposDinamicos as $campo => $etiqueta) {
+                $valorAnterior = $anterior[$campo] ?? null;
+                $valorNuevo = $nuevo[$campo] ?? null;
+
+                if ($campo === 'catalogo_id') {
+                    $valorAnterior = $valorCatalogo($valorAnterior);
+                    $valorNuevo = $valorCatalogo($valorNuevo);
+                }
+
+                $registrar(
+                    'detalles_OC',
+                    'detalle_dinamico',
+                    $fila,
+                    'Fila ' . $fila . ' - ' . $etiqueta,
+                    $valorAnterior,
+                    $valorNuevo
+                );
+            }
+        }
+
+        if (empty($cambios)) {
+            return;
+        }
+
+        OCCambio::insert($cambios);
+    }
+
+    private function normalizarValorAuditoria($valor): string
+    {
+        if ($valor === null) {
+            return '';
+        }
+
+        if (is_bool($valor)) {
+            return $valor ? '1' : '0';
+        }
+
+        if (is_array($valor) || is_object($valor)) {
+            return json_encode($valor, JSON_UNESCAPED_UNICODE) ?: '';
+        }
+
+        return trim((string) $valor);
     }
 
     /**
@@ -1139,18 +1622,24 @@ class OCController extends Controller
      */
     public function revisionPDF($id)
     {
-        $OC = OC::where('idOC', $id)->first();
+        $datos = $this->datosEdicionOC($id);
+        $OC = $datos['OC'];
 
-        if (!$OC) {
-            abort(404, 'Orden de compra no encontrada.');
+        $cambios = OCCambio::where('idOC', $OC->idOC)
+            ->orderBy('modificado_at')
+            ->orderBy('idOC_Cambios')
+            ->get();
+
+        // Ventas ve por primera vez los cambios del revisor y se marcan como vistos.
+        if (auth()->check() && trim((string) auth()->user()->rol) === 'Ventas') {
+            OCCambio::where('idOC', $OC->idOC)
+                ->where('visto_por_ventas', 0)
+                ->update(['visto_por_ventas' => 1]);
         }
 
-        $marcas = $this->marcasDeOC($OC);
-        $comentarios = $this->comentariosDeOC($OC->idOC);
-        $comentariosRevision = $comentarios['revision'];
-        $comentariosVentas = $comentarios['ventas'];
-
-        return view('OC.Revision.ver_marcas', compact('id', 'OC', 'marcas', 'comentariosRevision', 'comentariosVentas'));
+        return view('OC.Revision.ver_marcas', array_merge($datos, [
+            'cambios' => $cambios,
+        ]));
     }
 
     /**
@@ -1284,7 +1773,7 @@ class OCController extends Controller
             250
         );
         $mensajeEmail = '<strong>' . e($autor) . '</strong><br>'
-            . 'agregó un comentario de <strong>' . e($tipoLabel) . '</strong> a la Orden de Compra <strong>' . e($numeroOC) . '</strong>.<br><br>'
+            . 'agregó un comentario de <strong>' . e($tipoLabel) . '</strong> a la Cotización <strong>' . e($numeroOC) . '</strong>.<br><br>'
             . nl2br(e($comentario));
         $url = route('OC.revisionPDF', ['id' => $OC->idOC]);
 
