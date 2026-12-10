@@ -22,7 +22,7 @@
 <br>
 <br>
 <!-- form start -->
-<form id="solicitudForm" role="form" method="POST" action="{{route('general_eyc.storeTICS')}}" enctype="multipart/form-data">
+<form id="solicitudForm" role="form" method="POST" action="{{route('solicitudes.storeSolicitud')}}" enctype="multipart/form-data">
     @csrf
     <h2>Solicitud de equipos y consumibles</h2>
     <div class="box">
