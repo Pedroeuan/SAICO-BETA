@@ -96,7 +96,7 @@
         <div class="box-body">
         <h3 align="center">Reportes del Contrato: {{$contratoSeleccionado}}  y Proyecto: {{$Proyecto}} </h3>
         <button type="button" class="btn btn-primary" 
-            data-generales="">DATOS GENERALES</i>
+            data-generales="">ACTUALIZAR DATOS GENERALES DE TODOS LOS REPORTES</i>
         </button>
             <table id="tablaJs" class="table table-bordered table-striped dt-responsive tablas">
                 <thead>
