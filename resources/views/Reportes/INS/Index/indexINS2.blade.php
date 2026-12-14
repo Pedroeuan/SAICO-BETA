@@ -95,9 +95,14 @@
             
         <div class="box-body">
         <h3 align="center">Reportes del Contrato: {{$contratoSeleccionado}}  y Proyecto: {{$Proyecto}} </h3>
-        <button type="button" class="btn btn-primary" 
-            data-generales="">ACTUALIZAR DATOS GENERALES DE TODOS LOS REPORTES</i>
-        </button>
+        <a href="{{ route('indexINS2.datosGenerales') }}"
+            class="btn btn-primary">
+            <i class="fas fa-list-alt"></i> ACTUALIZAR DATOS GENERALES DE TODOS LOS REPORTES
+        </a>
+        <a href="{{ route('indexINS2.datosGenerales', ['contratoSeleccionado' => $contratoSeleccionado, 'Proyecto' => $Proyecto]) }}"
+            class="btn btn-info">
+            <i class="fas fa-filter"></i> Ver solo este contrato
+        </a>
             <table id="tablaJs" class="table table-bordered table-striped dt-responsive tablas">
                 <thead>
                     <tr>
