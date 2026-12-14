@@ -982,6 +982,146 @@ class ReporteController extends Controller
         return view("Reportes.Principal.Master", compact('Nombre_Formato','idPrueba_Aplica','Prueba','formatoNombrePersonalizado','idSolicitud','Solicitud','DetallesSolicitud','idsGeneral_EyCs_Equipos','idsGeneral_EyCs_Herramientas','idsGeneral_EyCs_Accesorios','idsGeneral_EyCs_BlockyProbeta','idsGeneral_EyCs_Consumibles','Clientes','Tecnicos','Procedimiento','NormasIM','PatronesGranoIM','MaterialesDureza0204','EscalasDureza0204','CatalogosMetalografiaIM','SerieReporte','folioBase','foliosSimilares','idsSolicitudRelacionados','foliosManifiestos','detallesSolicitudAgrupados','idsGeneralEyC'));
     }
 
+    /**
+     * Obtiene el nombre del formato para cada reporte de la colección.
+     */
+    private function obtenerFormatosPorReporte($reportes): array
+    {
+        if ($reportes->isEmpty()) {
+            return [];
+        }
+
+        $pruebasAplican = Prueba_Aplica::whereIn(
+            'idPrueba_Aplica',
+            $reportes->pluck('idPrueba_Aplica')->filter()->unique()
+        )->get(['idPrueba_Aplica', 'idFormato']);
+
+        $nombresFormato = formato::whereIn(
+            'idFormato',
+            $pruebasAplican->pluck('idFormato')->filter()->unique()
+        )->pluck('Nombre', 'idFormato');
+
+        $formatoPorPruebaAplica = $pruebasAplican->mapWithKeys(function ($pruebaAplica) use ($nombresFormato) {
+            return [
+                $pruebaAplica->idPrueba_Aplica => $nombresFormato[$pruebaAplica->idFormato] ?? '',
+            ];
+        });
+
+        return $reportes->mapWithKeys(function ($reporte) use ($formatoPorPruebaAplica) {
+            return [
+                $reporte->idReportes => $formatoPorPruebaAplica[$reporte->idPrueba_Aplica] ?? '',
+            ];
+        })->all();
+    }
+
+    /**
+     * Campos comunes que se pueden actualizar de forma masiva.
+     * Cada campo puede existir con distintas llaves segun el formato del reporte.
+     */
+    private function camposDatosGenerales(): array
+    {
+        return [
+            'Fecha' => [
+                'label' => 'Fecha',
+                'type' => 'date',
+                'keys' => ['Fecha'],
+            ],
+            'No_Reporte' => [
+                'label' => 'No. Reporte',
+                'type' => 'text',
+                'keys' => ['No_Reporte'],
+            ],
+            'Cliente' => [
+                'label' => 'Cliente',
+                'type' => 'text',
+                'keys' => ['Cliente'],
+            ],
+            'Contrato' => [
+                'label' => 'Contrato',
+                'type' => 'text',
+                'keys' => ['Contrato'],
+                'help' => 'En algunos formatos el PDF usa "Contrato para PDF"; actualízalo también si corresponde.',
+            ],
+            'Contrato_Reporte' => [
+                'label' => 'Contrato para PDF',
+                'type' => 'text',
+                'keys' => ['Contrato_Reporte'],
+            ],
+            'Proyecto' => [
+                'label' => 'Proyecto',
+                'type' => 'textarea',
+                'keys' => ['Proyecto', 'Identificacion'],
+            ],
+            'Orden_Trabajo' => [
+                'label' => 'Orden de Trabajo',
+                'type' => 'textarea',
+                'keys' => ['Orden_Trabajo'],
+            ],
+            'OT_AICO' => [
+                'label' => 'Orden de Trabajo AICO',
+                'type' => 'text',
+                'keys' => ['OT_AICO'],
+            ],
+            'Folio' => [
+                'label' => 'Folio',
+                'type' => 'text',
+                'keys' => ['Folio'],
+            ],
+            'Partida' => [
+                'label' => 'Partida',
+                'type' => 'text',
+                'keys' => ['Partida'],
+            ],
+            'Lugar' => [
+                'label' => 'Lugar / Instalación',
+                'type' => 'text',
+                'keys' => ['Lugar', 'Instalacion'],
+            ],
+            'Isometrico' => [
+                'label' => 'No. Isométrico / Plano',
+                'type' => 'text',
+                'keys' => ['Isometrico_Plano', 'No_Isometrico'],
+                'help' => 'Se aplica a Isométrico/Plano o No. Isométrico según el formato.',
+            ],
+            'No_Isometrico_Plano' => [
+                'label' => 'No. de isométrico y/o plano',
+                'type' => 'text',
+                'keys' => ['No_Isometrico_Plano'],
+                'help' => 'Campo adicional de algunos formatos IM.',
+            ],
+            'Pieza' => [
+                'label' => 'Pieza',
+                'type' => 'text',
+                'keys' => ['Nom_Pieza', 'Nombre_Pieza', 'Pieza', 'Nom_pz'],
+            ],
+            'No_Junta' => [
+                'label' => 'No. Junta',
+                'type' => 'text',
+                'keys' => ['No_Junta'],
+            ],
+            'Material' => [
+                'label' => 'Material',
+                'type' => 'text',
+                'keys' => ['Material'],
+            ],
+            'Procedimiento' => [
+                'label' => 'Procedimiento',
+                'type' => 'text',
+                'keys' => ['Procedimiento'],
+            ],
+            'Criterio_Evaluacion' => [
+                'label' => 'Criterio de Evaluación',
+                'type' => 'textarea',
+                'keys' => ['Criterio_Evaluacion', 'Criterio_aceptacion'],
+            ],
+            'Trazabilidad' => [
+                'label' => 'Trazabilidad',
+                'type' => 'text',
+                'keys' => ['Trazabilidad'],
+            ],
+        ];
+    }
+
     public function indexINS2(Request $request)
     {
         $contratoSeleccionado = $request->input('contratoSeleccionado');
@@ -1002,27 +1142,7 @@ class ReporteController extends Controller
         if ($reportesEncontrados->isNotEmpty()) {
             // El indice necesita conocer el formato para mostrar el selector de idioma
             // exclusivamente en FOR-PIMP-04/03, sin alterar los demas botones PDF.
-            $pruebasAplican = Prueba_Aplica::whereIn(
-                'idPrueba_Aplica',
-                $reportesEncontrados->pluck('idPrueba_Aplica')->filter()->unique()
-            )->get(['idPrueba_Aplica', 'idFormato']);
-
-            $nombresFormato = formato::whereIn(
-                'idFormato',
-                $pruebasAplican->pluck('idFormato')->filter()->unique()
-            )->pluck('Nombre', 'idFormato');
-
-            $formatoPorPruebaAplica = $pruebasAplican->mapWithKeys(function ($pruebaAplica) use ($nombresFormato) {
-                return [
-                    $pruebaAplica->idPrueba_Aplica => $nombresFormato[$pruebaAplica->idFormato] ?? '',
-                ];
-            });
-
-            $formatosPorReporte = $reportesEncontrados->mapWithKeys(function ($reporte) use ($formatoPorPruebaAplica) {
-                return [
-                    $reporte->idReportes => $formatoPorPruebaAplica[$reporte->idPrueba_Aplica] ?? '',
-                ];
-            });
+            $formatosPorReporte = $this->obtenerFormatosPorReporte($reportesEncontrados);
 
             // La serie ya viaja dentro de Detalles_Generales; no requiere otra tabla.
             $seriesPorReporte = app(ServicioSerieReportes::class)
@@ -1038,6 +1158,180 @@ class ReporteController extends Controller
         } else {
             return redirect()->route('indexINS1');
         }
+    }
+
+    /**
+     * Lista los reportes que tienen datos generales registrados.
+     * Si se recibe un contrato, limita la consulta a ese contrato.
+     */
+    public function indexDatosGenerales(Request $request)
+    {
+        $contratoSeleccionado = trim((string) $request->input('contratoSeleccionado', ''));
+        $Proyecto = trim((string) $request->input('Proyecto', ''));
+
+        $query = reporte::query()->whereNotNull('Detalles_Generales');
+
+        if ($contratoSeleccionado !== '') {
+            $query->whereRaw(
+                "JSON_TYPE(JSON_EXTRACT(Detalles_Generales, '$.Contrato')) = 'STRING' AND BINARY JSON_UNQUOTE(JSON_EXTRACT(Detalles_Generales, '$.Contrato')) = BINARY ?",
+                [$contratoSeleccionado]
+            );
+        }
+
+        $camposDatosGenerales = $this->camposDatosGenerales();
+
+        $reportesConDatos = $query->get()
+            ->map(function ($reporte) use ($camposDatosGenerales) {
+                $detalles = json_decode($reporte->Detalles_Generales, true);
+
+                if (!is_array($detalles) || empty($detalles)) {
+                    return null;
+                }
+
+                $reporte->detalles = $detalles;
+                $camposDisponibles = [];
+
+                foreach ($camposDatosGenerales as $campo => $config) {
+                    foreach ($config['keys'] as $llave) {
+                        if (array_key_exists($llave, $detalles)) {
+                            $camposDisponibles[] = $campo;
+                            break;
+                        }
+                    }
+                }
+
+                $reporte->campos_disponibles = $camposDisponibles;
+
+                return $reporte;
+            })
+            ->filter()
+            ->values();
+
+        $formatosPorReporte = $this->obtenerFormatosPorReporte($reportesConDatos);
+
+        return view('Reportes.INS.Index.datosGenerales', compact(
+            'reportesConDatos',
+            'contratoSeleccionado',
+            'Proyecto',
+            'formatosPorReporte',
+            'camposDatosGenerales'
+        ));
+    }
+
+    /**
+     * Actualiza los campos seleccionados solo en los reportes que tengan la llave.
+     * Los campos ajenos al formato se omiten en lugar de agregarse al JSON.
+     */
+    public function actualizarDatosGenerales(Request $request)
+    {
+        $request->validate([
+            'reportes' => ['required', 'array', 'min:1'],
+            'reportes.*' => ['integer', 'min:1'],
+            'actualizar' => ['required', 'array', 'min:1'],
+            'valores' => ['array'],
+            'valores.*' => ['nullable', 'string'],
+        ]);
+
+        $camposDatosGenerales = $this->camposDatosGenerales();
+
+        $camposSeleccionados = collect(array_keys((array) $request->input('actualizar', [])))
+            ->filter(static fn ($campo) => array_key_exists($campo, $camposDatosGenerales))
+            ->values();
+
+        if ($camposSeleccionados->isEmpty()) {
+            return back()->with('error', 'Selecciona al menos un campo válido para actualizar.');
+        }
+
+        $idsReportes = collect($request->input('reportes', []))
+            ->map(static fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        $reportes = reporte::whereIn('idReportes', $idsReportes)->get();
+        $valores = (array) $request->input('valores', []);
+        $actualizados = 0;
+        $omitidos = 0;
+        $contratoAplicado = false;
+
+        DB::beginTransaction();
+
+        try {
+            foreach ($reportes as $reporte) {
+                $detalles = json_decode($reporte->Detalles_Generales, true);
+
+                if (!is_array($detalles)) {
+                    continue;
+                }
+
+                $cambio = false;
+
+                foreach ($camposSeleccionados as $campo) {
+                    $aplicado = false;
+                    $nuevoValor = $valores[$campo] ?? '';
+
+                    if (is_string($nuevoValor)) {
+                        $nuevoValor = trim($nuevoValor);
+                    }
+
+                    foreach ($camposDatosGenerales[$campo]['keys'] as $llave) {
+                        if (array_key_exists($llave, $detalles)) {
+                            $detalles[$llave] = $nuevoValor;
+                            $aplicado = true;
+                        }
+                    }
+
+                    if ($aplicado) {
+                        $cambio = true;
+
+                        if ($campo === 'Contrato') {
+                            $contratoAplicado = true;
+                        }
+                    } else {
+                        $omitidos++;
+                    }
+                }
+
+                if ($cambio) {
+                    $json = json_encode(
+                        $detalles,
+                        JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+                    );
+
+                    if ($json !== false) {
+                        $reporte->Detalles_Generales = $json;
+                        $reporte->save();
+                        $actualizados++;
+                    }
+                }
+            }
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+
+        $mensaje = "Se actualizaron {$actualizados} reporte(s).";
+        if ($omitidos > 0) {
+            $mensaje .= " Se omitieron {$omitidos} campo(s) que no existen en los reportes seleccionados.";
+        }
+
+        $parametros = array_filter([
+            'contratoSeleccionado' => $request->input('contratoSeleccionado'),
+            'Proyecto' => $request->input('Proyecto'),
+        ], static fn ($valor) => $valor !== null && $valor !== '');
+
+        // Si se cambió el contrato, conviene mostrar los reportes con el nuevo
+        // contrato en lugar de dejar el filtro anterior, que ya no los incluye.
+        if ($contratoAplicado) {
+            $nuevoContrato = trim((string) ($valores['Contrato'] ?? ''));
+            $parametros = $nuevoContrato !== ''
+                ? ['contratoSeleccionado' => $nuevoContrato]
+                : [];
+        }
+
+        return redirect()->route('indexINS2.datosGenerales', $parametros)->with('success', $mensaje);
     }
 
     public function subirReporteFirmado(Request $request, int $id)
