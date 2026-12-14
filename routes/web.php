@@ -231,6 +231,9 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
         Route::post('/index/ReporteProyectoContrato', [ReporteController::class, 'indexReporteProyectoContrato'])->name('index.ReporteProyectoContrato');
         /*Rutas de Vistas del index despues del Guardado de Reportes */
         Route::get('/indexINS2', [ReporteController::class, 'indexINS2'])->name('indexINS2');
+        /*Vista de todos los reportes que contienen datos generales */
+        Route::get('/indexINS2/datos-generales', [ReporteController::class, 'indexDatosGenerales'])->name('indexINS2.datosGenerales');
+        Route::post('/indexINS2/datos-generales/actualizar', [ReporteController::class, 'actualizarDatosGenerales'])->name('indexINS2.datosGenerales.actualizar');
         /*Rutas de Vistas del index despues de la seleccion del Contrato */
         Route::get('/indexINS1', [ReporteController::class, 'indexINS1'])->name('indexINS1');
         /*Rutas de Vistas del index despues de la seleccion del Manifiesto */
