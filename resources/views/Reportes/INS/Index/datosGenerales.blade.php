@@ -129,9 +129,9 @@
                     class="btn btn-secondary">
                     <i class="fas fa-arrow-left"></i> Volver a los reportes del contrato
                 </a>
-                <a href="{{ route('indexINS2.datosGenerales') }}" class="btn btn-info">
+                {{-- <ahref="route('indexINS2.datosGenerales')" class="btn btn-info">
                     <i class="fas fa-list"></i> Ver todos los contratos
-                </a>
+                </a>--}}
             @else
                 <a href="{{ route('indexINS1') }}" class="btn btn-secondary">
                     <i class="fas fa-arrow-left"></i> Volver a los contratos
