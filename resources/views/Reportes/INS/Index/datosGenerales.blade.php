@@ -310,7 +310,7 @@
                                             @endif
                                         </div>
 
-                                        <details class="mt-2">
+                                        {{--<details class="mt-2">
                                             <summary class="btn btn-outline-info btn-sm">
                                                 <i class="fas fa-eye"></i> Ver todos los campos
                                             </summary>
@@ -332,7 +332,7 @@
                                                     </tbody>
                                                 </table>
                                             </div>
-                                        </details>
+                                        </details>--}}
                                     </td>
                                     <td>
                                         <a href="{{ route('Editar.Reporte', ['id' => $reporte->idReportes]) }}"
