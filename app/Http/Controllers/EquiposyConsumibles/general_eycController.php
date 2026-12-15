@@ -74,7 +74,8 @@ class general_eycController extends Controller
             ->get();
         }*/elseif($rol === 'Tics') {
             // Solo registros con ISO 9001
-            $generalConCertificadosConAlmacenConISOConClasificacion = general_eyc::where('Tipo','TICS')
+            $generalConCertificadosConAlmacenConISOConClasificacion = general_eyc::with(['certificados', 'almacen', 'ISO', 'clasificacion','lastHistorial','blocks'])
+                ->where('Tipo','TICS')
                 ->get();
             }else{
              //Todos los registros

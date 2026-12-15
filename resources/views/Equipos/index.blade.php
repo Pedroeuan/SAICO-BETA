@@ -100,31 +100,32 @@
                 </table> -->
                 <div class="mb-3 text-center toggle-container">
                 <label><input type="checkbox" class="toggle-col" data-col="0" checked>Categoria</label>
-                <label><input type="checkbox" class="toggle-col" data-col="1" checked>ID</label>
-                <label><input type="checkbox" class="toggle-col" data-col="2" checked>Nombre</label>
-                <label><input type="checkbox" class="toggle-col" data-col="3" checked>Marca</label>
-                <label><input type="checkbox" class="toggle-col" data-col="4" checked>Modelo</label>
-                <label><input type="checkbox" class="toggle-col" data-col="5" checked>NS</label>
-                <label><input type="checkbox" class="toggle-col" data-col="6" checked>Lote</label>
-                <label><input type="checkbox" class="toggle-col" data-col="7" checked>Stock</label>
-                <label><input type="checkbox" class="toggle-col" data-col="8" checked>Disponibilidad</label>
-                <label><input type="checkbox" class="toggle-col" data-col="9" checked>Estado</label>
-                <label><input type="checkbox" class="toggle-col" data-col="10" checked>Ubicación</label>
-                <label><input type="checkbox" class="toggle-col" data-col="11" checked>Factura</label>
-                <label><input type="checkbox" class="toggle-col" data-col="12" checked>No.Certificado</label>
-                <label><input type="checkbox" class="toggle-col" data-col="13" checked>Certificado</label>
-                <label><input type="checkbox" class="toggle-col" data-col="14" checked>Prox. Fecha Calibración/Caducidad</label>
-                <label><input type="checkbox" class="toggle-col" data-col="15" checked>Días Restantes Cal</label>
-                <label><input type="checkbox" class="toggle-col" data-col="16" checked>Mantenimiento Preventivo</label>
-                <label><input type="checkbox" class="toggle-col" data-col="17" checked>Intervalo de Tiempo</label>
-                <label><input type="checkbox" class="toggle-col" data-col="18" checked>Numero de Reporte</label>
-                <label><input type="checkbox" class="toggle-col" data-col="19" checked>Fecha Mantenimiento</label>
-                <label><input type="checkbox" class="toggle-col" data-col="20" checked>Prox. Fecha Mantenimiento</label>
-                <label><input type="checkbox" class="toggle-col" data-col="21" checked>Días Restantes Man</label>
-                <label><input type="checkbox" class="toggle-col" data-col="22" checked>Presentación</label>
-                <label><input type="checkbox" class="toggle-col" data-col="23" checked>Planos</label>
-                <label><input type="checkbox" class="toggle-col" data-col="24" checked>Editar</label>
-                <label><input type="checkbox" class="toggle-col" data-col="25" checked>Baja</label>
+                <label><input type="checkbox" class="toggle-col" data-col="1" checked>ISO</label>
+                <label><input type="checkbox" class="toggle-col" data-col="2" checked>ID</label>
+                <label><input type="checkbox" class="toggle-col" data-col="3" checked>Nombre</label>
+                <label><input type="checkbox" class="toggle-col" data-col="4" checked>Marca</label>
+                <label><input type="checkbox" class="toggle-col" data-col="5" checked>Modelo</label>
+                <label><input type="checkbox" class="toggle-col" data-col="6" checked>NS</label>
+                <label><input type="checkbox" class="toggle-col" data-col="7" checked>Lote</label>
+                <label><input type="checkbox" class="toggle-col" data-col="8" checked>Stock</label>
+                <label><input type="checkbox" class="toggle-col" data-col="9" checked>Disponibilidad</label>
+                <label><input type="checkbox" class="toggle-col" data-col="10" checked>Estado</label>
+                <label><input type="checkbox" class="toggle-col" data-col="11" checked>Ubicación</label>
+                <label><input type="checkbox" class="toggle-col" data-col="12" checked>Factura</label>
+                <label><input type="checkbox" class="toggle-col" data-col="13" checked>No.Certificado</label>
+                <label><input type="checkbox" class="toggle-col" data-col="14" checked>Certificado</label>
+                <label><input type="checkbox" class="toggle-col" data-col="15" checked>Prox. Fecha Calibración/Caducidad</label>
+                <label><input type="checkbox" class="toggle-col" data-col="16" checked>Días Restantes Cal</label>
+                <label><input type="checkbox" class="toggle-col" data-col="17" checked>Mantenimiento Preventivo</label>
+                <label><input type="checkbox" class="toggle-col" data-col="18" checked>Intervalo de Tiempo</label>
+                <label><input type="checkbox" class="toggle-col" data-col="19" checked>Numero de Reporte</label>
+                <label><input type="checkbox" class="toggle-col" data-col="20" checked>Fecha Mantenimiento</label>
+                <label><input type="checkbox" class="toggle-col" data-col="21" checked>Prox. Fecha Mantenimiento</label>
+                <label><input type="checkbox" class="toggle-col" data-col="22" checked>Días Restantes Man</label>
+                <label><input type="checkbox" class="toggle-col" data-col="23" checked>Presentación</label>
+                <label><input type="checkbox" class="toggle-col" data-col="24" checked>Planos</label>
+                <label><input type="checkbox" class="toggle-col" data-col="25" checked>Editar</label>
+                <label><input type="checkbox" class="toggle-col" data-col="26" checked>Baja</label>
                 <br>
                 <label><input type="checkbox" id="checkEquipos"> Equipos</label>
                 <label style="margin-left:20px;"><input type="checkbox" id="checkBlock"> Block</label>
@@ -132,6 +133,8 @@
                 <label style="margin-left:20px;"><input type="checkbox" id="checkHerramientas"> Herramientas</label>
                 <label style="margin-left:20px;"><input type="checkbox" id="checkConsumibles"> Consumibles</label>
                 <label style="margin-left:20px;"><input type="checkbox" id="checkTics"> TICS</label>
+                <label style="margin-left:20px;"><input type="checkbox" id="checkISO9001"> ISO 9001</label>
+                <label style="margin-left:20px;"><input type="checkbox" id="checkISO17025"> ISO 17025</label>
                 <label style="margin-left:20px;"><input type="checkbox" id="checkMes"> Mes Actual</label>
 
             </div>
@@ -139,6 +142,7 @@
                 <thead>
                     <tr>
                         <th>Categoria</th>
+                        <th>ISO</th>
                         <th>Numero/ID</th>
                         <th>Nombre</th>
                         <th>Marca</th>
@@ -171,6 +175,8 @@
                         <tr>
                                 <!-- Categoria --> 
                                 <td scope="row">@if($general_eyc->Tipo === 'BLOCK Y PROBETA') BLOCK @else {{ $general_eyc->Tipo}} @endif</td>
+                                <!-- ISO -->
+                                <td scope="row">{{ $general_eyc->ISO?->NombreISO ?? 'N/A' }}</td>
                                 <!-- Numero/ID --> 
                                 <td scope="row">{{$general_eyc->No_economico}}</td>
                                 <!-- Nombre --> 
@@ -431,7 +437,7 @@ $('#tablaJs').on('draw.dt', function() {
 let table = new DataTable('#tablaJs', {
         columnDefs: [
         {
-            targets: [6, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25], // columnas que quieres ocultar por default
+            targets: [1,7, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26], // columnas que quieres ocultar por default
             visible: false
         }
     ],
@@ -511,9 +517,9 @@ $('.toggle-col').each(function () {
 
 $('#checkMes').on('change', function () {
 
-    let colCalibracion = table.column(14).visible();
-    let colFechaMant = table.column(19).visible();
-    let colProxMant = table.column(20).visible();
+    let colCalibracion = table.column(15).visible();
+    let colFechaMant = table.column(20).visible();
+    let colProxMant = table.column(21).visible();
 
     // Validar si al menos una está visible
     if (!colCalibracion && !colFechaMant && !colProxMant) {
@@ -534,7 +540,7 @@ $('#checkMes').on('change', function () {
     table.draw();
 });
 //Detectar cambios en los checkboxes
-$('#checkEquipos, #checkBlock, #checkAccesorios , #checkHerramientas , #checkConsumibles, #checkTics').on('change', function () {
+$('#checkEquipos, #checkBlock, #checkAccesorios , #checkHerramientas , #checkConsumibles, #checkTics, #checkISO9001, #checkISO17025').on('change', function () {
     table.draw();
 });
 // Filtro personalizado
@@ -546,9 +552,12 @@ $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
     let mostrarHerramientas = $('#checkHerramientas').is(':checked');
     let mostrarConsumibles = $('#checkConsumibles').is(':checked');
     let mostrarTics = $('#checkTics').is(':checked');
+    let mostrarISO9001 = $('#checkISO9001').is(':checked');
+    let mostrarISO17025 = $('#checkISO17025').is(':checked');
     let filtrarMes = $('#checkMes').is(':checked');
 
     let categoria = data[0];
+    let iso = (data[1] || '').trim();
 
     // FILTRO POR CATEGORIA
     let pasaCategoria = (
@@ -567,13 +576,21 @@ $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
 
     if (!pasaCategoria) return false;
 
+    // FILTRO POR ISO
+    if (mostrarISO9001 || mostrarISO17025) {
+        let pasaISO = (mostrarISO9001 && iso.includes('9001')) ||
+                      (mostrarISO17025 && iso.includes('17025'));
+
+        if (!pasaISO) return false;
+    }
+
     if (filtrarMes) {
 
         let hoy = new Date();
 
         // Columnas de fechas
         //let columnasFecha = [10, 15, 16];
-        let columnasFecha = [14, 19, 20];
+        let columnasFecha = [15, 20, 21];
 
         // Filtrar solo las que estén visibles (opcional pero recomendado)
         columnasFecha = columnasFecha.filter(idx => table.column(idx).visible());
@@ -600,9 +617,9 @@ $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
 });
 
 function validarCheckMes() {
-    let colCalibracion = table.column(14).visible();
-    let colFechaMant = table.column(19).visible();
-    let colProxMant = table.column(20).visible();
+    let colCalibracion = table.column(15).visible();
+    let colFechaMant = table.column(20).visible();
+    let colProxMant = table.column(21).visible();
 
     let habilitar = colCalibracion || colFechaMant || colProxMant;
 
