@@ -2,6 +2,8 @@
 
 namespace App\Models\OC;
 
+use App\Models\Clientes\clientes;
+use App\Models\detallesOC\detallesOC;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
