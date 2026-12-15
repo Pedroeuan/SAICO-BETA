@@ -614,6 +614,99 @@ class OCController extends Controller
     }
 
     /**
+     * Duplica una cotización y devuelve la ruta de edición de la copia.
+     */
+    public function copiarOC($id)
+    {
+        $original = OC::find($id);
+
+        if (!$original) {
+            return response()->json([
+                'success' => false,
+                'message' => 'La cotización original no existe.',
+            ], 404);
+        }
+
+        DB::beginTransaction();
+        $archivoCopiaCreado = null;
+
+        try {
+            // Copia los datos generales de la cotización.
+            $copia = $original->replicate();
+            $copia->Estatus = 'OC';
+            $copia->Revision_OC = null;
+            $copia->Revision_Marcas = null;
+            $copia->Revision_Autor = null;
+            $copia->Revision_At = null;
+
+            // Duplica el archivo de la OC para que ambas cotizaciones tengan
+            // su propio archivo y eliminar una no afecte a la otra.
+            $archivoCopia = $original->OC_archivo;
+            if ($archivoCopia && Storage::disk('public')->exists($archivoCopia)) {
+                Storage::disk('public')->makeDirectory('Ventas/OC');
+                $nombreOriginal = preg_replace('/^\d+_/', '', basename($archivoCopia));
+                $ultimoArchivo = collect(Storage::disk('public')->files('Ventas/OC'))
+                    ->filter(function ($file) {
+                        return preg_match('/^\d+_/', basename($file));
+                    })
+                    ->sort()
+                    ->last();
+                $ultimoNumero = $ultimoArchivo ? (int) explode('_', basename($ultimoArchivo))[0] : 0;
+
+                do {
+                    $ultimoNumero++;
+                    $nuevoArchivo = 'Ventas/OC/' . $ultimoNumero . '_' . $nombreOriginal;
+                } while (Storage::disk('public')->exists($nuevoArchivo));
+
+                if (!Storage::disk('public')->copy($archivoCopia, $nuevoArchivo)) {
+                    throw new \RuntimeException('No se pudo copiar el archivo de la cotización.');
+                }
+
+                $archivoCopia = $nuevoArchivo;
+                $archivoCopiaCreado = $nuevoArchivo;
+            }
+            $copia->OC_archivo = $archivoCopia;
+            $copia->save();
+
+            // Copia los datos de contacto, conceptos, totales y condiciones.
+            foreach (detallesOC::where('idOC', $original->idOC)->get() as $detalleOriginal) {
+                $detalleCopia = $detalleOriginal->replicate();
+                $detalleCopia->idOC = $copia->idOC;
+                $detalleCopia->Revision_dOC = null;
+                $detalleCopia->save();
+            }
+
+            // Copia los firmantes configurados.
+            foreach (Firmantes_OC::where('idOC', $original->idOC)->get() as $firmanteOriginal) {
+                $firmanteCopia = $firmanteOriginal->replicate();
+                $firmanteCopia->idOC = $copia->idOC;
+                $firmanteCopia->save();
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Cotización copiada correctamente.',
+                'redirect' => route('OC.edit', ['id' => $copia->idOC]),
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            if ($archivoCopiaCreado && Storage::disk('public')->exists($archivoCopiaCreado)) {
+                Storage::disk('public')->delete($archivoCopiaCreado);
+            }
+
+            Log::error('Error al copiar la OC ' . $id . ': ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo copiar la cotización. Consultar al Administrador.',
+            ], 500);
+        }
+    }
+
+    /**
      * Update the specified resource in storage.
      */
     public function updateOC(Request $request, $id)
