@@ -104,6 +104,7 @@
                         <th>Enviar a revisión</th>
                         <th>Revisión con marcas</th>
                         <th>Comentarios de la Revisión</th>
+                        <th>Copiar Cotización</th>
                         <th>Editar</th>
                         <th>Eliminar</th>
                     </tr>
@@ -125,8 +126,8 @@
                             {{ $OCS->Estatus }}
                             @if (($OCS->cambios_sin_ver ?? 0) > 0)
                                 <a href="{{ route('OC.revisionPDF', ['id' => $OCS->idOC]) }}"
-                                   class="badge badge-warning d-block mt-1 text-decoration-none"
-                                   title="El revisor modificó campos que aún no has revisado">
+                                    class="badge badge-warning d-block mt-1 text-decoration-none"
+                                    title="El revisor modificó campos que aún no has revisado">
                                     <i class="fas fa-user-edit"></i>
                                     {{ $OCS->cambios_sin_ver }} cambio(s) del revisor
                                 </a>
@@ -181,6 +182,11 @@
                                     </span>
                                 </div>
                             @endif
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-success btnCopiarOC" idOC="{{ $OCS->idOC }}" title="Copiar cotización y editarla">
+                                <i class="fas fa-copy" aria-hidden="true"></i>
+                            </button>
                         </td>
                         <td>
                             <a href="{{ route('OC.edit', ['id' => $OCS->idOC]) }}" class="btn btn-warning" role="button"><i class="fas fa-pencil-alt" aria-hidden="true"></i></a>
@@ -281,6 +287,44 @@ let table = new DataTable('#tablaJs', {
                     },
                     error: function() {
                         Swal.fire("Error!", "No se pudo enviar la OC a revisión, consultar al Administrador.", "error");
+                    }
+                });
+            } else if (result.isDenied) {
+                Swal.fire("Cancelado", "", "error");
+            }
+        });
+    });
+
+    $(document).on("click", ".btnCopiarOC", function() {
+        var idOC = $(this).attr("idOC");
+
+        Swal.fire({
+            title: "¿Copiar esta cotización?",
+            text: "Se creará una nueva cotización y se abrirá su edición.",
+            showDenyButton: true,
+            showCancelButton: false,
+            confirmButtonText: "Sí, copiar",
+            denyButtonText: "Cancelar"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: '/OC/copiar/' + idOC,
+                    type: 'POST',
+                    data: {
+                        _token: '{{ csrf_token() }}'
+                    },
+                    success: function(response) {
+                        if (response.success && response.redirect) {
+                            window.location.href = response.redirect;
+                        } else {
+                            Swal.fire("Error!", response.message || "No se pudo copiar la cotización.", "error");
+                        }
+                    },
+                    error: function(xhr) {
+                        const mensaje = xhr.responseJSON && xhr.responseJSON.message
+                            ? xhr.responseJSON.message
+                            : "No se pudo copiar la cotización. Consultar al Administrador.";
+                        Swal.fire("Error!", mensaje, "error");
                     }
                 });
             } else if (result.isDenied) {
