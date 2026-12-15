@@ -850,6 +850,8 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     Route::post('/OC/updateOC/{id}', [OCController::class, 'updateOC'])->name('OC.updateOC');
     /*Rutas de Vista de Edición-index*/
     Route::get('/OC/edit/{id}', [OCController::class, 'edit'])->name('OC.edit');
+    /*Ruta de botón Copiar Cotización-index*/
+    Route::post('/OC/copiar/{id}', [OCController::class, 'copiarOC'])->name('OC.copiar');
     /*Ruta de botón Eliminación-index-Usuarios*/
     Route::delete('/OC/eliminar/{id}', [OCController::class, 'destroy'])->name('OC.destroy');
     /*Ruta de botón Enviar a revisión-index*/

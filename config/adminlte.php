@@ -665,12 +665,12 @@ return [
                     'submenu' => [
 
                         [
-                            'text' => 'Registro OC',
+                            'text' => 'Registro Cotizaciones',
                             'icon' => 'fas fa-chart-line',
                             'url' => '/OC/createOC',
                         ],
                         [
-                            'text' => 'Ordenes de Compras',
+                            'text' => 'Cotizaciones',
                             'icon' => 'fas fa-clipboard-list',
                             'url' => '/OC/indexOC',
                         ],
