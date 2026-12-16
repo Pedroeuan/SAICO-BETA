@@ -177,7 +177,7 @@ class OCController extends Controller
         $comentariosRevision = $comentarios['revision'];
         $comentariosVentas = $comentarios['ventas'];
 
-        return view('OC.Revision.edit_revisar', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','marcas','comentariosRevision','comentariosVentas'));
+        return view('OC.Revision.edit_revisar', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','Firmas','numFirmas','marcas','comentariosRevision','comentariosVentas'));
     }
 
     /**
@@ -610,7 +610,7 @@ class OCController extends Controller
         $comentariosRevision = $comentarios['revision'];
         $comentariosVentas = $comentarios['ventas'];
 
-        return view('OC.edit', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','numFirmas','comentariosRevision','comentariosVentas'));
+        return view('OC.edit', compact('id','OC','detallesOC','catalogo','detallesOCM','Nombre_Cliente','Clientes','totales','Condiciones_Pago','Condiciones_Generales','Firmas','numFirmas','comentariosRevision','comentariosVentas'));
     }
 
     /**
@@ -1449,6 +1449,12 @@ class OCController extends Controller
         $cliente = clientes::find($OC->idClientes);
         $OC->cliente = $cliente; // Agregar el cliente al objeto OC
         $detallesRegistro = detallesOC::where('idOC', $id)->first();
+
+        $notas = trim((string) ($detallesRegistro?->Notas ?? ''));
+        if (in_array(strtoupper($notas), ['', 'ESPERA DE DATO', 'ESPERA DE DATOS'], true)) {
+            $notas = '';
+        }
+
         // El JSON se guarda como {detallesOC:[...], totales:{...}}.
         // Se soporta tambien el formato anterior (lista plana de detalles).
         $datosGuardados = $detallesRegistro ? json_decode($detallesRegistro->Detalles, true) : [];
@@ -1471,6 +1477,7 @@ class OCController extends Controller
             'title' => 'Manifiesto PDF',
             'OC' => $OC,
             'detallesOC' => $detallesOC,
+            'notas' => $notas,
             'totales' => $totales,
             'detallesRegistro' => $detallesRegistro,
             'numFirmas' => $numFirmas,
