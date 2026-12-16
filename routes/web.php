@@ -10,6 +10,7 @@ use App\Http\Controllers\Procesamiento\ProcesamientoPdfController;
 
 
 use App\Http\Controllers\OC\OCController;
+use App\Http\Controllers\OC\GeneradorController;
 use App\Http\Controllers\TICS\TICSController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OC\CondicionesPagoController;
@@ -862,6 +863,9 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     Route::get('/OC/edit_revisar/{id}', [OCController::class, 'edit_revisar'])->name('OC.edit_revisar');
     /*Ruta de Actualizar OC*/
     Route::post('/OC/updateOC_Revision/{id}', [OCController::class, 'updateOC_Revision'])->name('OC.updateOC_Revision');
+
+    /*Ruta de Vista de Selección de OC-index para generador*/
+    Route::get('/OC/GeneradorOCindex', [GeneradorController::class, 'index'])->name('OC.GeneradorindexOC');
 
     /*Ruta de Vista del catálogo de OC*/
     Route::get('/OC/catalogo', [CatalogoOCController::class, 'create'])->name('OC.catalogo');
