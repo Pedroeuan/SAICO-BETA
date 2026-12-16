@@ -663,7 +663,6 @@ return [
                     'can' => 'ventas-access',
                     //'topnav' => true,
                     'submenu' => [
-
                         [
                             'text' => 'Registro Cotizaciones',
                             'icon' => 'fas fa-chart-line',
@@ -703,6 +702,11 @@ return [
                             'text' => 'Registro de Condiciones Generales',
                             'icon' => 'fas fa-plus-square',
                             'url' => '/OC/Generales',
+                        ],
+                        [
+                            'text' => 'Generador de estimación',
+                            'icon' => 'fas fa-chart-line',
+                            'url' => '/OC/GeneradorOC',
                         ],
                         [
                             'text' => 'Clientes',

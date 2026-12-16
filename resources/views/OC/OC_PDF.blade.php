@@ -724,6 +724,17 @@
                 </table> 
 
                 <div style="margin-bottom: 15px;"></div>
+                @if(!empty($notas))
+                    <table class="datosresultados">
+                        <tr>
+                            <td class="celdaColor" style="width: 120px;">NOTAS:</td>
+                        </tr>
+                        <tr>
+                            <td style="width: 120px; text-align: left; white-space: pre-line;">{{ $notas }}</td>
+                        </tr>
+                    </table>
+                    <div style="margin-bottom: 15px;"></div>
+                @endif
                 <table class="datosresultados">
                     <tr>
                         <td class="celdaColor" style="width: 120px;">CONDICIONES DE PAGO:</td>
