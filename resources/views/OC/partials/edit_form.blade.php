@@ -548,9 +548,9 @@
                                                 <thead>
                                                     <tr>
 
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[Realizo]" placeholder="Ejemplo: Realizó" value="{{ $Firmas['Realizo'] ?? '' }}"></th>
+                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[Realizo]" placeholder="Ejemplo: Realizó" value="{{ $Firmas['Realizo'] ?? 'Aprobó' }}"></th>
                                                         <td style="width: 30px;"></td>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[Vobo1]" placeholder="Ejemplo: Vo.Bo." value="{{ $Firmas['Vobo1'] ?? '' }}"></th>
+                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[Vobo1]" placeholder="Ejemplo: Vo.Bo." value="{{ $Firmas['Vobo1'] ?? 'Elaboró' }}"></th>
 
                                                     </tr>
 
@@ -563,16 +563,16 @@
                                                     </tr>
 
                                                     <tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[NOMBRE_ENCARGADO1]" placeholder="NOMBRE DEL ENCARGADO" value="{{ $Firmas['NOMBRE_ENCARGADO1'] ?? 'ING. JORGE ROGELIO MOO OROPEZA' }}"></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[NOMBRE_ENCARGADO1]" placeholder="NOMBRE DEL ENCARGADO" value="{{ $Firmas['NOMBRE_ENCARGADO1'] ?? '' }}"></td>
                                                         <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[NOMBRE_ENCARGADO2]" placeholder="Ejemplo: NOMBRE DEL ENCARGADO" value="{{ $Firmas['NOMBRE_ENCARGADO2'] ?? 'ING. CESAR E. GARDUÑO ACOSTA' }}"></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[NOMBRE_ENCARGADO2]" placeholder="Ejemplo: NOMBRE DEL ENCARGADO" value="{{ $Firmas['NOMBRE_ENCARGADO2'] ?? '' }}"></td>
                                                     </tr>
 
                                                     <tr>
 
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[CARGO1]" placeholder="Ejemplo: CARGO" value="{{ $Firmas['CARGO1'] ?? 'Responsable del Proceso de Ventas' }}"></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[CARGO1]" placeholder="Ejemplo: CARGO" value="{{ $Firmas['CARGO1'] ?? 'Responsable de . . .' }}"></td>
                                                         <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[CARGO2]" placeholder="Ejemplo: CARGO" value="{{ $Firmas['CARGO2'] ?? 'Director General' }}"></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[CARGO2]" placeholder="Ejemplo: CARGO" value="{{ $Firmas['CARGO2'] ?? 'Encargada de Ventas' }}"></td>
                                                     </tr>
 
                                                     {{--<tr>

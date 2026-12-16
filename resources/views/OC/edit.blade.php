@@ -71,6 +71,7 @@
     'totales' => $totales,
     'Condiciones_Pago' => $Condiciones_Pago,
     'Condiciones_Generales' => $Condiciones_Generales,
+    'Firmas' => $Firmas,
     'numFirmas' => $numFirmas,
 ])
                         </div>
