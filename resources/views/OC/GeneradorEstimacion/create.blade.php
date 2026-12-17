@@ -244,6 +244,7 @@
                                                     <option value="2">2 Firmas</option>
                                                     <option value="3">3 Firmas</option>
                                                     <option value="4">4 Firmas</option>
+                                                    <option value="5">5 Firmas</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -439,6 +440,69 @@
                                                 </thead>                            
                                             </table>
                 </div>
+
+                                        <!-- 5 CINCO FIRMAS-->
+                                        <div id="firmas5" class="col-12" style="display: none;">
+                                            <table class="table table-bordered table-striped dt-responsive tablas">
+                                                <thead>
+                                                    <tr>
+
+                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[Realizo]" placeholder="Ejemplo: Realizó" value=""></th>
+                                                        <td style="width: 30px;"></td>
+                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[Vobo1]" placeholder="Ejemplo: Vo.Bo." value=""></th>
+                                                        <td style="width: 30px;"></td>
+                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[Vobo2]" placeholder="Ejemplo: Vo.Bo." value=""></th>
+                                                        <td style="width: 30px;"></td>
+                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[Vobo3]" placeholder="Ejemplo: Vo.Bo." value=""></th>
+                                                        <td style="width: 30px;"></td>
+                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[Vobo4]" placeholder="Ejemplo: Vo.Bo." value=""></th>
+
+                                                    </tr>
+
+                                                    <tr>
+
+                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
+                                                        <td></td>
+                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
+                                                        <td></td>
+                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
+                                                        <td></td>
+                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
+                                                        <td></td>
+                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
+
+                                                    </tr>
+
+                                                    <tr>
+
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[NOMBRE_ENCARGADO1]" placeholder="NOMBRE DEL ENCARGADO" value="{{old('NOMBRE_ENCARGADO1')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[NOMBRE_ENCARGADO2]" placeholder="NOMBRE DEL ENCARGADO" value="{{old('NOMBRE_ENCARGADO2')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[NOMBRE_ENCARGADO3]" placeholder="NOMBRE DEL SEGUNDO ENCARGADO" value="{{old('NOMBRE_ENCARGADO3')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[NOMBRE_ENCARGADO4]" placeholder="NOMBRE DEL TERCER ENCARGADO" value="{{old('NOMBRE_ENCARGADO4')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[NOMBRE_ENCARGADO5]" placeholder="NOMBRE DEL CUARTO ENCARGADO" value="{{old('NOMBRE_ENCARGADO5')}}"></td>
+
+                                                    </tr>
+
+                                                    <tr>
+
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[CARGO1]" placeholder="CARGO" value="{{old('CARGO1')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[CARGO2]" placeholder="CARGO" value="{{old('CARGO2')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[CARGO3]" placeholder="CARGO" value="{{old('CARGO3')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[CARGO4]" placeholder="CARGO" value="{{old('CARGO4')}}"></td>
+                                                        <td></td>
+                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes5[CARGO5]" placeholder="CARGO" value="{{old('CARGO5')}}"></td>
+
+                                                    </tr>
+                                                </thead>
+                                            </table>
+                                        </div>
 
                 <div class="card-footer">
                     <button type="submit" class="btn btn-primary">
@@ -792,13 +856,18 @@
         });
 
         const numFirmas = document.getElementById('numFirmas');
-        const bloquesFirma = document.querySelectorAll('.firma-block');
+        const bloquesFirma = [1, 2, 3, 4, 5]
+            .map(function (numero) {
+                return document.getElementById('firmas' + numero);
+            })
+            .filter(Boolean);
 
         function actualizarFirmas() {
             const total = parseInt(numFirmas.value, 10) || 1;
 
             bloquesFirma.forEach(function (bloque) {
-                bloque.style.display = parseInt(bloque.dataset.firma, 10) <= total ? '' : 'none';
+                const numero = parseInt(bloque.id.replace('firmas', ''), 10);
+                bloque.style.display = numero === total ? '' : 'none';
             });
         }
 

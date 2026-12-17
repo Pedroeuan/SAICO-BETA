@@ -61,7 +61,7 @@ class GeneradorController extends Controller
     {
         $reglasFirmas = [];
 
-        for ($i = 1; $i <= 4; $i++) {
+        for ($i = 1; $i <= 5; $i++) {
             $reglasFirmas["Firmas_Reportes$i"] = 'nullable|array';
             $reglasFirmas["Firmas_Reportes$i.Realizo"] = 'nullable|string|max:255';
 
@@ -80,7 +80,7 @@ class GeneradorController extends Controller
             'Obra' => 'nullable|string',
             'Generadorpor' => 'nullable|string|max:255',
             'Estimacion' => 'nullable|string|max:255',
-            'numFirmas' => 'required|integer|min:1|max:4',
+            'numFirmas' => 'required|integer|min:1|max:5',
             'detalles' => 'required|array|min:1',
             'detalles.*.Partida' => 'nullable|string|max:255',
             'detalles.*.Descripcion' => 'nullable|string',
@@ -228,12 +228,13 @@ class GeneradorController extends Controller
             }
         }
 
-        // Se guarda el bloque de firmas seleccionado (Firmas_Reportes1..4).
+        // Se guarda el bloque de firmas seleccionado (Firmas_Reportes1..5).
         $firmasPorCantidad = [
             1 => $request->input('Firmas_Reportes1', []),
             2 => $request->input('Firmas_Reportes2', []),
             3 => $request->input('Firmas_Reportes3', []),
             4 => $request->input('Firmas_Reportes4', []),
+            5 => $request->input('Firmas_Reportes5', []),
         ];
 
         $datosFirmas = $firmasPorCantidad[$numFirmas] ?? [];
