@@ -237,6 +237,38 @@ class OCController extends Controller
     }
 
     /**
+     * Una OC automatica/temporal es la que se crea desde un reporte y aun no
+     * tiene detalles capturados. Las OC con JSON valido en Detalles se
+     * consideran cotizaciones reales y no deben reasignarse automaticamente.
+     */
+    private function esOCTemporal(?int $idOC): bool
+    {
+        if (!$idOC) {
+            return true;
+        }
+
+        $OC = OC::find($idOC);
+
+        if (!$OC) {
+            return true;
+        }
+
+        if ($this->esContratoPlaceholder((string) ($OC->Contrato ?? ''))) {
+            return true;
+        }
+
+        $detalle = detallesOC::where('idOC', $OC->idOC)->first();
+
+        if (!$detalle) {
+            return false;
+        }
+
+        $detalles = json_decode((string) $detalle->Detalles, true);
+
+        return !is_array($detalles);
+    }
+
+    /**
      * Busca reportes cuyo contrato coincida con el de la OC y, si existen
      * registros de lineal_ideal que aun no apunten a esta OC, deja preparada
      * la confirmacion para actualizarlos.
@@ -249,6 +281,11 @@ class OCController extends Controller
         $contrato = trim((string) ($OC->Contrato ?? ''));
 
         if ($this->esContratoPlaceholder($contrato)) {
+            return;
+        }
+
+        // Si la OC actual aun es un registro automatico, no se ofrece reasignar.
+        if ($this->esOCTemporal((int) $OC->idOC)) {
             return;
         }
 
@@ -296,11 +333,18 @@ class OCController extends Controller
 
         $linealesPendientes = $lineales
             ->filter(function ($lineal) use ($OC) {
-                return (int) $lineal->idOC !== (int) $OC->idOC;
+                // Si ya apunta a esta OC, no hay nada que hacer.
+                if ((int) $lineal->idOC === (int) $OC->idOC) {
+                    return false;
+                }
+
+                // No se reasignan reportes que ya estan vinculados a una OC real.
+                // Solo se reemplazan vinculaciones a OC automaticas/inexistentes.
+                return $this->esOCTemporal((int) $lineal->idOC);
             })
             ->values();
 
-        // Si todos los registros ya apuntan a esta OC, no se pregunta nada.
+        // Si todos los registros ya apuntan a esta OC o a otra OC real, no se pregunta.
         if ($linealesPendientes->isEmpty()) {
             return;
         }

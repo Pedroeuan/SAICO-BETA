@@ -36,8 +36,8 @@
             const textoActuales = idOCActuales.length
                 ? '<p style="margin-top:8px; font-size:13px;">Actualmente están vinculados a: <strong>' +
                     idOCActuales.map((id) => 'OC #' + escapeHtml(id)).join(', ') +
-                    '</strong>.</p>'
-                : '';
+                    '</strong> (registro automático).</p>'
+                : '<p style="margin-top:8px; font-size:13px;">Actualmente no tienen una OC válida vinculada.</p>';
 
             Swal.fire({
                 title: 'Reportes encontrados',
