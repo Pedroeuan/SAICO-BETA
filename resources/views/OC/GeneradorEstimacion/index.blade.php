@@ -99,14 +99,15 @@
                         <th>Fecha Solicitud</th>
                         <th>Tipo Servicio</th>
                         <th>Estatus</th>
-                        {{--<th>OC Original</th>--}}
+                        {{--<th>OC Original</th>
                         <th>Cotización PDF</th>
                         <th>Enviar a revisión</th>
                         <th>Revisión con marcas</th>
                         <th>Comentarios de la Revisión</th>
                         <th>Copiar Cotización</th>
                         <th>Editar</th>
-                        <th>Eliminar</th>
+                        <th>Eliminar</th>--}}
+                        <th>Seleccionar</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -141,7 +142,7 @@
                                 <td><a class="btn btn-primary" href="{{ asset('storage/' . $OCS->OC_archivo) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a></td>
                             @endif--}}
                         <!--PDF GENERADO-->
-                        <td>
+                        {{--<td>
                             <a class="btn btn-primary" href="{{ route('OC.PDF', ['id' => $OCS->idOC]) }}" role="button" target="_blank"><i class="far fa-file-pdf"></i></a>
                         </td>
                         <!--ENVIO A REVISIÓN-->
@@ -156,7 +157,7 @@
                             {{--<a href="{{ route('OC.PDFMarcas', ['id' => $OCS->idOC]) }}" class="btn btn-outline-danger long-button" role="button" title="Descargar el PDF con las marcas incrustadas" download="OC_{{ $OCS->idOC }}_marcas.pdf">
                                     <i class="fas fa-download" aria-hidden="true"></i>
                                 </a>--}}
-                            @else
+                            {{--@else
                                 <button type="button" class="btn btn-secondary" disabled title="Esta OC no tiene marcas de revisión">
                                     <i class="fas fa-highlighter" aria-hidden="true"></i>
                                 </button>
@@ -194,6 +195,9 @@
 
                         <td>
                             <button type="button" class="btn btn-danger btnEliminarOC" idOC="{{$OCS->idOC}}"><i class="fa fa-times" aria-hidden="true"></i></button>
+                        </td>--}}
+                        <td>
+                            <button type="radio" ></i></button>
                         </td>
                     </tr>
                 @endforeach

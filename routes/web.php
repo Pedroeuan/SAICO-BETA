@@ -866,7 +866,7 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     /*Ruta de Actualizar OC*/
     Route::post('/OC/updateOC_Revision/{id}', [OCController::class, 'updateOC_Revision'])->name('OC.updateOC_Revision');
 
-    /*Ruta de Vista de Selección de OC-index para generador*/
+    /*Ruta de Vista de Selección de OC-index para generador*/ 
     Route::get('/OC/GeneradorOCindex', [GeneradorController::class, 'index'])->name('OC.GeneradorindexOC');
 
     /*Ruta de Vista del catálogo de OC*/

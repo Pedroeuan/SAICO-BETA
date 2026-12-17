@@ -31,11 +31,12 @@ class GeneradorController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index_AD()
+    public function index()
     {
         // OC en revisión y ya revisadas (Revisión: V1, Revisado V1, V2, ...).
         $OC = OC::with('comentarios')->where('Estatus', 'like', 'Revis%')->get();
 
-        return view('OC.Revision.index_AD', compact('OC'));
+        //return view('OC.Revision.index_AD', compact('OC'));
+        return view('OC.GeneradorEstimacion.index', compact('OC'));
     }
 }

@@ -706,7 +706,7 @@ return [
                         [
                             'text' => 'Generador de estimación',
                             'icon' => 'fas fa-chart-line',
-                            'url' => '/OC/GeneradorOC',
+                            'url' => '/OC/GeneradorOCindex',
                         ],
                         [
                             'text' => 'Clientes',
