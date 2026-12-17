@@ -256,4 +256,6 @@ let table = new DataTable('#tablaJs', {
     @endif
 </script>
 
+@include('OC.partials.lineal_ideal_confirm')
+
 @endsection

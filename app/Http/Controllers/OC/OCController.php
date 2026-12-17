@@ -13,6 +13,7 @@ use App\Models\Notificacion\Notificacion;
 use App\Models\User;
 use App\Notifications\OCComentarioNotification;
 use App\Models\Reporte\reporte;
+use App\Models\Lineal_Ideal\Lineal_Ideal;
 use Barryvdh\DomPDF\Facade\Pdf;
 use setasign\Fpdi\Fpdi;
 use Illuminate\Support\Str;
@@ -218,6 +219,260 @@ class OCController extends Controller
         $Condiciones_Pago = DB::table('Condiciones_Pago')->get();
         $Condiciones_Generales = DB::table('Condiciones_Generales')->get();
         return view('OC.create', compact('Clientes', 'catalogo', 'Condiciones_Pago', 'Condiciones_Generales'));
+    }
+
+    /**
+     * Indica si un contrato no sirve para buscar reportes (vacio o placeholder).
+     */
+    private function esContratoPlaceholder(string $contrato): bool
+    {
+        $normalizado = strtoupper(trim($contrato));
+
+        return $normalizado === '' || in_array($normalizado, [
+            'N/A',
+            'ESPERA DE DATO',
+            'ESPERA DE DATOS',
+            'POR DEFINIR',
+        ], true);
+    }
+
+    /**
+     * Una OC automatica/temporal es la que se crea desde un reporte y aun no
+     * tiene detalles capturados. Las OC con JSON valido en Detalles se
+     * consideran cotizaciones reales y no deben reasignarse automaticamente.
+     */
+    private function esOCTemporal(?int $idOC): bool
+    {
+        if (!$idOC) {
+            return true;
+        }
+
+        $OC = OC::find($idOC);
+
+        if (!$OC) {
+            return true;
+        }
+
+        if ($this->esContratoPlaceholder((string) ($OC->Contrato ?? ''))) {
+            return true;
+        }
+
+        $detalle = detallesOC::where('idOC', $OC->idOC)->first();
+
+        if (!$detalle) {
+            return false;
+        }
+
+        $detalles = json_decode((string) $detalle->Detalles, true);
+
+        return !is_array($detalles);
+    }
+
+    /**
+     * Busca reportes cuyo contrato coincida con el de la OC y, si existen
+     * registros de lineal_ideal que aun no apunten a esta OC, deja preparada
+     * la confirmacion para actualizarlos.
+     */
+    private function prepararConfirmacionLinealIdeal(OC $OC): void
+    {
+        // Cada guardado reemplaza cualquier confirmación pendiente anterior.
+        session()->forget('oc_lineal_ideal_pendiente');
+
+        $contrato = trim((string) ($OC->Contrato ?? ''));
+
+        if ($this->esContratoPlaceholder($contrato)) {
+            return;
+        }
+
+        // Si la OC actual aun es un registro automatico, no se ofrece reasignar.
+        if ($this->esOCTemporal((int) $OC->idOC)) {
+            return;
+        }
+
+        $reportesCoincidentes = reporte::select('idReportes', 'Detalles_Generales')
+            ->get()
+            ->map(function ($reporte) use ($contrato) {
+                $detalles = json_decode((string) $reporte->Detalles_Generales, true);
+
+                if (!is_array($detalles)) {
+                    return null;
+                }
+
+                $contratoReporte = trim((string) ($detalles['Contrato'] ?? ''));
+                if ($this->esContratoPlaceholder($contratoReporte)) {
+                    $contratoReporte = trim((string) ($detalles['Contrato_Reporte'] ?? ''));
+                }
+
+                if ($this->esContratoPlaceholder($contratoReporte)
+                    || $contratoReporte !== $contrato) {
+                    return null;
+                }
+
+                return [
+                    'idReportes' => (int) $reporte->idReportes,
+                    'No_Reporte' => trim((string) ($detalles['No_Reporte'] ?? '')),
+                    'Cliente' => trim((string) ($detalles['Cliente'] ?? '')),
+                ];
+            })
+            ->filter()
+            ->unique('idReportes')
+            ->values();
+
+        if ($reportesCoincidentes->isEmpty()) {
+            return;
+        }
+
+        $lineales = Lineal_Ideal::whereIn(
+            'idReportes',
+            $reportesCoincidentes->pluck('idReportes')->all()
+        )->get();
+
+        if ($lineales->isEmpty()) {
+            return;
+        }
+
+        $linealesPendientes = $lineales
+            ->filter(function ($lineal) use ($OC) {
+                // Si ya apunta a esta OC, no hay nada que hacer.
+                if ((int) $lineal->idOC === (int) $OC->idOC) {
+                    return false;
+                }
+
+                // No se reasignan reportes que ya estan vinculados a una OC real.
+                // Solo se reemplazan vinculaciones a OC automaticas/inexistentes.
+                return $this->esOCTemporal((int) $lineal->idOC);
+            })
+            ->values();
+
+        // Si todos los registros ya apuntan a esta OC o a otra OC real, no se pregunta.
+        if ($linealesPendientes->isEmpty()) {
+            return;
+        }
+
+        $idsReportesPendientes = $linealesPendientes
+            ->pluck('idReportes')
+            ->unique()
+            ->values()
+            ->all();
+
+        $reportesPendientes = $reportesCoincidentes
+            ->whereIn('idReportes', $idsReportesPendientes)
+            ->map(function ($reporte) {
+                return [
+                    'idReportes' => $reporte['idReportes'],
+                    'No_Reporte' => $reporte['No_Reporte'] !== ''
+                        ? $reporte['No_Reporte']
+                        : 'Reporte #' . $reporte['idReportes'],
+                    'Cliente' => $reporte['Cliente'],
+                ];
+            })
+            ->values();
+
+        $idOCActuales = $linealesPendientes
+            ->pluck('idOC')
+            ->filter()
+            ->map(function ($id) {
+                return (int) $id;
+            })
+            ->unique()
+            ->values()
+            ->all();
+
+        session()->put('oc_lineal_ideal_pendiente', [
+            'idOC' => (int) $OC->idOC,
+            'contrato' => $contrato,
+            'reportes' => $reportesPendientes->all(),
+            'total' => $linealesPendientes->count(),
+            'lineal_ids' => $linealesPendientes
+                ->pluck('idLineal_Ideal')
+                ->map(function ($id) {
+                    return (int) $id;
+                })
+                ->all(),
+            'idOC_actuales' => $idOCActuales,
+        ]);
+    }
+
+    /**
+     * Aplica o descarta la actualizacion pendiente de lineal_ideal para la OC.
+     */
+    public function resolverLinealIdeal(Request $request)
+    {
+        $request->validate([
+            'decision' => 'required|in:si,no',
+        ]);
+
+        $pendiente = session('oc_lineal_ideal_pendiente');
+
+        if (!is_array($pendiente) || empty($pendiente['idOC'])) {
+            return back()->with('error', 'No hay una actualización pendiente de Cotización.');
+        }
+
+        if ($request->input('decision') === 'no') {
+            session()->forget('oc_lineal_ideal_pendiente');
+            return back();
+        }
+
+        $OC = OC::find((int) $pendiente['idOC']);
+
+        if (!$OC) {
+            session()->forget('oc_lineal_ideal_pendiente');
+            return back()->with('error', 'La cotización ya no existe; no se vinculo a los reportes .');
+        }
+
+        $contratoPendiente = trim((string) ($pendiente['contrato'] ?? ''));
+        if (trim((string) $OC->Contrato) !== $contratoPendiente) {
+            session()->forget('oc_lineal_ideal_pendiente');
+            return back()->with('error', 'El contrato de la cotización cambió; vuelve a guardarla para buscar los reportes nuevamente.');
+        }
+
+        $ids = array_values(array_filter(array_map(
+            'intval',
+            (array) ($pendiente['lineal_ids'] ?? [])
+        )));
+
+        if (empty($ids)) {
+            session()->forget('oc_lineal_ideal_pendiente');
+            return back()->with('error', 'No hay registros de cotización por actualizar.');
+        }
+
+        try {
+            $actualizados = DB::transaction(function () use ($ids, $OC) {
+                $lineales = Lineal_Ideal::whereIn('idLineal_Ideal', $ids)->get();
+                $contador = 0;
+
+                foreach ($lineales as $lineal) {
+                    if ((int) $lineal->idOC === (int) $OC->idOC) {
+                        continue;
+                    }
+
+                    $lineal->idOC = $OC->idOC;
+                    $lineal->save();
+                    $contador++;
+                }
+
+                return $contador;
+            });
+        } catch (\Throwable $e) {
+            Log::error('No se pudo actualizar los registros desde la Cotización.', [
+                'idOC' => $OC->idOC,
+                'idsLinealIdeal' => $ids,
+                'exception' => $e,
+            ]);
+
+            return back()->with('error', 'No se pudo actualizar los registros. Consultar al Administrador.');
+        }
+
+        session()->forget('oc_lineal_ideal_pendiente');
+
+        if ($actualizados === 0) {
+            return back()->with('success', 'Los registros de cotización ya estaban actualizados o ya no existen.');
+        }
+
+        return back()->with(
+            'success',
+            'Se actualizaron ' . $actualizados . ' registro(s) de cotización con el contrato #' . $OC->Contrato . '.'
+        );
     }
 
     /**
@@ -479,49 +734,33 @@ class OCController extends Controller
             $detallesOCModel->Condiciones_generales = $request->input('Condiciones_generales');
         }
         // Decodificar el input JSON en un arreglo
-        $detallesOC = json_decode($request->input('dynamicTableData'), true);
+        $detallesOC = json_decode((string) $request->input('dynamicTableData'), true);
+        $detallesOC = is_array($detallesOC) ? $detallesOC : [];
 
-        // Comprobar si el arreglo tiene elementos antes de continuar
-        if (!empty($detallesOC)) { 
+        $subtotalCentavos = 0;
 
-            // Convertir el arreglo en una cadena JSON
-            $detallesJSON = json_encode($detallesOC); 
+        foreach ($detallesOC as $detalle) {
+            $cantidad = (float) ($detalle['cantidad'] ?? 0);
+            $valorUnitario = (float) ($detalle['valor_unitario'] ?? 0);
 
-            // Asignar el idOC
-            $detallesOCModel->idOC = $OC->idOC;
-
-            // Guardar el JSON en la columna 'Detalles'
-            $detallesOCModel->Detalles = $detallesJSON;
-
-            //$items = json_decode($request->input('dynamicTableData'), true);
-
-            $subtotalCentavos = 0;
-
-            foreach ($detallesOC as $detalle) {
-                $cantidad = (float) ($detalle['cantidad'] ?? 0);
-                $valorUnitario = (float) ($detalle['valor_unitario'] ?? 0);
-
-                $subtotalCentavos += (int) round($cantidad * $valorUnitario * 100);
-            }
-
-            $ivaCentavos = (int) round($subtotalCentavos * 0.16);
-
-            $datosOrden = [
-                'detallesOC' => $detallesOC,
-                'totales' => [
-                    'subtotal' => $subtotalCentavos / 100,
-                    'iva' => $ivaCentavos / 100,
-                    'total' => ($subtotalCentavos + $ivaCentavos) / 100,
-                ],
-            ];
-
-            $detallesJSON = json_encode($datosOrden, JSON_THROW_ON_ERROR);
-            $detallesOCModel->Detalles = $detallesJSON;
-            // Guardar el objeto en la base de datos
-            $detallesOCModel->save();
-        } else {
-            //Log::warning('No se han enviado detalles para guardar');
+            $subtotalCentavos += (int) round($cantidad * $valorUnitario * 100);
         }
+
+        $ivaCentavos = (int) round($subtotalCentavos * 0.16);
+
+        $datosOrden = [
+            'detallesOC' => $detallesOC,
+            'totales' => [
+                'subtotal' => $subtotalCentavos / 100,
+                'iva' => $ivaCentavos / 100,
+                'total' => ($subtotalCentavos + $ivaCentavos) / 100,
+            ],
+        ];
+
+        // Guardar siempre los datos generales de la OC, aunque no tenga partidas.
+        $detallesOCModel->idOC = $OC->idOC;
+        $detallesOCModel->Detalles = json_encode($datosOrden, JSON_THROW_ON_ERROR);
+        $detallesOCModel->save();
 
         // Crear un nuevo registro en la firmantes_OS
             $firmantes_OC = new Firmantes_OC;
@@ -540,6 +779,8 @@ class OCController extends Controller
             $firmantes_OC->Nombre_Cargo = json_encode($datosFirmas);
             $firmantes_OC->idOC = $OC->idOC;
             $firmantes_OC->save();
+
+        $this->prepararConfirmacionLinealIdeal($OC);
 
         return redirect()->route('OC.indexOC');
     }
@@ -908,6 +1149,10 @@ class OCController extends Controller
         $datosFirmas['numFirmas'] = $numFirmas;
         $firmantes_OS->Nombre_Cargo = json_encode($datosFirmas);
         $firmantes_OS->save();
+
+        $OC->refresh();
+        $this->prepararConfirmacionLinealIdeal($OC);
+
         return redirect()->route('OC.indexOC');
     }
 
