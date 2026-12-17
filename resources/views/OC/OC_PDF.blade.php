@@ -706,19 +706,19 @@
                             <td class="sinborde-arriba-abajo-izquierda" colspan="4">
                             </td>
                             <td class="celdaColor2" style="width: 80%; text-align: left;">Subtotal:</td>
-                            <td style="width: 50%; text-align: left;">${{ number_format((float) ($totales['subtotal'] ?? 0), 2) }}</td>
+                            <td style="width: 50%; text-align: center;">${{ number_format((float) ($totales['subtotal'] ?? 0), 2) }}</td>
                         </tr>
                         <tr>
                             <td class="sinborde-arriba-abajo-izquierda" colspan="4">
                             </td>
                             <td class="celdaColor2" style="width: 80%; text-align: left;">IVA (16%):</td>
-                            <td style="width: 50%; text-align: left;">${{ number_format((float) ($totales['iva'] ?? 0), 2) }}</td>
+                            <td style="width: 50%; text-align: center;">${{ number_format((float) ($totales['iva'] ?? 0), 2) }}</td>
                         </tr>
                         <tr>
                             <td class="sinborde-arriba-abajo-izquierda" colspan="4">
                             </td>
                             <td class="celdaColor" style="width: 80%; text-align: left;">Total:</td>
-                            <td style="width: 50%; text-align: left;">${{ number_format((float) ($totales['total'] ?? 0), 2) }}</td>
+                            <td style="width: 50%; text-align: center;">${{ number_format((float) ($totales['total'] ?? 0), 2) }}</td>
                         </tr>
                     </tbody>
                 </table> 
