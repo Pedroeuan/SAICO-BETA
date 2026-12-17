@@ -72,8 +72,8 @@ class GeneradorController extends Controller
             'detalles.*.PeriodoFin' => 'nullable|date',
             'detalles.*.Unidad' => 'nullable|in:Jornada,Metros lineales,Ambas',
             'detalles.*.Tecnico' => 'nullable|string|max:255',
-            'detalles.*.RangoDiasInicio' => 'nullable|date',
-            'detalles.*.RangoDiasFin' => 'nullable|date',
+            'detalles.*.Dias' => 'nullable|array',
+            'detalles.*.Dias.*' => 'nullable|string|max:255',
             'detalles.*.NoJornadas' => 'nullable|numeric|min:0',
             'detalles.*.MetrosLineales' => 'nullable|numeric|min:0',
             'firmas' => 'required|array',
@@ -88,11 +88,23 @@ class GeneradorController extends Controller
         $OC = OC::findOrFail((int) $request->input('idOC'));
         $numFirmas = (int) $request->input('numFirmas');
 
+        $tieneValor = function ($valor) use (&$tieneValor) {
+            if (is_array($valor)) {
+                foreach ($valor as $item) {
+                    if ($tieneValor($item)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            return trim((string) $valor) !== '';
+        };
+
         $detalles = collect($request->input('detalles', []))
-            ->filter(function ($detalle) {
-                return collect($detalle)->contains(function ($valor) {
-                    return trim((string) $valor) !== '';
-                });
+            ->filter(function ($detalle) use ($tieneValor) {
+                return $tieneValor($detalle);
             })
             ->values();
 
@@ -105,36 +117,86 @@ class GeneradorController extends Controller
         foreach ($detalles as $indice => $detalle) {
             $periodoInicio = $detalle['PeriodoInicio'] ?? null;
             $periodoFin = $detalle['PeriodoFin'] ?? null;
-            $rangoInicio = $detalle['RangoDiasInicio'] ?? null;
-            $rangoFin = $detalle['RangoDiasFin'] ?? null;
 
             if ($periodoInicio && $periodoFin && $periodoFin < $periodoInicio) {
                 return back()
                     ->withErrors(["detalles.$indice.PeriodoFin" => 'La fecha final del periodo no puede ser menor a la inicial.'])
                     ->withInput();
             }
-
-            if ($rangoInicio && $rangoFin && $rangoFin < $rangoInicio) {
-                return back()
-                    ->withErrors(["detalles.$indice.RangoDiasFin" => 'La fecha final del rango por días no puede ser menor a la inicial.'])
-                    ->withInput();
-            }
         }
 
-        $datos = $detalles->map(function ($detalle) {
-            return [
+        $datos = [];
+
+        foreach ($detalles as $detalle) {
+            $periodoInicio = $detalle['PeriodoInicio'] ?? null;
+            $periodoFin = $detalle['PeriodoFin'] ?? null;
+
+            $diasSolicitados = $detalle['Dias'] ?? [];
+            $dias = [];
+
+            if (!is_array($diasSolicitados)) {
+                $diasSolicitados = [];
+            }
+
+            if ($periodoInicio && $periodoFin) {
+                $inicioDias = \Carbon\Carbon::parse($periodoInicio);
+                $finDias = \Carbon\Carbon::parse($periodoFin);
+
+                for ($fechaDia = $inicioDias->copy(); $fechaDia->lte($finDias); $fechaDia->addDay()) {
+                    $claveDia = $fechaDia->format('Y-m-d');
+                    $valorDia = $diasSolicitados[$claveDia] ?? '';
+
+                    $dias[] = [
+                        'Fecha' => $claveDia,
+                        'Valor' => is_scalar($valorDia) ? (string) $valorDia : '',
+                    ];
+                }
+            }
+
+            $totalDias = count($dias);
+
+            $base = [
                 'Partida' => $detalle['Partida'] ?? null,
                 'Descripcion' => $detalle['Descripcion'] ?? null,
-                'PeriodoInicio' => $detalle['PeriodoInicio'] ?? null,
-                'PeriodoFin' => $detalle['PeriodoFin'] ?? null,
-                'Unidad' => $detalle['Unidad'] ?? null,
-                'Tecnico' => $detalle['Tecnico'] ?? null,
-                'RangoDiasInicio' => $detalle['RangoDiasInicio'] ?? null,
-                'RangoDiasFin' => $detalle['RangoDiasFin'] ?? null,
-                'NoJornadas' => $detalle['NoJornadas'] ?? null,
-                'MetrosLineales' => $detalle['MetrosLineales'] ?? null,
+                'PeriodoInicio' => $periodoInicio,
+                'PeriodoFin' => $periodoFin,
             ];
-        })->values()->all();
+
+            $unidad = $detalle['Unidad'] ?? null;
+            $tecnico = $detalle['Tecnico'] ?? null;
+            $noJornadas = $detalle['NoJornadas'] ?? null;
+            $metrosLineales = $detalle['MetrosLineales'] ?? null;
+
+            if ($unidad === 'Ambas') {
+                // La partida se divide en dos registros, uno por cada unidad.
+                $datos[] = array_merge($base, [
+                    'Unidad' => 'Jornada',
+                    'Tecnico' => $tecnico,
+                    'TotalDias' => $totalDias,
+                    'Dias' => $dias,
+                    'NoJornadas' => $noJornadas,
+                    'MetrosLineales' => null,
+                ]);
+
+                $datos[] = array_merge($base, [
+                    'Unidad' => 'Metros lineales',
+                    'Tecnico' => $tecnico,
+                    'TotalDias' => $totalDias,
+                    'Dias' => $dias,
+                    'NoJornadas' => null,
+                    'MetrosLineales' => $metrosLineales,
+                ]);
+            } else {
+                $datos[] = array_merge($base, [
+                    'Unidad' => $unidad,
+                    'Tecnico' => $tecnico,
+                    'TotalDias' => $totalDias,
+                    'Dias' => $dias,
+                    'NoJornadas' => $unidad === 'Metros lineales' ? null : $noJornadas,
+                    'MetrosLineales' => $unidad === 'Jornada' ? null : $metrosLineales,
+                ]);
+            }
+        }
 
         // Se guarda con la misma estructura que Firmantes_OC.Nombre_Cargo.
         $etiquetasPorOrden = [

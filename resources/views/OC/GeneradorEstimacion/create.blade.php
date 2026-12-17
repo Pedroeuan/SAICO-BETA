@@ -5,7 +5,37 @@
 @section('css')
 <style>
     #tablaDetalles {
-        min-width: 1500px;
+        min-width: 1450px;
+    }
+
+    #tablaDetalles .cell-dias {
+        min-width: 220px;
+    }
+
+    .dias-columnas {
+        display: flex;
+        gap: 4px;
+        max-width: 520px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+
+    .dia-columna {
+        display: flex;
+        flex: 0 0 auto;
+        flex-direction: column;
+        gap: 2px;
+        width: 64px;
+    }
+
+    .dia-fecha {
+        color: #6c757d;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .dia-input {
+        min-width: 60px;
     }
 
     #tablaDetalles th,
@@ -24,6 +54,10 @@
         resize: vertical;
     }
 
+    .fila-division td {
+        background-color: #f8f9fa;
+    }
+
     .firma-block .card {
         border-top: 3px solid #007bff;
     }
@@ -39,10 +73,6 @@
 @endsection
 
 @section('content')
-<br>
-<br>
-<br>
-
 <section class="content-header">
     <div class="container-fluid">
         <h1>Generador de estimación</h1>
@@ -141,6 +171,17 @@
                         </button>
                     </div>
 
+                    @php
+                        $detallesOld = old('detalles');
+
+                        if (!is_array($detallesOld) || count($detallesOld) === 0) {
+                            $detallesOld = [[]];
+                            $detalleSiguiente = 1;
+                        } else {
+                            $detalleSiguiente = max(array_map('intval', array_keys($detallesOld))) + 1;
+                        }
+                    @endphp
+
                     <div class="table-responsive">
                         <table id="tablaDetalles" class="table table-bordered table-sm table-striped">
                             <thead class="thead-light">
@@ -150,31 +191,19 @@
                                     <th>Periodo de tiempo<br><small>Inicio / Fin</small></th>
                                     <th>Unidad</th>
                                     <th>Técnico</th>
-                                    <th>Rango de fechas por días<br><small>Inicio / Fin</small></th>
+                                    <th>Días</th>
                                     <th>No. de jornadas</th>
                                     <th>Metros lineales</th>
                                     <th>Eliminar</th>
                                 </tr>
                             </thead>
-                            <tbody id="detallesBody">
-                                @php
-                                    $detallesOld = old('detalles');
 
-                                    if (!is_array($detallesOld) || count($detallesOld) === 0) {
-                                        $detallesOld = [[]];
-                                        $detalleSiguiente = 1;
-                                    } else {
-                                        $detalleSiguiente = max(array_map('intval', array_keys($detallesOld))) + 1;
-                                    }
-                                @endphp
-
-                                @foreach ($detallesOld as $index => $detalle)
-                                    @include('OC.GeneradorEstimacion.partials.detalle_row', [
-                                        'index' => $index,
-                                        'detalle' => is_array($detalle) ? $detalle : [],
-                                    ])
-                                @endforeach
-                            </tbody>
+                            @foreach ($detallesOld as $index => $detalle)
+                                @include('OC.GeneradorEstimacion.partials.detalle_row', [
+                                    'index' => $index,
+                                    'detalle' => is_array($detalle) ? $detalle : [],
+                                ])
+                            @endforeach
                         </table>
                     </div>
 
@@ -187,211 +216,74 @@
 
                     <hr>
 
-                                    <p>
-                                    <p>
-                                        <!-- Select para elegir el número de firmas -->
-                                        <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">Número de Firmas:</div>
-                                        <div class="col-sm-12">
-                                            <div class="form-group">
-                                                <select class="form-select text-center" id="numFirmas" name="numFirmas">
-                                                    <option value="1">1 Firma</option>
-                                                    <option value="2">2 Firmas</option>
-                                                    <option value="3">3 Firmas</option>
-                                                    <option value="4">4 Firmas</option>
-                                                </select>
+                    @php
+                        $firmasSeleccionadas = (int) old('numFirmas', 1);
+                        $firmasSeleccionadas = min(max($firmasSeleccionadas, 1), 5);
+                    @endphp
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="numFirmas">Número de firmas</label>
+                                <select id="numFirmas" name="numFirmas" class="form-control">
+                                    @for ($i = 1; $i <= 5; $i++)
+                                        <option value="{{ $i }}" {{ $firmasSeleccionadas === $i ? 'selected' : '' }}>
+                                            {{ $i }} {{ $i === 1 ? 'firma' : 'firmas' }}
+                                        </option>
+                                    @endfor
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="firmasContainer">
+                        @for ($i = 1; $i <= 5; $i++)
+                            <div class="firma-block"
+                                data-firma="{{ $i }}"
+                                style="{{ $i <= $firmasSeleccionadas ? '' : 'display: none;' }}">
+                                <div class="card card-outline card-secondary mt-3">
+                                    <div class="card-header py-2">
+                                        <strong>Firma {{ $i }}</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="form-group">
+                                                    <label>Etiqueta</label>
+                                                    <input type="text"
+                                                        class="form-control"
+                                                        name="firmas[{{ $i }}][Etiqueta]"
+                                                        value="{{ old("firmas.$i.Etiqueta", $i === 1 ? 'Realizó' : 'Vo.Bo.') }}"
+                                                        placeholder="Ejemplo: Realizó">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="form-group">
+                                                    <label>Nombre</label>
+                                                    <input type="text"
+                                                        class="form-control"
+                                                        name="firmas[{{ $i }}][Nombre]"
+                                                        value="{{ old("firmas.$i.Nombre") }}"
+                                                        placeholder="Nombre del firmante">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="form-group">
+                                                    <label>Cargo</label>
+                                                    <input type="text"
+                                                        class="form-control"
+                                                        name="firmas[{{ $i }}][Cargo]"
+                                                        value="{{ old("firmas.$i.Cargo") }}"
+                                                        placeholder="Cargo del firmante">
+                                                </div>
                                             </div>
                                         </div>
-
-                                        <!-- 1 UNA FIRMA-->
-                                        <div id="firmas1" class="col-12">
-                                            <table class="table table-bordered table-striped dt-responsive tablas">
-                                                <thead>
-                                                    <tr>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes1[Realizo]" placeholder="Ejemplo: Realizó" value=""></th>
-                                                    </tr>
-
-                                                    <tr>
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-                                                    </tr>
-
-                                                    <tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes1[NOMBRE_ENCARGADO1]" placeholder="NOMBRE DEL ENCARGADO" value="{{old('NOMBRE_ENCARGADO1')}}"></td>
-                                                    </tr>
-
-                                                    <tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes1[CARGO1]" placeholder="Ejemplo: CARGO" value="{{old('CARGO1')}}"></td>
-                                                    </tr>
-
-                                                    {{--<tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes1[EMPRESA_TECNICO]" placeholder="" value="Asesoría e Inspección en Construcción Costa Fuera, S.C." readonly></td>
-                                                    </tr>--}}
-                                                </thead>
-                                            </table>
-                                        </div>
-
-                                        <!-- 2 DOS FIRMAS-->
-                                        <div id="firmas2" class="col-12">
-                                            <table class="table table-bordered table-striped dt-responsive tablas">
-                                                <thead>
-                                                    <tr>
-
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[Realizo]" placeholder="Ejemplo: Realizó" value="Aprobó"></th>
-                                                        <td style="width: 30px;"></td>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[Vobo1]" placeholder="Ejemplo: Vo.Bo." value="Elaboró"></th>
-
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-                                                        <td></td>
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-
-                                                    </tr>
-
-                                                    <tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[NOMBRE_ENCARGADO1]" placeholder="NOMBRE DEL ENCARGADO" value="ING. . . ."></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[NOMBRE_ENCARGADO2]" placeholder="Ejemplo: NOMBRE DEL ENCARGADO" value="Ing. Stephani De La Torre Camacho"></td>
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[CARGO1]" placeholder="Ejemplo: CARGO" value="Responsable de . . ."></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[CARGO2]" placeholder="Ejemplo: CARGO" value="Encargada de Ventas"></td>
-                                                    </tr>
-
-                                                    {{--<tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[EMPRESA_TECNICO]" placeholder="" value="Asesoría e Inspección en Construcción Costa Fuera, S.C." readonly></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes2[EMPRESA_ENCARGADO]" placeholder="Ejemplo: EMPRESA DEL ENCARGADO" value="{{old('EMPRESA_ENCARGADO')}}"></td>
-                                                    </tr>--}}
-                                                    
-                                                </thead>                            
-                                            </table>
-                                        </div>
-
-                                        <!-- 3 TRES FIRMAS-->
-                                        <div id="firmas3" class="col-12">
-                                            <table class="table table-bordered table-striped dt-responsive tablas">
-                                                <thead>
-                                                    <tr>
-
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[Realizo]" placeholder="Ejemplo: Realizó" value=""></th>
-                                                        <td style="width: 30px;"></td>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[Vobo1]" placeholder="Ejemplo: Vo.Bo." value=""></th>
-                                                        <td style="width: 30px;"></td>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[Vobo2]" placeholder="Ejemplo: Vo.Bo." value=""></th>
-
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-                                                        <td></td>
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-                                                        <td></td>
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[NOMBRE_ENCARGADO1]" placeholder="NOMBRE DEL ENCARGADO" value="{{old('NOMBRE_ENCARGADO1')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[NOMBRE_ENCARGADO2]" placeholder="Ejemplo: NOMBRE DEL ENCARGADO" value="{{old('NOMBRE_ENCARGADO2')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[NOMBRE_ENCARGADO3]" placeholder="Ejemplo: NOMBRE DEL SEGUNDO ENCARGADO" value="{{old('NOMBRE_ENCARGADO3')}}"></td>
-
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[CARGO1]" placeholder="Ejemplo: CARGO" value="{{old('CARGO1')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[CARGO2]" placeholder="Ejemplo: CARGO" value="{{old('CARGO2')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[CARGO3]" placeholder="Ejemplo: CARGO" value="{{old('CARGO3')}}"></td>
-
-                                                    </tr>
-
-                                                    {{--<tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[EMPRESA_TECNICO]" placeholder="" value="Asesoría e Inspección en Construcción Costa Fuera, S.C." readonly></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[EMPRESA_ENCARGADO]" placeholder="Ejemplo: EMPRESA DEL ENCARGADO" value="{{old('EMPRESA_ENCARGADO')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes3[EMPRESA_2DO_ENCARGADO]" placeholder="Ejemplo: EMPRESA DEL SEGUNDO ENCARGADO" value="{{old('EMPRESA_2DO_ENCARGADO')}}"></td>
-                                                    </tr>--}}
-                                                    
-                                                </thead>                            
-                                            </table>
-                                        </div>
-
-                                        <!-- 4 CUATRO FIRMAS-->
-                                        <div id="firmas4" class="col-12" style="display: none;">
-                                            <table class="table table-bordered table-striped dt-responsive tablas">
-                                                <thead>
-                                                    <tr>
-
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[Realizo]" placeholder="Ejemplo: Realizó" value=""></th>
-                                                        <td style="width: 30px;"></td>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[Vobo1]" placeholder="Ejemplo: Vo.Bo." value=""></th>
-                                                        <td style="width: 30px;"></td>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[Vobo2]" placeholder="Ejemplo: Vo.Bo." value=""></th>
-                                                        <td style="width: 30px;"></td>
-                                                        <th><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[Vobo3]" placeholder="Ejemplo: Vo.Bo." value=""></th>
-
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-                                                        <td></td>
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-                                                        <td></td>
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-                                                        <td></td>
-                                                        <td style="width: 200px; height:40px" class="lineaInferior"></td>
-
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[NOMBRE_ENCARGADO1]" placeholder="NOMBRE DEL ENCARGADO" value="{{old('NOMBRE_ENCARGADO1')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[NOMBRE_ENCARGADO2]" placeholder="NOMBRE DEL ENCARGADO" value="{{old('NOMBRE_ENCARGADO2')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[NOMBRE_ENCARGADO3]" placeholder="NOMBRE DEL SEGUNDO ENCARGADO" value="{{old('NOMBRE_ENCARGADO3')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[NOMBRE_ENCARGADO4]" placeholder="NOMBRE DEL TERCER ENCARGADO" value="{{old('NOMBRE_ENCARGADO4')}}"></td>
-
-                                                    </tr>
-
-                                                    <tr>
-
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[CARGO1]" placeholder="CARGO" value="{{old('CARGO1')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[CARGO2]" placeholder="CARGO" value="{{old('CARGO2')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[CARGO3]" placeholder="CARGO" value="{{old('CARGO3')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[CARGO4]" placeholder="CARGO" value="{{old('CARGO4')}}"></td>
-
-                                                    </tr>
-
-                                                    {{--<tr>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[EMPRESA_TECNICO]" placeholder="" value="Asesoría e Inspección en Construcción Costa Fuera, S.C." readonly></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[EMPRESA_ENCARGADO]" placeholder="EMPRESA DEL ENCARGADO" value="{{old('EMPRESA_ENCARGADO')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[EMPRESA_2DO_ENCARGADO]" placeholder="EMPRESA DEL SEGUNDO ENCARGADO" value="{{old('EMPRESA_2DO_ENCARGADO')}}"></td>
-                                                        <td></td>
-                                                        <td><input type="text" class="form-control  inputForm" name="Firmas_Reportes4[EMPRESA_3RO_ENCARGADO]" placeholder="EMPRESA DEL TERCER ENCARGADO" value="{{old('EMPRESA_3RO_ENCARGADO')}}"></td>
-                                                    </tr>--}}
-                                                    
-                                                </thead>                            
-                                            </table>
+                                    </div>
+                                </div>
+                            </div>
+                        @endfor
+                    </div>
+                </div>
 
                 <div class="card-footer">
                     <button type="submit" class="btn btn-primary">
@@ -408,47 +300,38 @@
 @endsection
 
 @section('js')
-<!-- Incluye jQuery -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<!--datatable -->
-<script src="https://cdn.datatables.net/2.0.7/js/dataTables.js"></script>
-<script src="https://cdn.datatables.net/2.0.7/js/dataTables.bootstrap5.js"></script>
-<!--<script src="https://cdn.datatables.net/2.0.8/js/jquery.dataTables.min.js"></script>-->
-<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.datatables.net/v/bs5/jqc-1.12.4/dt-2.1.4/datatables.min.css" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.datatables.net/v/bs5/jqc-1.12.4/dt-2.1.4/datatables.min.js"></script>
-<!--sweet alert -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-<script src="{{ asset('js/session-handler.js') }}"></script>
-<script>
-    const updateNotificationUrl = "{{ url('notificaciones/update') }}";
-    const viewAllNotificationsUrl = "{{ url('notificacion/index') }}";
-</script>
-<script src="{{ asset('js/notificaciones.js') }}"></script>
-<script>
-    var catalogo = @json($catalogo ?? []);
-</script>
-<script src="{{ asset('js/OC.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const tbody = document.getElementById('detallesBody');
+        const tabla = document.getElementById('tablaDetalles');
         const template = document.getElementById('detalleTemplate');
         const btnAgregar = document.getElementById('btnAgregarDetalle');
         let detalleIndex = {{ $detalleSiguiente }};
 
-        function aplicarUnidad(fila) {
-            if (!fila) {
+        function aplicarUnidad(grupo) {
+            if (!grupo) {
                 return;
             }
 
-            const unidad = fila.querySelector('.unidad-select');
-            const jornadas = fila.querySelector('.jornadas-input');
-            const metros = fila.querySelector('.metros-input');
+            const unidad = grupo.querySelector('.unidad-select');
+            const jornadas = grupo.querySelector('.jornadas-input');
+            const metros = grupo.querySelector('.metros-input');
+            const cellMetros = grupo.querySelector('.cell-metros');
+            const splitRow = grupo.querySelector('.fila-division');
+            const cellMetrosDivision = grupo.querySelector('.cell-metros-division');
 
-            if (!unidad || !jornadas || !metros) {
+            if (!unidad || !jornadas || !metros || !cellMetros || !splitRow || !cellMetrosDivision) {
                 return;
+            }
+
+            const esAmbas = unidad.value === 'Ambas';
+
+            if (esAmbas) {
+                cellMetrosDivision.appendChild(metros);
+                cellMetros.innerHTML = '';
+                splitRow.style.display = '';
+            } else {
+                cellMetros.appendChild(metros);
+                splitRow.style.display = 'none';
             }
 
             jornadas.readOnly = unidad.value === 'Metros lineales';
@@ -463,8 +346,93 @@
             }
         }
 
-        function limpiarFila(fila) {
-            fila.querySelectorAll('input, textarea, select').forEach(function (campo) {
+        function parseFecha(fecha) {
+            const [anio, mes, dia] = fecha.split('-').map(Number);
+            return new Date(Date.UTC(anio, mes - 1, dia));
+        }
+
+        function formatearFecha(fecha) {
+            const anio = fecha.getUTCFullYear();
+            const mes = String(fecha.getUTCMonth() + 1).padStart(2, '0');
+            const dia = String(fecha.getUTCDate()).padStart(2, '0');
+            return anio + '-' + mes + '-' + dia;
+        }
+
+        function formatearFechaCorta(fecha) {
+            const partes = fecha.split('-');
+            return partes[2] + '/' + partes[1];
+        }
+
+        function renderDias(grupo) {
+            if (!grupo) {
+                return;
+            }
+
+            const inicio = grupo.querySelector('.periodo-inicio');
+            const fin = grupo.querySelector('.periodo-fin');
+            const columnas = grupo.querySelector('.dias-columnas');
+            const resumen = grupo.querySelector('.dias-resumen');
+            const index = grupo.dataset.index;
+
+            if (!inicio || !fin || !columnas || !resumen || !index) {
+                return;
+            }
+
+            const valoresExistentes = {};
+            grupo.querySelectorAll('.dia-input').forEach(function (input) {
+                valoresExistentes[input.dataset.fecha] = input.value;
+            });
+
+            columnas.innerHTML = '';
+            const fechas = [];
+
+            if (inicio.value && fin.value) {
+                const fechaInicio = parseFecha(inicio.value);
+                const fechaFin = parseFecha(fin.value);
+
+                if (fechaInicio <= fechaFin) {
+                    for (let cursor = new Date(fechaInicio); cursor <= fechaFin; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+                        fechas.push(formatearFecha(cursor));
+                    }
+                }
+            }
+
+            resumen.textContent = fechas.length > 0
+                ? fechas.length + (fechas.length === 1 ? ' día' : ' días')
+                : '';
+
+            if (fechas.length === 0) {
+                const vacio = document.createElement('span');
+                vacio.className = 'text-muted small dias-vacio';
+                vacio.textContent = 'Selecciona el periodo';
+                columnas.appendChild(vacio);
+                return;
+            }
+
+            fechas.forEach(function (fecha) {
+                const columna = document.createElement('div');
+                columna.className = 'dia-columna';
+
+                const etiqueta = document.createElement('span');
+                etiqueta.className = 'dia-fecha';
+                etiqueta.textContent = formatearFechaCorta(fecha);
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'form-control form-control-sm dia-input';
+                input.name = 'detalles[' + index + '][Dias][' + fecha + ']';
+                input.value = valoresExistentes[fecha] ?? '';
+                input.dataset.fecha = fecha;
+                input.placeholder = '—';
+
+                columna.appendChild(etiqueta);
+                columna.appendChild(input);
+                columnas.appendChild(columna);
+            });
+        }
+
+        function limpiarGrupo(grupo) {
+            grupo.querySelectorAll('input, textarea, select').forEach(function (campo) {
                 if (campo.tagName === 'SELECT') {
                     campo.selectedIndex = 0;
                 } else {
@@ -472,41 +440,60 @@
                 }
             });
 
-            aplicarUnidad(fila);
+            aplicarUnidad(grupo);
+            renderDias(grupo);
         }
 
         btnAgregar.addEventListener('click', function () {
             const html = template.innerHTML.replaceAll('__INDEX__', detalleIndex);
             detalleIndex += 1;
 
-            tbody.insertAdjacentHTML('beforeend', html);
-            aplicarUnidad(tbody.lastElementChild);
+            tabla.insertAdjacentHTML('beforeend', html);
+            const grupos = tabla.querySelectorAll('.partida-group');
+            const grupoNuevo = grupos[grupos.length - 1];
+            aplicarUnidad(grupoNuevo);
+            renderDias(grupoNuevo);
         });
 
-        tbody.addEventListener('click', function (event) {
+        tabla.addEventListener('click', function (event) {
             const boton = event.target.closest('.btnEliminarDetalle');
 
             if (!boton) {
                 return;
             }
 
-            const filas = tbody.querySelectorAll('.detalle-row');
+            const grupo = boton.closest('.partida-group');
+            const grupos = tabla.querySelectorAll('.partida-group');
 
-            if (filas.length === 1) {
-                limpiarFila(filas[0]);
+            if (grupos.length === 1) {
+                limpiarGrupo(grupos[0]);
                 return;
             }
 
-            boton.closest('tr').remove();
+            grupo.remove();
         });
 
-        tbody.addEventListener('change', function (event) {
+        tabla.addEventListener('change', function (event) {
+            const grupo = event.target.closest('.partida-group');
+
+            if (!grupo) {
+                return;
+            }
+
             if (event.target.classList.contains('unidad-select')) {
-                aplicarUnidad(event.target.closest('tr'));
+                aplicarUnidad(grupo);
+            }
+
+            if (event.target.classList.contains('periodo-inicio')
+                || event.target.classList.contains('periodo-fin')) {
+                renderDias(grupo);
             }
         });
 
-        tbody.querySelectorAll('.detalle-row').forEach(aplicarUnidad);
+        tabla.querySelectorAll('.partida-group').forEach(function (grupo) {
+            aplicarUnidad(grupo);
+            renderDias(grupo);
+        });
 
         const numFirmas = document.getElementById('numFirmas');
         const bloquesFirma = document.querySelectorAll('.firma-block');
