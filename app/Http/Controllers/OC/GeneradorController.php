@@ -74,6 +74,10 @@ class GeneradorController extends Controller
             'detalles.*.Tecnico' => 'nullable|string|max:255',
             'detalles.*.Dias' => 'nullable|array',
             'detalles.*.Dias.*' => 'nullable|string|max:255',
+            'detalles.*.DiasJornada' => 'nullable|array',
+            'detalles.*.DiasJornada.*' => 'nullable|string|max:255',
+            'detalles.*.DiasMetros' => 'nullable|array',
+            'detalles.*.DiasMetros.*' => 'nullable|string|max:255',
             'detalles.*.NoJornadas' => 'nullable|numeric|min:0',
             'detalles.*.MetrosLineales' => 'nullable|numeric|min:0',
             'firmas' => 'required|array',
@@ -127,11 +131,7 @@ class GeneradorController extends Controller
 
         $datos = [];
 
-        foreach ($detalles as $detalle) {
-            $periodoInicio = $detalle['PeriodoInicio'] ?? null;
-            $periodoFin = $detalle['PeriodoFin'] ?? null;
-
-            $diasSolicitados = $detalle['Dias'] ?? [];
+        $construirDias = function ($diasSolicitados, $periodoInicio, $periodoFin) {
             $dias = [];
 
             if (!is_array($diasSolicitados)) {
@@ -153,7 +153,12 @@ class GeneradorController extends Controller
                 }
             }
 
-            $totalDias = count($dias);
+            return $dias;
+        };
+
+        foreach ($detalles as $detalle) {
+            $periodoInicio = $detalle['PeriodoInicio'] ?? null;
+            $periodoFin = $detalle['PeriodoFin'] ?? null;
 
             $base = [
                 'Partida' => $detalle['Partida'] ?? null,
@@ -168,12 +173,23 @@ class GeneradorController extends Controller
             $metrosLineales = $detalle['MetrosLineales'] ?? null;
 
             if ($unidad === 'Ambas') {
-                // La partida se divide en dos registros, uno por cada unidad.
+                // Cada unidad conserva sus propios días y su propia cantidad.
+                $diasJornada = $construirDias(
+                    $detalle['DiasJornada'] ?? $detalle['Dias'] ?? [],
+                    $periodoInicio,
+                    $periodoFin
+                );
+                $diasMetros = $construirDias(
+                    $detalle['DiasMetros'] ?? $detalle['Dias'] ?? [],
+                    $periodoInicio,
+                    $periodoFin
+                );
+
                 $datos[] = array_merge($base, [
                     'Unidad' => 'Jornada',
                     'Tecnico' => $tecnico,
-                    'TotalDias' => $totalDias,
-                    'Dias' => $dias,
+                    'TotalDias' => count($diasJornada),
+                    'Dias' => $diasJornada,
                     'NoJornadas' => $noJornadas,
                     'MetrosLineales' => null,
                 ]);
@@ -181,16 +197,18 @@ class GeneradorController extends Controller
                 $datos[] = array_merge($base, [
                     'Unidad' => 'Metros lineales',
                     'Tecnico' => $tecnico,
-                    'TotalDias' => $totalDias,
-                    'Dias' => $dias,
+                    'TotalDias' => count($diasMetros),
+                    'Dias' => $diasMetros,
                     'NoJornadas' => null,
                     'MetrosLineales' => $metrosLineales,
                 ]);
             } else {
+                $dias = $construirDias($detalle['Dias'] ?? [], $periodoInicio, $periodoFin);
+
                 $datos[] = array_merge($base, [
                     'Unidad' => $unidad,
                     'Tecnico' => $tecnico,
-                    'TotalDias' => $totalDias,
+                    'TotalDias' => count($dias),
                     'Dias' => $dias,
                     'NoJornadas' => $unidad === 'Metros lineales' ? null : $noJornadas,
                     'MetrosLineales' => $unidad === 'Jornada' ? null : $metrosLineales,

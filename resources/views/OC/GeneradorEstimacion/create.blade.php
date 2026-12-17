@@ -38,6 +38,18 @@
         min-width: 60px;
     }
 
+    .dias-unidad {
+        font-weight: 600;
+    }
+
+    #tablaDetalles .cell-dias {
+        vertical-align: top;
+    }
+
+    .celda-vacia {
+        display: block;
+    }
+
     #tablaDetalles th,
     #tablaDetalles td {
         text-align: center;
@@ -307,6 +319,62 @@
         const btnAgregar = document.getElementById('btnAgregarDetalle');
         let detalleIndex = {{ $detalleSiguiente }};
 
+        function leerValoresDias(contenedor) {
+            const valores = {};
+
+            if (!contenedor) {
+                return valores;
+            }
+
+            contenedor.querySelectorAll('.dia-input').forEach(function (input) {
+                valores[input.dataset.fecha] = input.value;
+            });
+
+            return valores;
+        }
+
+        function escribirValoresDias(contenedor, valores) {
+            if (!contenedor) {
+                return;
+            }
+
+            contenedor.querySelectorAll('.dia-input').forEach(function (input) {
+                if (Object.prototype.hasOwnProperty.call(valores, input.dataset.fecha)) {
+                    input.value = valores[input.dataset.fecha] ?? '';
+                }
+            });
+        }
+
+        function limpiarValoresDias(contenedor) {
+            if (!contenedor) {
+                return;
+            }
+
+            contenedor.querySelectorAll('.dia-input').forEach(function (input) {
+                input.value = '';
+            });
+        }
+
+        function actualizarNombresDias(grupo, esAmbas) {
+            const index = grupo.dataset.index;
+
+            if (!index) {
+                return;
+            }
+
+            grupo.querySelectorAll('.dias-columnas-jornada .dia-input').forEach(function (input) {
+                const fecha = input.dataset.fecha;
+                input.name = 'detalles[' + index + '][' + (esAmbas ? 'DiasJornada' : 'Dias') + '][' + fecha + ']';
+                input.disabled = false;
+            });
+
+            grupo.querySelectorAll('.dias-columnas-metros .dia-input').forEach(function (input) {
+                const fecha = input.dataset.fecha;
+                input.name = 'detalles[' + index + '][DiasMetros][' + fecha + ']';
+                input.disabled = !esAmbas;
+            });
+        }
+
         function aplicarUnidad(grupo) {
             if (!grupo) {
                 return;
@@ -318,24 +386,53 @@
             const cellMetros = grupo.querySelector('.cell-metros');
             const splitRow = grupo.querySelector('.fila-division');
             const cellMetrosDivision = grupo.querySelector('.cell-metros-division');
+            const celdasCompartidas = grupo.querySelectorAll('.celda-compartida');
+            const etiquetasUnidad = grupo.querySelectorAll('.dias-unidad');
+            const placeholderMetros = grupo.querySelector('.cell-metros .celda-vacia');
+            const contenedorDiasJornada = grupo.querySelector('.dias-columnas-jornada');
+            const contenedorDiasMetros = grupo.querySelector('.dias-columnas-metros');
 
             if (!unidad || !jornadas || !metros || !cellMetros || !splitRow || !cellMetrosDivision) {
                 return;
             }
 
-            const esAmbas = unidad.value === 'Ambas';
+            const unidadAnterior = grupo.dataset.unidad || '';
+            const unidadActual = unidad.value;
+            const esAmbas = unidadActual === 'Ambas';
 
             if (esAmbas) {
                 cellMetrosDivision.appendChild(metros);
-                cellMetros.innerHTML = '';
-                splitRow.style.display = '';
+
+                if (placeholderMetros) {
+                    placeholderMetros.style.display = '';
+                }
             } else {
                 cellMetros.appendChild(metros);
-                splitRow.style.display = 'none';
+
+                if (placeholderMetros) {
+                    placeholderMetros.style.display = 'none';
+                }
             }
 
-            jornadas.readOnly = unidad.value === 'Metros lineales';
-            metros.readOnly = unidad.value === 'Jornada';
+            celdasCompartidas.forEach(function (celda) {
+                celda.rowSpan = esAmbas ? 2 : 1;
+            });
+
+            splitRow.style.display = esAmbas ? '' : 'none';
+
+            etiquetasUnidad.forEach(function (etiqueta) {
+                etiqueta.style.display = esAmbas ? '' : 'none';
+            });
+
+            if (unidadAnterior !== 'Ambas' && esAmbas && unidadAnterior === 'Metros lineales') {
+                escribirValoresDias(contenedorDiasMetros, leerValoresDias(contenedorDiasJornada));
+                limpiarValoresDias(contenedorDiasJornada);
+            } else if (unidadAnterior === 'Ambas' && !esAmbas && unidadActual === 'Metros lineales') {
+                escribirValoresDias(contenedorDiasJornada, leerValoresDias(contenedorDiasMetros));
+            }
+
+            jornadas.readOnly = unidadActual === 'Metros lineales';
+            metros.readOnly = unidadActual === 'Jornada';
 
             if (jornadas.readOnly) {
                 jornadas.value = '';
@@ -344,6 +441,9 @@
             if (metros.readOnly) {
                 metros.value = '';
             }
+
+            actualizarNombresDias(grupo, esAmbas);
+            grupo.dataset.unidad = unidadActual;
         }
 
         function parseFecha(fecha) {
@@ -363,40 +463,12 @@
             return partes[2] + '/' + partes[1];
         }
 
-        function renderDias(grupo) {
-            if (!grupo) {
+        function renderContenedorDias(contenedor, resumen, fechas, index, nombreDias, valores, disabled) {
+            if (!contenedor || !resumen) {
                 return;
             }
 
-            const inicio = grupo.querySelector('.periodo-inicio');
-            const fin = grupo.querySelector('.periodo-fin');
-            const columnas = grupo.querySelector('.dias-columnas');
-            const resumen = grupo.querySelector('.dias-resumen');
-            const index = grupo.dataset.index;
-
-            if (!inicio || !fin || !columnas || !resumen || !index) {
-                return;
-            }
-
-            const valoresExistentes = {};
-            grupo.querySelectorAll('.dia-input').forEach(function (input) {
-                valoresExistentes[input.dataset.fecha] = input.value;
-            });
-
-            columnas.innerHTML = '';
-            const fechas = [];
-
-            if (inicio.value && fin.value) {
-                const fechaInicio = parseFecha(inicio.value);
-                const fechaFin = parseFecha(fin.value);
-
-                if (fechaInicio <= fechaFin) {
-                    for (let cursor = new Date(fechaInicio); cursor <= fechaFin; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
-                        fechas.push(formatearFecha(cursor));
-                    }
-                }
-            }
-
+            contenedor.innerHTML = '';
             resumen.textContent = fechas.length > 0
                 ? fechas.length + (fechas.length === 1 ? ' día' : ' días')
                 : '';
@@ -405,7 +477,7 @@
                 const vacio = document.createElement('span');
                 vacio.className = 'text-muted small dias-vacio';
                 vacio.textContent = 'Selecciona el periodo';
-                columnas.appendChild(vacio);
+                contenedor.appendChild(vacio);
                 return;
             }
 
@@ -420,15 +492,73 @@
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.className = 'form-control form-control-sm dia-input';
-                input.name = 'detalles[' + index + '][Dias][' + fecha + ']';
-                input.value = valoresExistentes[fecha] ?? '';
+                input.name = 'detalles[' + index + '][' + nombreDias + '][' + fecha + ']';
+                input.value = valores[fecha] ?? '';
                 input.dataset.fecha = fecha;
                 input.placeholder = '—';
+                input.disabled = disabled;
 
                 columna.appendChild(etiqueta);
                 columna.appendChild(input);
-                columnas.appendChild(columna);
+                contenedor.appendChild(columna);
             });
+        }
+
+        function renderDias(grupo) {
+            if (!grupo) {
+                return;
+            }
+
+            const inicio = grupo.querySelector('.periodo-inicio');
+            const fin = grupo.querySelector('.periodo-fin');
+            const unidad = grupo.querySelector('.unidad-select');
+            const contenedorJornada = grupo.querySelector('.dias-columnas-jornada');
+            const contenedorMetros = grupo.querySelector('.dias-columnas-metros');
+            const resumenJornada = grupo.querySelector('.dias-resumen-jornada');
+            const resumenMetros = grupo.querySelector('.dias-resumen-metros');
+            const index = grupo.dataset.index;
+
+            if (!inicio || !fin || !unidad
+                || !contenedorJornada || !contenedorMetros
+                || !resumenJornada || !resumenMetros || !index) {
+                return;
+            }
+
+            const esAmbas = unidad.value === 'Ambas';
+            const valoresJornada = leerValoresDias(contenedorJornada);
+            const valoresMetros = leerValoresDias(contenedorMetros);
+            const fechas = [];
+
+            if (inicio.value && fin.value) {
+                const fechaInicio = parseFecha(inicio.value);
+                const fechaFin = parseFecha(fin.value);
+
+                if (fechaInicio <= fechaFin) {
+                    for (let cursor = new Date(fechaInicio); cursor <= fechaFin; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+                        fechas.push(formatearFecha(cursor));
+                    }
+                }
+            }
+
+            renderContenedorDias(
+                contenedorJornada,
+                resumenJornada,
+                fechas,
+                index,
+                esAmbas ? 'DiasJornada' : 'Dias',
+                valoresJornada,
+                false
+            );
+
+            renderContenedorDias(
+                contenedorMetros,
+                resumenMetros,
+                fechas,
+                index,
+                'DiasMetros',
+                valoresMetros,
+                !esAmbas
+            );
         }
 
         function limpiarGrupo(grupo) {

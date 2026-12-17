@@ -6,17 +6,35 @@
 
     $periodoInicio = $detalle['PeriodoInicio'] ?? '';
     $periodoFin = $detalle['PeriodoFin'] ?? '';
-    $diasOld = $detalle['Dias'] ?? [];
-    $valoresDias = [];
 
-    if (is_array($diasOld)) {
-        foreach ($diasOld as $clave => $valor) {
-            if (is_array($valor) && isset($valor['Fecha'])) {
-                $valoresDias[$valor['Fecha']] = $valor['Valor'] ?? '';
-            } elseif (is_string($clave)) {
-                $valoresDias[$clave] = $valor;
+    $normalizarDias = function ($dias) {
+        $mapa = [];
+
+        if (is_array($dias)) {
+            foreach ($dias as $clave => $valor) {
+                if (is_array($valor) && isset($valor['Fecha'])) {
+                    $mapa[$valor['Fecha']] = $valor['Valor'] ?? '';
+                } elseif (is_string($clave)) {
+                    $mapa[$clave] = $valor;
+                }
             }
         }
+
+        return $mapa;
+    };
+
+    $valoresDiasBase = $normalizarDias($detalle['Dias'] ?? []);
+    $valoresDiasJornada = $esAmbas
+        ? $normalizarDias($detalle['DiasJornada'] ?? [])
+        : $valoresDiasBase;
+    $valoresDiasMetros = $normalizarDias($detalle['DiasMetros'] ?? []);
+
+    if ($esAmbas && empty($valoresDiasJornada) && !empty($valoresDiasBase)) {
+        $valoresDiasJornada = $valoresDiasBase;
+    }
+
+    if ($esAmbas && empty($valoresDiasMetros) && !empty($valoresDiasBase)) {
+        $valoresDiasMetros = $valoresDiasBase;
     }
 
     $fechasDias = [];
@@ -35,24 +53,28 @@
             $fechasDias = [];
         }
     }
+
+    $nombreDiasJornada = $esAmbas ? 'DiasJornada' : 'Dias';
+    $nombreDiasMetros = 'DiasMetros';
+    $rowspanCompartido = $esAmbas ? 2 : 1;
 @endphp
 
-<tbody class="partida-group" data-index="{{ $index }}">
+<tbody class="partida-group" data-index="{{ $index }}" data-unidad="{{ $unidadSeleccionada }}">
     <tr class="detalle-row">
-        <td>
+        <td class="celda-compartida" rowspan="{{ $rowspanCompartido }}">
             <input type="text"
                 class="form-control form-control-sm"
                 name="detalles[{{ $index }}][Partida]"
                 value="{{ $detalle['Partida'] ?? '' }}"
                 placeholder="Partida">
         </td>
-        <td>
+        <td class="celda-compartida" rowspan="{{ $rowspanCompartido }}">
             <textarea class="form-control form-control-sm"
                 name="detalles[{{ $index }}][Descripcion]"
                 rows="2"
                 placeholder="Descripción de la partida">{{ $detalle['Descripcion'] ?? '' }}</textarea>
         </td>
-        <td>
+        <td class="celda-compartida" rowspan="{{ $rowspanCompartido }}">
             <input type="date"
                 class="form-control form-control-sm mb-1 periodo-inicio"
                 name="detalles[{{ $index }}][PeriodoInicio]"
@@ -64,7 +86,7 @@
                 value="{{ $periodoFin }}"
                 title="Fin del periodo">
         </td>
-        <td>
+        <td class="celda-compartida" rowspan="{{ $rowspanCompartido }}">
             <select class="form-control form-control-sm unidad-select"
                 name="detalles[{{ $index }}][Unidad]">
                 <option value="" {{ $unidadSeleccionada === '' ? 'selected' : '' }}>Seleccione</option>
@@ -73,26 +95,29 @@
                 <option value="Ambas" {{ $esAmbas ? 'selected' : '' }}>Ambas</option>
             </select>
         </td>
-        <td>
+        <td class="celda-compartida" rowspan="{{ $rowspanCompartido }}">
             <input type="text"
                 class="form-control form-control-sm"
                 name="detalles[{{ $index }}][Tecnico]"
                 value="{{ $detalle['Tecnico'] ?? '' }}"
                 placeholder="Técnico">
         </td>
-        <td class="cell-dias">
-            <div class="dias-resumen small text-muted mb-1">
+        <td class="cell-dias cell-dias-jornada">
+            <div class="dias-unidad small text-muted mb-1" style="{{ $esAmbas ? '' : 'display: none;' }}">
+                Jornada
+            </div>
+            <div class="dias-resumen dias-resumen-jornada small text-muted mb-1">
                 {{ count($fechasDias) > 0 ? count($fechasDias) . ' día(s)' : '' }}
             </div>
 
-            <div class="dias-columnas">
+            <div class="dias-columnas dias-columnas-jornada">
                 @forelse ($fechasDias as $fechaDia)
                     <div class="dia-columna">
                         <span class="dia-fecha">{{ \Carbon\Carbon::parse($fechaDia)->format('d/m') }}</span>
                         <input type="text"
                             class="form-control form-control-sm dia-input"
-                            name="detalles[{{ $index }}][Dias][{{ $fechaDia }}]"
-                            value="{{ $valoresDias[$fechaDia] ?? '' }}"
+                            name="detalles[{{ $index }}][{{ $nombreDiasJornada }}][{{ $fechaDia }}]"
+                            value="{{ $valoresDiasJornada[$fechaDia] ?? '' }}"
                             data-fecha="{{ $fechaDia }}"
                             placeholder="—">
                     </div>
@@ -112,6 +137,7 @@
                 {{ $bloquearJornadas ? 'readonly' : '' }}>
         </td>
         <td class="cell-metros">
+            <span class="celda-vacia text-muted" style="display: none;">—</span>
             <input type="number"
                 class="form-control form-control-sm metros-input"
                 name="detalles[{{ $index }}][MetrosLineales]"
@@ -121,7 +147,7 @@
                 placeholder="0"
                 {{ $bloquearMetros ? 'readonly' : '' }}>
         </td>
-        <td>
+        <td class="celda-compartida" rowspan="{{ $rowspanCompartido }}">
             <button type="button" class="btn btn-danger btn-sm btnEliminarDetalle" title="Eliminar partida">
                 <i class="fas fa-times" aria-hidden="true"></i>
             </button>
@@ -129,10 +155,34 @@
     </tr>
 
     <tr class="fila-division" style="{{ $esAmbas ? '' : 'display: none;' }}">
-        <td colspan="7" class="text-right text-muted small">
-            Metros lineales
+        <td class="cell-dias cell-dias-metros">
+            <div class="dias-unidad small text-muted mb-1" style="{{ $esAmbas ? '' : 'display: none;' }}">
+                Metros lineales
+            </div>
+            <div class="dias-resumen dias-resumen-metros small text-muted mb-1">
+                {{ count($fechasDias) > 0 ? count($fechasDias) . ' día(s)' : '' }}
+            </div>
+
+            <div class="dias-columnas dias-columnas-metros">
+                @forelse ($fechasDias as $fechaDia)
+                    <div class="dia-columna">
+                        <span class="dia-fecha">{{ \Carbon\Carbon::parse($fechaDia)->format('d/m') }}</span>
+                        <input type="text"
+                            class="form-control form-control-sm dia-input"
+                            name="detalles[{{ $index }}][{{ $nombreDiasMetros }}][{{ $fechaDia }}]"
+                            value="{{ $valoresDiasMetros[$fechaDia] ?? '' }}"
+                            data-fecha="{{ $fechaDia }}"
+                            placeholder="—"
+                            {{ $esAmbas ? '' : 'disabled' }}>
+                    </div>
+                @empty
+                    <span class="text-muted small dias-vacio">Selecciona el periodo</span>
+                @endforelse
+            </div>
+        </td>
+        <td class="cell-jornadas-division">
+            <span class="celda-vacia text-muted">—</span>
         </td>
         <td class="cell-metros-division"></td>
-        <td></td>
     </tr>
 </tbody>
