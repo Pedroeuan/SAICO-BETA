@@ -59,12 +59,28 @@ class GeneradorController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $reglasFirmas = [];
+
+        for ($i = 1; $i <= 4; $i++) {
+            $reglasFirmas["Firmas_Reportes$i"] = 'nullable|array';
+            $reglasFirmas["Firmas_Reportes$i.Realizo"] = 'nullable|string|max:255';
+
+            for ($j = 1; $j < $i; $j++) {
+                $reglasFirmas["Firmas_Reportes$i.Vobo$j"] = 'nullable|string|max:255';
+            }
+
+            for ($j = 1; $j <= $i; $j++) {
+                $reglasFirmas["Firmas_Reportes$i.NOMBRE_ENCARGADO$j"] = 'nullable|string|max:255';
+                $reglasFirmas["Firmas_Reportes$i.CARGO$j"] = 'nullable|string|max:255';
+            }
+        }
+
+        $request->validate(array_merge([
             'idOC' => 'required|integer|exists:OC,idOC',
             'Obra' => 'nullable|string',
             'Generadorpor' => 'nullable|string|max:255',
             'Estimacion' => 'nullable|string|max:255',
-            'numFirmas' => 'required|integer|min:1|max:5',
+            'numFirmas' => 'required|integer|min:1|max:4',
             'detalles' => 'required|array|min:1',
             'detalles.*.Partida' => 'nullable|string|max:255',
             'detalles.*.Descripcion' => 'nullable|string',
@@ -80,11 +96,7 @@ class GeneradorController extends Controller
             'detalles.*.DiasMetros.*' => 'nullable|string|max:255',
             'detalles.*.NoJornadas' => 'nullable|numeric|min:0',
             'detalles.*.MetrosLineales' => 'nullable|numeric|min:0',
-            'firmas' => 'required|array',
-            'firmas.*.Etiqueta' => 'nullable|string|max:100',
-            'firmas.*.Nombre' => 'nullable|string|max:255',
-            'firmas.*.Cargo' => 'nullable|string|max:255',
-        ], [
+        ], $reglasFirmas), [
             'detalles.required' => 'Agrega al menos una partida a la estimación.',
             'detalles.min' => 'Agrega al menos una partida a la estimación.',
         ]);
@@ -216,22 +228,18 @@ class GeneradorController extends Controller
             }
         }
 
-        // Se guarda con la misma estructura que Firmantes_OC.Nombre_Cargo.
-        $etiquetasPorOrden = [
-            1 => 'Realizo',
-            2 => 'Vobo1',
-            3 => 'Vobo2',
-            4 => 'Vobo3',
-            5 => 'Vobo4',
+        // Se guarda el bloque de firmas seleccionado (Firmas_Reportes1..4).
+        $firmasPorCantidad = [
+            1 => $request->input('Firmas_Reportes1', []),
+            2 => $request->input('Firmas_Reportes2', []),
+            3 => $request->input('Firmas_Reportes3', []),
+            4 => $request->input('Firmas_Reportes4', []),
         ];
 
-        $datosFirmas = [];
+        $datosFirmas = $firmasPorCantidad[$numFirmas] ?? [];
 
-        for ($i = 1; $i <= $numFirmas; $i++) {
-            $firma = $request->input("firmas.$i", []);
-            $datosFirmas[$etiquetasPorOrden[$i]] = $firma['Etiqueta'] ?? '';
-            $datosFirmas['NOMBRE_ENCARGADO' . $i] = $firma['Nombre'] ?? '';
-            $datosFirmas['CARGO' . $i] = $firma['Cargo'] ?? '';
+        if (!is_array($datosFirmas)) {
+            $datosFirmas = [];
         }
 
         $datosFirmas['numFirmas'] = $numFirmas;
