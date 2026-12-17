@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_select.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -9,6 +10,9 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/photo_evidence_picker.dart';
 import '../../../core/widgets/saico_brand_header.dart';
 import '../data/checklist_models.dart';
+import '../data/mileage_validation.dart';
+import '../../../core/network/network_error_formatter.dart';
+import '../../../core/widgets/validation_dialog.dart';
 
 enum ChecklistMode { departure, arrival }
 
@@ -93,6 +97,9 @@ class _ChecklistFormShellState extends State<ChecklistFormShell> {
   int _activeTab = 0;
   bool _isSubmitting = false;
   DateTime? _operationalAt;
+  bool _attempted = false;
+  bool _showingErrors = false;
+  Map<String, String> _serverErrors = {};
 
   bool get _isArrival => widget.mode == ChecklistMode.arrival;
 
@@ -187,40 +194,61 @@ class _ChecklistFormShellState extends State<ChecklistFormShell> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
+    if (_isSubmitting || _showingErrors) return;
+    final errors = <String>[];
+    final mileageError = validateMileage(_mileageController.text,
+        arrival: _isArrival,
+        currentMileage: widget.currentMileage,
+        departureMileage: widget.referenceMileage);
+    if (mileageError != null) errors.add(mileageError);
+    if (_operationalAt == null) {
+      errors.add('Selecciona la fecha y hora real.');
+    } else if (_operationalAt!.isAfter(DateTime.now())) {
+      errors.add('La hora no puede ser futura.');
     }
-
-    final mileage = int.tryParse(_mileageController.text.trim());
-    if (mileage == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Captura un kilometraje valido.')),
-      );
-      return;
+    if (_observationsController.text.trim().length > 500) {
+      errors.add('Las observaciones no pueden superar 500 caracteres.');
     }
-
-    if (_isArrival &&
-        widget.referenceMileage != null &&
-        mileage <= widget.referenceMileage!) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'El kilometraje final debe ser mayor a ${widget.referenceMileage}.',
-          ),
-        ),
-      );
-      return;
+    final selections = <String, bool>{
+      'Nivel de gasolina': _fuelLevels.contains(_fuelLevel),
+      'Líquido limpiaparabrisas': _fluidLevels.contains(_windshieldWasherFluid),
+      'Aceite': _fluidLevels.contains(_oilLevel),
+      'Anticongelante': _fluidLevels.contains(_coolantLevel),
+      'Líquido de frenos': _fluidLevels.contains(_brakeFluidLevel),
+      'Estado de llantas': _tireConditions.contains(_tireCondition),
+      'Calibración delantera izquierda':
+          _tirePressures.contains(_frontLeftTirePressure),
+      'Calibración delantera derecha':
+          _tirePressures.contains(_frontRightTirePressure),
+      'Calibración trasera izquierda':
+          _tirePressures.contains(_rearLeftTirePressure),
+      'Calibración trasera derecha':
+          _tirePressures.contains(_rearRightTirePressure),
+    };
+    for (final entry in selections.entries) {
+      if (!entry.value) errors.add('Selecciona ${entry.key.toLowerCase()}.');
     }
-
+    final generalErrors = errors.isNotEmpty;
     if (_photos.length != 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Debes adjuntar exactamente 3 evidencias fotograficas.'),
-        ),
-      );
+      errors.add('Debes adjuntar exactamente 3 evidencias fotográficas.');
+    }
+    setState(() {
+      _attempted = true;
+      _serverErrors = {};
+      if (generalErrors) _activeTab = 0;
+    });
+    _formKey.currentState!.validate();
+    if (errors.isNotEmpty) {
+      _showingErrors = true;
+      try {
+        await showValidationDialog(context,
+            title: 'No se puede guardar el checklist', errors: errors);
+      } finally {
+        _showingErrors = false;
+      }
       return;
     }
+    final mileage = int.parse(_mileageController.text.trim());
 
     setState(() => _isSubmitting = true);
     HapticFeedback.mediumImpact();
@@ -248,6 +276,22 @@ class _ChecklistFormShellState extends State<ChecklistFormShell> {
           tools: _isArrival ? const <ChecklistToolOption>[] : _tools,
         ),
       );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _serverErrors = validationFieldErrors(error);
+        _isSubmitting = false;
+      });
+      _showingErrors = true;
+      try {
+        await showValidationDialog(context,
+            title: 'No se puede guardar el checklist',
+            errors: validationErrors(error).isNotEmpty
+                ? validationErrors(error)
+                : [formatAppError(error)]);
+      } finally {
+        _showingErrors = false;
+      }
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -259,6 +303,9 @@ class _ChecklistFormShellState extends State<ChecklistFormShell> {
   Widget build(BuildContext context) {
     return Form(
       key: _formKey,
+      autovalidateMode: _attempted
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 980;
@@ -400,16 +447,16 @@ class _ChecklistFormShellState extends State<ChecklistFormShell> {
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             labelText: _isArrival ? 'Kilometraje final' : 'Kilometraje',
+            errorText: _serverErrors['kilometraje'],
             helperText: widget.referenceMileage != null
                 ? 'Referencia de salida: ${widget.referenceMileage} km'
                 : 'Kilometraje actual registrado: ${widget.currentMileage} km',
           ),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Ingresa el kilometraje.';
-            }
-            return null;
-          },
+          validator: (value) => validateMileage(value,
+              arrival: _isArrival,
+              currentMileage: widget.currentMileage,
+              departureMileage: widget.referenceMileage),
+          onChanged: (_) => setState(() => _serverErrors.remove('kilometraje')),
         ),
         const SizedBox(height: 16),
         Container(
@@ -779,10 +826,10 @@ class _SelectField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DropdownButtonFormField<String>(
+    return AppSelect<String>(
       isExpanded: true,
       itemHeight: null,
-      value: value,
+      value: items.contains(value) ? value : null,
       decoration: InputDecoration(labelText: label),
       items: items
           .map(
@@ -793,6 +840,7 @@ class _SelectField extends StatelessWidget {
           )
           .toList(growable: false),
       onChanged: onChanged,
+      validator: (selection) => selection == null ? 'Selecciona $label.' : null,
     );
   }
 }

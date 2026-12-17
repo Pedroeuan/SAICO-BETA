@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "procedencia": "SINTETICO_ACADEMICO",
+  "precios_referencia_mxn_l": {"magna": "24.03", "premium": "28.60", "diesel": "27.03"},
+  "origen_precios": "Valores aproximados proporcionados por el usuario para Ciudad del Carmen, Campeche, noviembre de 2026; no son precios observados ni verificados externamente.",
+  "fechas_prueba": ["2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29"],
+  "fracciones_capacidad_para_carga": ["0.40", "0.55", "0.42", "0.68", "0.50"],
+  "factores_rendimiento_intervalos": ["0.94", "1.03", "0.98", "1.06"],
+  "supuestos_comunes": [
+    "Todas las capacidades y rendimientos son parámetros hipotéticos del ejercicio, NO especificaciones del fabricante.",
+    "Los odómetros sintéticos son contadores independientes; no parten de una lectura real ni se sincronizan con ella.",
+    "Cada registro termina con tanque lleno; litros cargados menores a capacidad implican combustible remanente previo, no un tanque de menor capacidad.",
+    "Entre cargas consecutivas no hay cargas omitidas, extracción, pérdidas ni cambios de nivel final. Esta hipótesis solo rige en la simulación.",
+    "El precio es constante por tipo en el escenario; importe redondeado a centavos. Premium se conserva como referencia, sin asignarlo a un vehículo por falta de especificación verificada.",
+    "Las fechas son fechas de prueba; algunas pueden ser futuras respecto de la ejecución. Nunca son observaciones operativas."
+  ],
+  "vehiculos": [
+    {"referencia_id": 1, "modelo_contiene": "1500", "elegible": true, "combustible_escenario": "magna", "capacidad_supuesta_l": "90", "rendimiento_base_supuesto_km_l": "6.5", "kilometraje_inicial_sintetico": 111000, "fundamento_combustible": "Supuesto de gasolina regular para el ejercicio; no hay ficha técnica ni carga registrada que confirme el grado."},
+    {"referencia_id": 2, "modelo_contiene": "HDI", "elegible": true, "combustible_escenario": "diesel", "capacidad_supuesta_l": "70", "rendimiento_base_supuesto_km_l": "12", "kilometraje_inicial_sintetico": 112000, "fundamento_combustible": "Inferido del texto HDI del catálogo; requiere confirmación técnica."},
+    {"referencia_id": 3, "modelo_contiene": "DIESEL", "elegible": true, "combustible_escenario": "diesel", "capacidad_supuesta_l": "75", "rendimiento_base_supuesto_km_l": "10", "kilometraje_inicial_sintetico": 113000, "fundamento_combustible": "El catálogo dice DIESEL; no se verificó manual, versión exacta ni capacidad."},
+    {"referencia_id": 4, "modelo_contiene": "DIESEL", "elegible": true, "combustible_escenario": "diesel", "capacidad_supuesta_l": "60", "rendimiento_base_supuesto_km_l": "14", "kilometraje_inicial_sintetico": 114000, "fundamento_combustible": "El catálogo dice DIESEL; requiere confirmar especificación técnica."},
+    {"referencia_id": 5, "modelo_contiene": "ADVANCE", "elegible": true, "combustible_escenario": "magna", "capacidad_supuesta_l": "41", "rendimiento_base_supuesto_km_l": "16", "kilometraje_inicial_sintetico": 115000, "fundamento_combustible": "Gasolina y grado Magna asumidos exclusivamente para el escenario; capacidad no confirmada."},
+    {"referencia_id": 6, "modelo_contiene": "700", "elegible": true, "combustible_escenario": "magna", "capacidad_supuesta_l": "55", "rendimiento_base_supuesto_km_l": "13", "kilometraje_inicial_sintetico": 116000, "fundamento_combustible": "Gasolina regular supuesta, sin verificación de motorización, octanaje ni capacidad."},
+    {"referencia_id": 7, "modelo_contiene": "2001", "elegible": true, "combustible_escenario": "magna", "capacidad_supuesta_l": "90", "rendimiento_base_supuesto_km_l": "7", "kilometraje_inicial_sintetico": 117000, "fundamento_combustible": "Escenario de gasolina regular, no requisito técnico confirmado.", "limitacion_catalogo": "El modelo dice 2001 y el año registrado es 2021; no se corrige ni se infiere una versión técnica exacta."},
+    {"referencia_id": 8, "modelo_contiene": "EX30", "elegible": false, "motivo_exclusion": "Volvo EX30 identificado como eléctrico; no corresponde generar cargas de combustible líquido. Confirmar ficha para cualquier otro análisis."},
+    {"referencia_id": 9, "modelo_contiene": "HIBRIDO", "elegible": true, "combustible_escenario": "magna", "capacidad_supuesta_l": "36", "rendimiento_base_supuesto_km_l": "22", "kilometraje_inicial_sintetico": 119000, "fundamento_combustible": "Hay una carga histórica Magna y el catálogo indica híbrido. La observación no certifica octanaje requerido ni capacidad. Solo se simula el componente de gasolina."}
+  ]
+}

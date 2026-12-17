@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/adaptive_page_scaffold.dart';
-import '../../../core/network/network_error_formatter.dart';
 import '../../../core/widgets/empty_state_widget.dart';
+import '../../../core/widgets/load_error_view.dart';
 import '../application/checklist_controller.dart';
 import '../data/checklist_models.dart';
 import '../../vehicle_requests/data/vehicle_request_repository.dart';
@@ -54,29 +54,35 @@ class ArrivalChecklistScreen extends ConsumerWidget {
               mileage: exit.vehicle!.currentMileage ?? 0,
             ),
             onSubmit: (payload) async {
-              await ref.read(checklistControllerProvider.notifier).submitArrival(payload);
+              await ref
+                  .read(checklistControllerProvider.notifier)
+                  .submitArrival(payload);
 
               if (!context.mounted) {
                 return;
               }
 
               if (!ref.read(checklistControllerProvider).hasError) {
+                ref.invalidate(exitDetailProvider(exitId));
                 ref.invalidate(vehicleOperationsControllerProvider);
                 HapticFeedback.heavyImpact();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Checklist de entrada guardado correctamente.')),
+                  const SnackBar(
+                      content:
+                          Text('Checklist de entrada guardado correctamente.')),
                 );
                 context.go('/home');
               } else {
                 final error = ref.read(checklistControllerProvider).error;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(formatAppError(error ?? Exception('No fue posible guardar el checklist.')))),
-                );
+                throw error ??
+                    Exception('No fue posible guardar el checklist.');
               }
             },
           );
         },
-        error: (error, _) => Center(child: Text(formatAppError(error))),
+        error: (error, _) => LoadErrorView(
+            error: error,
+            onRetry: () => ref.invalidate(exitDetailProvider(exitId))),
         loading: () => const Center(child: CircularProgressIndicator()),
       ),
     );

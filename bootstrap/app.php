@@ -19,7 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('publicaciones:procesar-programadas')->everyMinute()->withoutOverlapping(10);
     })
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // Academic isolation must run before Sanctum can update a token timestamp.
+        // In the normal environment this middleware is a no-op.
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            \App\Http\Middleware\EnsureAcademicDatabase::class
+        );
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

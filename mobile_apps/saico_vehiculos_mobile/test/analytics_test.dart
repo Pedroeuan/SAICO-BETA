@@ -2,11 +2,18 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:saico_vehiculos_mobile/core/widgets/app_select.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saico_vehiculos_mobile/core/theme/app_theme.dart';
 import 'package:saico_vehiculos_mobile/features/analytics/data/analytics_repository.dart';
 import 'package:saico_vehiculos_mobile/features/analytics/presentation/analytics_screen.dart';
+import 'package:saico_vehiculos_mobile/features/auth/application/session_provider.dart';
+
+class _Session extends SessionNotifier {
+  @override
+  SessionState build() => const SessionState();
+}
 
 Map<String, dynamic> fixture() =>
     jsonDecode(File('test/fixtures/kpis.json').readAsStringSync())
@@ -36,7 +43,10 @@ void main() {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(ProviderScope(
-        overrides: [analyticsRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          analyticsRepositoryProvider.overrideWithValue(repository),
+          sessionProvider.overrideWith(_Session.new)
+        ],
         child: MaterialApp(
             theme: AppTheme.light(),
             builder: (context, child) => MediaQuery(
@@ -65,7 +75,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Calidad'));
       await tester.pumpAndSettle();
-      expect(find.text('Revisión de datos'), findsOneWidget);
+      expect(find.text('Estado del vehículo'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -82,7 +92,7 @@ void main() {
       'denominador': 8
     };
     await mount(tester, FakeAnalytics(data), const Size(393, 850), 1);
-    expect(find.text('Tiempo real declarado'), findsOneWidget);
+    expect(find.text('Tiempo declarado'), findsOneWidget);
     expect(find.text('1.50 h'), findsOneWidget);
     expect(find.text('25.0 %'), findsOneWidget);
     expect(find.text('2 de 8 finalizadas'), findsOneWidget);
@@ -93,7 +103,7 @@ void main() {
     await mount(tester, repository, const Size(393, 850), 1);
     await tester.tap(find.text('Filtros · Todo el historial'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byType(AppSelect<int>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Unidad de prueba').last);
     await tester.pumpAndSettle();

@@ -39,12 +39,22 @@ class AppButton extends StatelessWidget {
 
     if (isSecondary) {
       return OutlinedButton(
+        style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14))),
         onPressed: isLoading ? null : onPressed,
         child: child,
       );
     }
 
     return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
       onPressed: isLoading ? null : onPressed,
       child: child,
     );

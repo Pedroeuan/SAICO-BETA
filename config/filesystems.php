@@ -39,8 +39,8 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            'root' => env('ACADEMIC_PUBLIC_ROOT', storage_path('app/public')),
+            'url' => env('ACADEMIC_PUBLIC_URL', env('APP_URL').'/storage'),
             'visibility' => 'public',
             'throw' => false,
             'max_size' => 204800, // tamaño máximo en kilobytes (200MB)

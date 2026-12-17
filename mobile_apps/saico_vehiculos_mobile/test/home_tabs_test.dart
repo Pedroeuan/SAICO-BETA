@@ -28,6 +28,17 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(320, 700));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final seed = VehicleOperationsState(
+            activeExit: active
+                ? const VehicleExitSummary(
+                    id: 1,
+                    driverId: 1,
+                    requestedById: 1,
+                    folio: 'SAL-001',
+                    status: 'activo',
+                    vehicleLabel: 'ABC-123',
+                    driverName: 'Operador',
+                    requestedByName: 'Solicitante')
+                : null,
             exits: active
                 ? const [
                     VehicleExitSummary(

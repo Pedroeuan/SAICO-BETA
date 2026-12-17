@@ -40,11 +40,13 @@ class MobileAnalyticsTest extends TestCase
             $t->id();
             $t->integer('salida_vehiculo_id');
             $t->string('tipo');
+            $t->timestamps();
         });
         Schema::create('checklist_condiciones', function (Blueprint $t) {
             $t->id();
             $t->integer('salida_checklist_id');
             $t->integer('kilometraje');
+            $t->boolean('limpio_exterior')->nullable(); $t->boolean('limpio_interior')->nullable(); $t->text('observaciones')->nullable();
             foreach (array_keys(SalidasDataset::CONDITIONS) as $name) {
                 $t->string($name)->nullable();
             }
@@ -192,5 +194,56 @@ class MobileAnalyticsTest extends TestCase
             ->assertJsonPath('data.indicadores.kilometros_registrados.registros_excluidos',1)
             ->assertJsonPath('data.indicadores.cobertura_checklists.numerador',2)
             ->assertJsonPath('data.indicadores.cobertura_checklists.denominador',3);
+    }
+
+    public function test_vehicle_conditions_and_missing_data_are_different(): void
+    {
+        $this->login();
+        DB::table('checklist_condiciones')->update(['aceite' => null, 'limpio_exterior' => null]);
+        $report = $this->getJson('/api/mobile/v1/analitica/kpis')->assertOk()->json('data');
+        $frequency = collect($report['estado_vehiculos']['frecuencias_periodo']);
+        $this->assertFalse($frequency->contains('campo', 'aceite'));
+        $this->assertFalse($frequency->contains('campo', 'limpio_exterior'));
+        $this->assertGreaterThan(0, $report['calidad']['conteos_por_alerta']['salida_aceite_faltante']);
+        $check = DB::table('salidas_checklists')->where('salida_vehiculo_id', 1)->where('tipo', 'entrada')->value('id');
+        DB::table('checklist_condiciones')->where('salida_checklist_id', $check)->update(['aceite' => 'no_hay', 'limpio_exterior' => 0, 'observaciones' => 'Revisar nivel registrado']);
+        $report = $this->getJson('/api/mobile/v1/analitica/kpis')->assertOk()->json('data');
+        $frequency = collect($report['estado_vehiculos']['frecuencias_periodo'])->keyBy('campo');
+        $this->assertSame(1, $frequency['aceite']['checklists']);
+        $this->assertSame(1, $frequency['limpio_exterior']['checklists']);
+        $this->assertSame(1, $frequency['observaciones']['checklists']);
+    }
+
+    public function test_quality_groups_are_scoped_distinct_and_translated(): void
+    {
+        $this->login('Administrador');
+        DB::table('salidas_checklists')->insert(['salida_vehiculo_id' => 1, 'tipo' => 'entrada']);
+        $report = $this->getJson('/api/mobile/v1/analitica/kpis?vehiculo_id=1&desde=2026-01-05&hasta=2026-01-05')->assertOk()->json('data');
+        foreach ($report['calidad']['grupos'] as $group) {
+            $this->assertSame(count(array_unique(array_column($group['registros'], 'salida_id'))), $group['salidas_afectadas']);
+            foreach ($group['registros'] as $record) $this->assertSame(1, $record['vehiculo_id']);
+        }
+        $duplicate = collect($report['calidad']['grupos'])->firstWhere('categoria', 'duplicados');
+        $this->assertSame(1, $duplicate['salidas_afectadas']);
+        $definition = \App\Services\Analytics\ChecklistInsights::definition('entrada_liquido_frenos_faltante');
+        $this->assertSame('Líquido de frenos sin registrar', $definition['descripcion']);
+        $this->assertSame('checklists de entrada', $definition['unidad']);
+        $this->login();
+        $this->getJson('/api/mobile/v1/analitica/kpis?vehiculo_id=2')->assertOk()
+            ->assertJsonCount(0, 'data.estado_vehiculos.vehiculos');
+    }
+
+    public function test_latest_review_is_not_an_old_unfavorable_condition(): void
+    {
+        $this->login();
+        foreach (['llanta_delantera_izq_calibracion','llanta_delantera_der_calibracion','llanta_trasera_izq_calibracion','llanta_trasera_der_calibracion'] as $field) DB::table('checklist_condiciones')->update([$field => 'normal']);
+        DB::table('salidas_checklists')->update(['created_at' => '2026-01-05 12:00:00']);
+        $old = DB::table('salidas_checklists')->where('salida_vehiculo_id', 1)->where('tipo', 'salida')->value('id');
+        DB::table('salidas_checklists')->where('id', $old)->update(['created_at' => '2026-01-02 12:00:00']);
+        DB::table('checklist_condiciones')->where('salida_checklist_id', $old)->update(['aceite' => 'escaso']);
+        $report = $this->getJson('/api/mobile/v1/analitica/kpis')->assertOk()->json('data.estado_vehiculos');
+        $this->assertSame(0, $report['vehiculos_con_hallazgos_ultima_revision']);
+        $this->assertSame(1, collect($report['frecuencias_periodo'])->firstWhere('campo','aceite')['checklists']);
+        $this->assertNotSame($old, $report['vehiculos'][0]['ultima_revision']['checklist_id']);
     }
 }

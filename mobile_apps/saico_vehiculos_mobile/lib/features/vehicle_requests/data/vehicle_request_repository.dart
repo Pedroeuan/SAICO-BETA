@@ -7,12 +7,16 @@ import '../../../core/network/api_client.dart';
 import '../../checklists/data/checklist_models.dart';
 import '../domain/vehicle_exit_models.dart';
 import 'mock_mobile_store.dart';
+import '../../auth/application/session_provider.dart';
 
-final vehicleRequestRepositoryProvider = Provider<VehicleRequestRepository>((ref) {
+final vehicleRequestRepositoryProvider =
+    Provider<VehicleRequestRepository>((ref) {
   return VehicleRequestRepository(ref.watch(dioProvider));
 });
 
-final exitDetailProvider = FutureProvider.family<VehicleExitDetail, String>((ref, exitId) {
+final exitDetailProvider =
+    FutureProvider.family<VehicleExitDetail, String>((ref, exitId) {
+  ref.watch(sessionProvider.select((s) => s.accessToken));
   return ref.watch(vehicleRequestRepositoryProvider).fetchExitDetail(exitId);
 });
 
@@ -27,7 +31,8 @@ class VehicleRequestRepository {
       return _mockStore.getAvailableVehicles();
     }
 
-    final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.availableVehicles);
+    final response =
+        await _dio.get<Map<String, dynamic>>(ApiEndpoints.availableVehicles);
     final data = (response.data?['data'] as List<dynamic>? ?? <dynamic>[]);
 
     return data
@@ -40,7 +45,8 @@ class VehicleRequestRepository {
       return _mockStore.getUsers();
     }
 
-    final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.operationalUsers);
+    final response =
+        await _dio.get<Map<String, dynamic>>(ApiEndpoints.operationalUsers);
     final data = (response.data?['data'] as List<dynamic>? ?? <dynamic>[]);
 
     return data
@@ -49,16 +55,33 @@ class VehicleRequestRepository {
   }
 
   Future<List<VehicleExitSummary>> fetchExits() async {
+    return (await fetchExitPage()).items;
+  }
+
+  Future<VehicleExitSummary?> fetchActiveExit() async {
     if (AppConfig.useMockData) {
-      return _mockStore.getExits();
+      final active = _mockStore.getExits().where((e) => e.status == 'activo');
+      return active.isEmpty ? null : active.first;
+    }
+    final response =
+        await _dio.get<Map<String, dynamic>>(ApiEndpoints.activeExit);
+    final data = response.data?['data'];
+    return data == null
+        ? null
+        : VehicleExitSummary.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<VehicleExitPage> fetchExitPage({int page = 1}) async {
+    if (AppConfig.useMockData) {
+      return VehicleExitPage(
+          items: _mockStore.getExits(), currentPage: 1, lastPage: 1);
     }
 
-    final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.exits);
-    final data = (response.data?['data'] as List<dynamic>? ?? <dynamic>[]);
-
-    return data
-        .map((item) => VehicleExitSummary.fromJson(item as Map<String, dynamic>))
-        .toList(growable: false);
+    final response = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.exits,
+      queryParameters: {'page': page},
+    );
+    return VehicleExitPage.fromJson(response.data ?? <String, dynamic>{});
   }
 
   Future<void> createExit({
@@ -91,7 +114,7 @@ class VehicleRequestRepository {
       },
     );
   }
-  
+
   VehicleExitSummary? getExitById(String exitId) {
     if (AppConfig.useMockData) {
       return _mockStore.getExitById(exitId);
@@ -121,7 +144,8 @@ class VehicleRequestRepository {
       );
     }
 
-    final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.exitDetail(exitId));
+    final response =
+        await _dio.get<Map<String, dynamic>>(ApiEndpoints.exitDetail(exitId));
     final body = response.data ?? <String, dynamic>{};
     final data = _asJsonMap(body['data']);
     final salida = _asJsonMap(data['salida']);
@@ -130,6 +154,32 @@ class VehicleRequestRepository {
     return VehicleExitDetail(
       exit: VehicleExitSummary.fromJson(salida),
       departureDefaults: defaults,
+    );
+  }
+}
+
+class VehicleExitPage {
+  const VehicleExitPage(
+      {required this.items,
+      required this.currentPage,
+      required this.lastPage,
+      this.total = 0});
+  final List<VehicleExitSummary> items;
+  final int currentPage;
+  final int lastPage;
+  final int total;
+
+  factory VehicleExitPage.fromJson(Map<String, dynamic> json) {
+    final meta = _asJsonMap(json['meta']);
+    int number(String key, int fallback) =>
+        int.tryParse('${meta[key]}') ?? fallback;
+    return VehicleExitPage(
+      items: (json['data'] as List<dynamic>? ?? [])
+          .map((e) => VehicleExitSummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      currentPage: number('current_page', 1),
+      lastPage: number('last_page', 1),
+      total: number('total', 0),
     );
   }
 }

@@ -5,6 +5,7 @@ namespace App\Services\Mobile;
 use App\Models\User;
 use App\Services\Analytics\SalidasDataset;
 use App\Services\Analytics\OperationalDataset;
+use App\Services\Analytics\ChecklistInsights;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -52,11 +53,13 @@ class MobileAnalyticsService
         $longDurations = 0;
         $quality = [];
         $months = [];
+        $insights = new ChecklistInsights();
         // Same snapshot for exits and their checklists; reads only, no model save/update calls.
-        DB::transaction(function () use ($query, $now, &$total, &$completed, &$active, &$durationCount, &$durationSum, &$kmCount, &$kmSum, &$both, &$longDurations, &$quality, &$months, &$operationalCount, &$operationalSum, &$operationalLong) {
-            $query->chunkById(500, function ($exits) use ($now, &$total, &$completed, &$active, &$durationCount, &$durationSum, &$kmCount, &$kmSum, &$both, &$longDurations, &$quality, &$months, &$operationalCount, &$operationalSum, &$operationalLong) {
-                $checkRows = DB::table('salidas_checklists')->whereIn('salida_vehiculo_id', $exits->pluck('id'))->get(['id', 'salida_vehiculo_id', 'tipo']);
-                $conditionRows = DB::table('checklist_condiciones')->whereIn('salida_checklist_id', $checkRows->pluck('id'))->get(array_merge(['id', 'salida_checklist_id', 'kilometraje'], array_keys(SalidasDataset::CONDITIONS)));
+        DB::transaction(function () use ($query, $now, $insights, &$total, &$completed, &$active, &$durationCount, &$durationSum, &$kmCount, &$kmSum, &$both, &$longDurations, &$quality, &$months, &$operationalCount, &$operationalSum, &$operationalLong) {
+            $query->chunkById(500, function ($exits) use ($now, $insights, &$total, &$completed, &$active, &$durationCount, &$durationSum, &$kmCount, &$kmSum, &$both, &$longDurations, &$quality, &$months, &$operationalCount, &$operationalSum, &$operationalLong) {
+                $labels = DB::table('vehiculos')->whereIn('id', $exits->pluck('vehiculo_id'))->get(['id','placa','marca','modelo'])->keyBy('id');
+                $checkRows = DB::table('salidas_checklists')->whereIn('salida_vehiculo_id', $exits->pluck('id'))->get(['id', 'salida_vehiculo_id', 'tipo', 'created_at']);
+                $conditionRows = DB::table('checklist_condiciones')->whereIn('salida_checklist_id', $checkRows->pluck('id'))->get(array_merge(['id', 'salida_checklist_id', 'kilometraje', 'limpio_exterior', 'limpio_interior', 'observaciones'], array_keys(SalidasDataset::CONDITIONS)));
                 $events = DB::table('salidas_tiempos_operativos')->whereIn('salida_vehiculo_id', $exits->pluck('id'))->get(['salida_vehiculo_id', 'tipo', 'ocurrido_at', 'registrado_at', 'zona_horaria'])->groupBy('salida_vehiculo_id');
                 $checks = [];
                 $conditions = [];
@@ -90,6 +93,7 @@ class MobileAnalyticsService
                     if ($isCompleted) {
                         $both += $row['ambos_checklists_unicos'];
                     }
+                    $keptFlags = [];
                     foreach (explode('|', $row['alertas_calidad']) as $flag) {
                         if ($flag === '') {
                             continue;
@@ -99,7 +103,11 @@ class MobileAnalyticsService
                             continue;
                         }
                         $quality[$flag] = ($quality[$flag] ?? 0) + 1;
+                        $keptFlags[] = $flag;
                     }
+                    $label = $labels->get($exit->vehiculo_id);
+                    $vehicleName = $label ? trim($label->placa.' - '.$label->marca.' '.$label->modelo) : 'Vehículo no disponible';
+                    $insights->add($exit->getAttributes(), $checks[$exit->id] ?? [], $conditions, $vehicleName, $keptFlags);
                     if ($row['fecha_salida'] !== null) {
                         $month = substr($row['fecha_salida'], 0, 7);
                         $months[$month] ??= ['mes' => $month, 'salidas' => 0, 'finalizadas' => 0];
@@ -129,7 +137,8 @@ class MobileAnalyticsService
                 'cobertura_checklists' => ['valor' => $completed ? round(100 * $both / $completed, 2) : null, 'unidad' => 'porcentaje', 'numerador' => $both, 'denominador' => $completed, 'descripcion' => 'Finalizadas con un checklist unico de salida y otro de entrada; no mide completitud de campos.'],
             ],
             'serie_mensual' => array_values($months),
-            'calidad' => ['conteos_por_alerta' => $quality, 'nota' => 'Las alertas pueden coincidir en una misma salida; no sumar como registros distintos.'],
+            'estado_vehiculos' => $insights->vehicleSummary(),
+            'calidad' => ['conteos_por_alerta' => $quality, 'grupos' => $insights->recordGroups(), 'nota' => 'Las alertas pueden coincidir en una misma salida; no sumar como registros distintos.'],
         ];
     }
 }

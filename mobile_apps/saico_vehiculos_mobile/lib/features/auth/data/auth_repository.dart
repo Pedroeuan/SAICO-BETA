@@ -15,6 +15,12 @@ class AuthRepository {
 
   final Dio _dio;
 
+  Future<void> logout() async {
+    if (!AppConfig.useMockData) {
+      await _dio.post<void>(ApiEndpoints.logout);
+    }
+  }
+
   Future<LoginResult> login({
     required String email,
     required String password,

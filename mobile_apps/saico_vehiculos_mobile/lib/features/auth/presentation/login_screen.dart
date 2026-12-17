@@ -85,6 +85,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
+                              if (session.expired)
+                                const Text(
+                                    'Tu sesión ha finalizado. Inicia sesión nuevamente.'),
                               Text(
                                 'Iniciar sesión',
                                 style: Theme.of(context).textTheme.titleLarge,

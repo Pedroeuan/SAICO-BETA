@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
+import '../../auth/application/session_provider.dart';
 
 typedef AnalyticsFilter = ({String? from, String? to, int? vehicleId});
 const emptyAnalyticsFilter = (from: null, to: null, vehicleId: null);
@@ -9,12 +10,14 @@ final analyticsRepositoryProvider =
     Provider((ref) => AnalyticsRepository(ref.watch(dioProvider)));
 final analyticsReportProvider = FutureProvider.autoDispose
     .family<AnalyticsReport, AnalyticsFilter>((ref, filter) {
+  ref.watch(sessionProvider.select((s) => s.accessToken));
   final cancel = CancelToken();
   ref.onDispose(() => cancel.cancel());
   return ref.watch(analyticsRepositoryProvider).fetch(filter, cancel);
 });
 final analyticsVehiclesProvider =
     FutureProvider.autoDispose<List<AnalyticsVehicle>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.accessToken));
   final cancel = CancelToken();
   ref.onDispose(() => cancel.cancel());
   return ref.watch(analyticsRepositoryProvider).vehicles(cancel);

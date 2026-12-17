@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_select.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,9 +11,12 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state_widget.dart';
 import '../../../core/widgets/vehicle_card.dart';
+import '../../../core/widgets/load_error_view.dart';
 import '../../auth/application/session_provider.dart';
 import '../application/vehicle_operations_controller.dart';
 import '../domain/vehicle_exit_models.dart';
+import '../domain/request_validation.dart';
+import '../../../core/widgets/validation_dialog.dart';
 
 class RequestVehicleScreen extends ConsumerStatefulWidget {
   const RequestVehicleScreen({super.key});
@@ -31,6 +35,20 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
   int? _driverId;
   int? _requestedById;
   bool _isSubmitting = false;
+  bool _attempted = false;
+  bool _showingErrors = false;
+  Map<String, String> _fieldErrors = {};
+
+  Future<void> _showErrors(List<String> errors) async {
+    if (_showingErrors) return;
+    _showingErrors = true;
+    try {
+      await showValidationDialog(context,
+          title: 'No se puede enviar la solicitud', errors: errors);
+    } finally {
+      _showingErrors = false;
+    }
+  }
 
   @override
   void dispose() {
@@ -39,16 +57,20 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    if (_departureAt.isBefore(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content:
-                Text('La fecha de salida no puede ser menor a la actual.')),
-      );
+    if (_isSubmitting || _showingErrors) return;
+    final errors = validateVehicleRequest(
+        vehicleId: _vehicleId,
+        driverId: _driverId,
+        requesterId: _requestedById,
+        departureAt: _departureAt,
+        reason: _reasonController.text);
+    setState(() {
+      _attempted = true;
+      _fieldErrors = errors;
+    });
+    _formKey.currentState!.validate();
+    if (errors.isNotEmpty) {
+      await _showErrors(errors.values.toList());
       return;
     }
 
@@ -77,9 +99,13 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(formatAppError(error))),
-      );
+      setState(() {
+        _fieldErrors = validationFieldErrors(error);
+        _isSubmitting = false;
+      });
+      await _showErrors(validationErrors(error).isNotEmpty
+          ? validationErrors(error)
+          : [formatAppError(error)]);
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -113,6 +139,9 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
 
           return Form(
             key: _formKey,
+            autovalidateMode: _attempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth >= 900;
@@ -127,12 +156,13 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 20),
-                        DropdownButtonFormField<int>(
+                        AppSelect<int>(
                           isExpanded: true,
                           itemHeight: null,
                           value: _vehicleId,
-                          decoration:
-                              const InputDecoration(labelText: 'Vehiculo'),
+                          decoration: InputDecoration(
+                              labelText: 'Vehículo',
+                              errorText: _fieldErrors['vehiculo_id']),
                           items: data.vehicles
                               .map(
                                 (vehicle) => DropdownMenuItem<int>(
@@ -141,8 +171,10 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
                                 ),
                               )
                               .toList(growable: false),
-                          onChanged: (value) =>
-                              setState(() => _vehicleId = value),
+                          onChanged: (value) => setState(() {
+                            _vehicleId = value;
+                            _fieldErrors.remove('vehiculo_id');
+                          }),
                           validator: (value) =>
                               value == null ? 'Selecciona un vehiculo.' : null,
                         ),
@@ -154,12 +186,13 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
                           ),
                         ],
                         const SizedBox(height: 16),
-                        DropdownButtonFormField<int>(
+                        AppSelect<int>(
                           isExpanded: true,
                           itemHeight: null,
                           value: _driverId,
-                          decoration:
-                              const InputDecoration(labelText: 'Chofer'),
+                          decoration: InputDecoration(
+                              labelText: 'Chofer',
+                              errorText: _fieldErrors['chofer_id']),
                           items: data.users
                               .map(
                                 (user) => DropdownMenuItem<int>(
@@ -168,18 +201,21 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
                                 ),
                               )
                               .toList(growable: false),
-                          onChanged: (value) =>
-                              setState(() => _driverId = value),
+                          onChanged: (value) => setState(() {
+                            _driverId = value;
+                            _fieldErrors.remove('chofer_id');
+                          }),
                           validator: (value) =>
                               value == null ? 'Selecciona un chofer.' : null,
                         ),
                         const SizedBox(height: 16),
-                        DropdownButtonFormField<int>(
+                        AppSelect<int>(
                           isExpanded: true,
                           itemHeight: null,
                           value: _requestedById,
-                          decoration: const InputDecoration(
-                              labelText: 'Solicitado por'),
+                          decoration: InputDecoration(
+                              labelText: 'Solicitante',
+                              errorText: _fieldErrors['solicitado_por']),
                           items: data.users
                               .map(
                                 (user) => DropdownMenuItem<int>(
@@ -188,8 +224,10 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
                                 ),
                               )
                               .toList(growable: false),
-                          onChanged: (value) =>
-                              setState(() => _requestedById = value),
+                          onChanged: (value) => setState(() {
+                            _requestedById = value;
+                            _fieldErrors.remove('solicitado_por');
+                          }),
                           validator: (value) => value == null
                               ? 'Selecciona quien solicita el vehiculo.'
                               : null,
@@ -207,13 +245,20 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
                             icon: const Icon(Icons.edit_calendar_outlined),
                           ),
                         ),
+                        if (_fieldErrors['fecha_salida'] != null)
+                          Text(_fieldErrors['fecha_salida']!,
+                              style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error)),
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: _reasonController,
                           minLines: 2,
                           maxLines: 4,
-                          decoration:
-                              const InputDecoration(labelText: 'Motivo'),
+                          decoration: InputDecoration(
+                              labelText: 'Motivo',
+                              errorText: _fieldErrors['motivo']),
+                          onChanged: (_) =>
+                              setState(() => _fieldErrors.remove('motivo')),
                           validator: (value) {
                             final text = value?.trim() ?? '';
                             if (text.isEmpty) {
@@ -234,25 +279,25 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
                   if (selectedVehicle != null)
                     VehicleCard(
                       vehicle: selectedVehicle,
-                      subtitle: 'Unidad seleccionada para esta salida',
+                      subtitle: 'Unidad seleccionada',
                     ),
                   if (selectedVehicle != null)
                     _InfoAlertCard(
-                      title: 'Estado del vehiculo',
+                      title: 'Documentación',
                       message: selectedVehicle.isDocumentationComplete
-                          ? 'Documentacion completa. El vehiculo puede asignarse.'
+                          ? 'Completa. Unidad disponible para asignar.'
                           : 'Documentacion ${selectedVehicle.documentationStatus}. No debe asignarse.',
                       isSuccess: selectedVehicle.isDocumentationComplete,
                     ),
                   if (selectedDriver != null)
                     _InfoAlertCard(
-                      title: 'Validacion de chofer',
+                      title: 'Licencia del chofer',
                       message: _driverMessage(selectedDriver, _departureAt),
                       isSuccess: selectedDriver.isLicenseValidAt(_departureAt),
                     ),
                   if (selectedRequester != null)
                     _InfoAlertCard(
-                      title: 'Validacion de solicitante',
+                      title: 'Solicitante',
                       message: selectedRequester.canRequestVehicle
                           ? 'Este usuario puede solicitar vehiculos.'
                           : 'Este usuario no tiene permiso para solicitar vehiculos.',
@@ -310,7 +355,11 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
             ),
           );
         },
-        error: (error, _) => Center(child: Text(formatAppError(error))),
+        error: (error, _) => LoadErrorView(
+            error: error,
+            onRetry: () => ref
+                .read(vehicleOperationsControllerProvider.notifier)
+                .refreshData()),
         loading: () => const Center(child: CircularProgressIndicator()),
       ),
     );
@@ -346,6 +395,7 @@ class _RequestVehicleScreenState extends ConsumerState<RequestVehicleScreen> {
         time.hour,
         time.minute,
       );
+      _fieldErrors.remove('fecha_salida');
     });
   }
 

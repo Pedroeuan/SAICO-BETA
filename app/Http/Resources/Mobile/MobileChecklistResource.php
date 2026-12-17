@@ -46,7 +46,7 @@ class MobileChecklistResource extends JsonResource
                 return [
                     'id' => $evidencia->id,
                     'foto' => $evidencia->foto,
-                    'foto_url' => asset('storage/' . $evidencia->foto),
+                    'foto_url' => \Illuminate\Support\Facades\Storage::disk('public')->url($evidencia->foto),
                 ];
             })->values(),
         ];

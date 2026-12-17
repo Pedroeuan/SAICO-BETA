@@ -1,0 +1,4 @@
+# Install only after explicit approval, in an isolated academic virtual environment.
+# pip resolves NumPy, SciPy, Joblib and the plotting dependencies inside that environment.
+scikit-learn>=1.6,<2
+matplotlib>=3.9,<4

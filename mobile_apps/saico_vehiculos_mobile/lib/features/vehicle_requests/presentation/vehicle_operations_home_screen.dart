@@ -6,7 +6,9 @@ import '../../../core/layout/adaptive_page_scaffold.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/detail_widgets.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../../core/widgets/load_error_view.dart';
 import '../../auth/application/session_provider.dart';
 import '../application/vehicle_operations_controller.dart';
 import '../domain/vehicle_exit_models.dart';
@@ -26,14 +28,47 @@ class VehicleOperationsHomeScreen extends ConsumerWidget {
       child: AdaptivePageScaffold(
         title: 'SAICO',
         actions: [
-          TextButton.icon(
+          IconButton(
+              tooltip: 'Actualizar',
+              icon: const Icon(Icons.refresh),
+              onPressed: () => ref
+                  .read(vehicleOperationsControllerProvider.notifier)
+                  .refreshData()),
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            icon: const Icon(Icons.logout),
+            onPressed: session.isLoggingOut
+                ? null
+                : () async {
+                    try {
+                      await ref.read(sessionProvider.notifier).logout();
+                      if (context.mounted) context.go('/login');
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(formatAppError(error))));
+                      }
+                    }
+                  },
+          ),
+          IconButton(
+              tooltip: 'Analítica',
               onPressed: () => context.push('/analytics'),
-              icon: const Icon(Icons.insights),
-              label: const Text('Analítica'))
+              icon: const Icon(Icons.insights))
         ],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (session.connectionError != null)
+              MaterialBanner(
+                  content: const Text(
+                      'No se pudo comprobar la sesión. Comprueba tu conexión.'),
+                  actions: [
+                    TextButton(
+                        onPressed: () =>
+                            ref.read(sessionProvider.notifier).retryProfile(),
+                        child: const Text('Reintentar'))
+                  ]),
             Text('Hola, ${session.userName ?? 'operador'}',
                 style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
@@ -50,11 +85,22 @@ class VehicleOperationsHomeScreen extends ConsumerWidget {
             Expanded(
               child: operationsState.when(
                 data: (data) => TabBarView(children: [
-                  _RequestTab(data: data),
+                  _RequestTab(
+                      data: data,
+                      canFuel: ['Administrador', 'Super Administrador']
+                          .contains(session.currentUser?.role)),
                   _MovementTab(activeExit: data.activeExit),
-                  _HistoryTab(exits: data.exits),
+                  _HistoryTab(
+                      data: data,
+                      onLoadMore: () => ref
+                          .read(vehicleOperationsControllerProvider.notifier)
+                          .loadMore()),
                 ]),
-                error: (error, _) => Center(child: Text(formatAppError(error))),
+                error: (error, _) => LoadErrorView(
+                    error: error,
+                    onRetry: () => ref
+                        .read(vehicleOperationsControllerProvider.notifier)
+                        .refreshData()),
                 loading: () => const Center(child: CircularProgressIndicator()),
               ),
             ),
@@ -81,8 +127,9 @@ class VehicleOperationsHomeScreen extends ConsumerWidget {
 }
 
 class _RequestTab extends StatelessWidget {
-  const _RequestTab({required this.data});
+  const _RequestTab({required this.data, this.canFuel = false});
   final VehicleOperationsState data;
+  final bool canFuel;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +137,20 @@ class _RequestTab extends StatelessWidget {
     return ListView(
       key: const PageStorageKey('request-tab'),
       children: [
+        if (canFuel) ...[
+          ActionTile(
+              title: 'Combustible',
+              subtitle: 'Cargas e historial',
+              icon: Icons.local_gas_station,
+              onTap: () => context.push('/fuel')),
+          const SizedBox(height: 12),
+          ActionTile(
+              title: 'Predicciones',
+              subtitle: 'Consulta académica',
+              icon: Icons.science_outlined,
+              onTap: () => context.push('/academic-fuel')),
+          const SizedBox(height: 12),
+        ],
         AppCard(
             child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,18 +163,21 @@ class _RequestTab extends StatelessWidget {
                 ? 'Tienes una salida activa. Finalízala antes de solicitar otro vehículo.'
                 : '${data.vehicles.length} vehículos disponibles'),
             const SizedBox(height: 20),
-            AppButton(
-              icon: hasActiveExit ? Icons.swap_horiz : Icons.add,
-              label:
-                  hasActiveExit ? 'Ir a salida y entrada' : 'Nueva solicitud',
-              onPressed: () {
-                if (hasActiveExit) {
-                  DefaultTabController.of(context).animateTo(1);
-                } else {
-                  context.push('/request');
-                }
-              },
-            ),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(
+                  icon: hasActiveExit ? Icons.swap_horiz : Icons.add,
+                  label: hasActiveExit
+                      ? 'Ir a salida y entrada'
+                      : 'Nueva solicitud',
+                  onPressed: () {
+                    if (hasActiveExit) {
+                      DefaultTabController.of(context).animateTo(1);
+                    } else {
+                      context.push('/request');
+                    }
+                  },
+                )),
           ],
         )),
       ],
@@ -150,10 +214,10 @@ class _MovementTab extends StatelessWidget {
               Text(exit.vehicleLabel,
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
-              Text('Chofer: ${exit.driverName}'),
+              DetailField(label: 'Chofer', value: exit.driverName),
               if (exit.departureAtLabel != null) ...[
                 const SizedBox(height: 6),
-                Text('Salida: ${exit.departureAtLabel}'),
+                DetailField(label: 'Salida', value: exit.departureAtLabel!),
               ],
               const SizedBox(height: 16),
               AppButton(
@@ -192,16 +256,33 @@ class _MovementTab extends StatelessWidget {
 }
 
 class _HistoryTab extends StatelessWidget {
-  const _HistoryTab({required this.exits});
-  final List<VehicleExitSummary> exits;
+  const _HistoryTab({required this.data, required this.onLoadMore});
+  final VehicleOperationsState data;
+  final VoidCallback onLoadMore;
 
   @override
   Widget build(BuildContext context) {
+    final exits = data.exits;
     return ListView.separated(
       key: const PageStorageKey('history-tab'),
-      itemCount: exits.isEmpty ? 1 : exits.length,
+      itemCount: exits.isEmpty ? 1 : exits.length + 1,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
+        if (exits.isNotEmpty && index == exits.length) {
+          return Column(children: [
+            if (data.loadMoreError != null)
+              Text(formatAppError(data.loadMoreError!)),
+            if (data.isLoadingMore)
+              const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CircularProgressIndicator())
+            else if (data.hasMore)
+              AppButton(
+                  label:
+                      data.loadMoreError == null ? 'Cargar más' : 'Reintentar',
+                  onPressed: onLoadMore),
+          ]);
+        }
         if (exits.isEmpty) {
           return const AppCard(
               child: Column(
@@ -226,7 +307,9 @@ class _HistoryTab extends StatelessWidget {
             _SectionTitle(
                 icon: Icons.directions_car_outlined, text: exit.vehicleLabel),
             const SizedBox(height: 8),
-            Text('${exit.folio} · ${exit.driverName}'),
+            Text('${exit.folio} · ${exit.driverName}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 8),
             Wrap(spacing: 12, runSpacing: 8, children: [
               StatusBadge(label: exit.status),

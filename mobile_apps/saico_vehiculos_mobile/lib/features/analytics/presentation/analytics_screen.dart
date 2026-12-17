@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_select.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/layout/adaptive_page_scaffold.dart';
@@ -6,6 +7,7 @@ import '../../../core/network/network_error_formatter.dart';
 import '../../../core/widgets/app_card.dart';
 import '../data/analytics_repository.dart';
 import 'monthly_chart.dart';
+import 'quality_panel.dart';
 
 class AnalyticsScreen extends ConsumerStatefulWidget {
   const AnalyticsScreen({super.key});
@@ -88,7 +90,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               data: (data) => TabBarView(children: [
                 _Summary(report: data),
                 _Trend(report: data),
-                _Quality(report: data),
+                QualityPanel(report: data),
               ]),
             )),
           ]),
@@ -135,8 +137,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                 }),
                             const SizedBox(height: 12),
                             ref.watch(analyticsVehiclesProvider).when(
-                                  data: (options) =>
-                                      DropdownButtonFormField<int>(
+                                  data: (options) => AppSelect<int>(
                                     value: options.any(
                                             (v) => v.id == _filter.vehicleId)
                                         ? _filter.vehicleId
@@ -207,7 +208,7 @@ class _Summary extends StatelessWidget {
     final cards = <Widget>[
       _Metric(
           icon: Icons.timer_outlined,
-          label: 'Tiempo real declarado',
+          label: 'Tiempo declarado',
           value: operational['valor'] == null
               ? 'Sin datos'
               : '${_number((operational['valor'] as num) / 60, decimals: 2)} h',
@@ -215,7 +216,7 @@ class _Summary extends StatelessWidget {
               '${_number(operational['registros_validos'])} salidas con horas válidas'),
       _Metric(
           icon: Icons.fact_check_outlined,
-          label: 'Cobertura de horas reales',
+          label: 'Cobertura de horas declaradas',
           coverage: operationalCoverage['valor'] as num?,
           value: operationalCoverage['valor'] == null
               ? 'Sin datos'
@@ -225,23 +226,26 @@ class _Summary extends StatelessWidget {
       _Metric(
           icon: Icons.route,
           label: 'Salidas',
-          value: _number(report.metric('salidas_total')['valor'])),
+          value: _number(report.metric('salidas_total')['valor']),
+          detail: 'Registros con los filtros aplicados'),
       _Metric(
           icon: Icons.check_circle_outline,
           label: 'Finalizadas',
-          value: _number(report.metric('salidas_finalizadas')['valor'])),
+          value: _number(report.metric('salidas_finalizadas')['valor']),
+          detail: 'Con estado finalizado'),
       _Metric(
           icon: Icons.directions_car_outlined,
           label: 'Activas',
-          value: _number(report.metric('salidas_activas')['valor'])),
+          value: _number(report.metric('salidas_activas')['valor']),
+          detail: 'Con estado activo'),
       _Metric(
           icon: Icons.speed,
-          label: 'Kilómetros',
+          label: 'Kilómetros válidos',
           value: km['valor'] == null
               ? 'Sin datos'
               : '${_number(km['valor'], decimals: 1)} km',
           detail:
-              '${_number(km['registros_validos'])} válidos · ${_number(km['registros_excluidos'])} excluidos'),
+              '${_number(km['registros_validos'])} válidos · ${_number(km['registros_excluidos'])} excluidos. Diferencias de odómetro con pares válidos.'),
       _Metric(
           icon: Icons.schedule,
           label: 'Intervalo administrativo',
@@ -249,7 +253,7 @@ class _Summary extends StatelessWidget {
               ? 'Sin datos'
               : '${_number((duration['valor'] as num) / 60, decimals: 2)} h',
           detail:
-              '${_number(duration['registros_validos'])} válidos · ${_number(duration['registros_excluidos'])} excluidos'),
+              '${_number(duration['registros_validos'])} válidos · ${_number(duration['registros_excluidos'])} excluidos. De salida registrada a cierre, no tiempo real de viaje.'),
       _Metric(
           icon: Icons.checklist,
           label: 'Cobertura de checklists',
@@ -285,7 +289,7 @@ class _Summary extends StatelessWidget {
       if ((operational['intervalos_mayores_24h'] as num? ?? 0) > 0)
         AppCard(
             child: Text(
-                '${operational['intervalos_mayores_24h']} duraciones reales superan 24 horas; revisar su captura. Estan incluidas en el promedio.')),
+                '${operational['intervalos_mayores_24h']} intervalos declarados superan 24 horas; revisar su captura. Están incluidos en el promedio.')),
       const _IndicatorInfo(),
       if (duration['requiere_revision'] == true)
         AppCard(
@@ -368,67 +372,11 @@ class _IndicatorInfo extends StatelessWidget {
                     child: SingleChildScrollView(
                   padding: EdgeInsets.all(24),
                   child: Text(
-                      'Tiempo real declarado: horas capturadas por el usuario.\n\n'
+                      'Tiempo declarado: horas capturadas por el usuario, no una medición física confirmada.\n\n'
                       'Intervalo administrativo: salida registrada a cierre; no representa el tiempo real de viaje.\n\n'
-                      'Cobertura de horas reales: finalizadas con horas reales válidas.\n\n'
+                      'Cobertura de horas declaradas: finalizadas con horas capturadas válidas, no certificadas por medición.\n\n'
                       'Cobertura de checklists: finalizadas con ambos formularios; no garantiza campos completos.\n\n'
                       'El periodo se aplica a la salida programada. Los valores ausentes se muestran como Sin datos.'),
                 ))),
       );
-}
-
-class _Quality extends StatelessWidget {
-  const _Quality({required this.report});
-  final AnalyticsReport report;
-  @override
-  Widget build(BuildContext context) => ListView(children: [
-        Text('Revisión de datos',
-            style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        const Text(
-            'Una salida puede tener varias alertas. Los conteos no se suman como salidas distintas.'),
-        const SizedBox(height: 16),
-        if (report.issues.isEmpty)
-          Text(report.isEmpty
-              ? 'No hay registros para revisar.'
-              : 'Sin alertas en los controles aplicados.'),
-        ...report.issues.entries.map((entry) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AppCard(
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  const Icon(Icons.info_outline),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(
-                          '${_issueLabel(entry.key)}: ${_number(entry.value)}')),
-                ])))),
-      ]);
-}
-
-String _issueLabel(String code) {
-  const labels = {
-    'duracion_mayor_24h_revisar': 'Intervalos mayores a 24 horas',
-    'duracion_no_positiva': 'Duraciones cero o negativas',
-    'activa_mayor_30_dias': 'Salidas activas por más de 30 días',
-    'solicitud_registrada_despues_de_salida':
-        'Solicitudes registradas después de la salida',
-    'duracion_guardada_difiere': 'Duración guardada distinta de las fechas',
-    'duracion_guardada_ausente_o_invalida': 'Duración guardada sin dato válido',
-    'fecha_creacion_ausente_o_invalida': 'Fecha de solicitud inválida',
-    'fecha_salida_ausente_o_invalida': 'Fecha de salida inválida',
-    'fecha_regreso_ausente_o_invalida': 'Fecha de regreso inválida',
-    'fecha_regreso_invalida': 'Fecha de regreso inválida',
-    'fecha_salida_futura': 'Fechas de salida futuras',
-    'fecha_regreso_futura': 'Fechas de regreso futuras',
-    'activa_con_regreso': 'Salidas activas con regreso registrado',
-    'kilometraje_decreciente': 'Kilometraje de regreso menor al de salida',
-    'kilometraje_sin_cambio': 'Kilometraje sin cambio',
-    'vehiculo_inexistente': 'Vehículo no encontrado',
-    'chofer_inexistente': 'Chofer no encontrado',
-    'solicitante_inexistente': 'Solicitante no encontrado',
-    'estado_desconocido': 'Estado de salida no reconocido',
-  };
-  return labels[code] ?? code.replaceAll('_', ' ');
 }

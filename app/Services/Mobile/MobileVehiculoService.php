@@ -46,7 +46,8 @@ class MobileVehiculoService
                 'checklistSalida.condicion',
                 'checklistEntrada.condicion',
             ])
-            ->latest('fecha_salida');
+            ->latest('fecha_salida')
+            ->orderByDesc('salidas_vehiculos.id');
 
         if ($this->canViewAll($user)) {
             return $query;
@@ -148,6 +149,8 @@ class MobileVehiculoService
 
         return DB::transaction(function () use ($salida, $payload) {
             app(\App\Services\Analytics\OperationalTimeService::class)->record($salida, 'salida', $payload['fecha_operativa'] ?? null, 'mobile');
+            $vehicle = $salida->vehiculo()->lockForUpdate()->firstOrFail();
+            MileageValidator::departure((int) $payload['kilometraje'], (int) $vehicle->kilometraje_actual);
             $checklist = SalidaChecklist::create([
                 'salida_vehiculo_id' => $salida->id,
                 'tipo' => 'salida',
@@ -202,11 +205,7 @@ class MobileVehiculoService
             ]);
         }
 
-        if ((int) $payload['kilometraje'] <= $kmSalida) {
-            throw ValidationException::withMessages([
-                'kilometraje' => 'El kilometraje final debe ser mayor al kilometraje de salida.',
-            ]);
-        }
+        MileageValidator::arrival((int) $payload['kilometraje'], $kmSalida);
 
         return DB::transaction(function () use ($salida, $payload, $userId) {
             app(\App\Services\Analytics\OperationalTimeService::class)->record($salida, 'entrada', $payload['fecha_operativa'] ?? null, 'mobile');

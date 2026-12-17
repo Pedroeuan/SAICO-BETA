@@ -26,7 +26,8 @@ class DioInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+      Response<dynamic> response, ResponseInterceptorHandler handler) {
     if (kDebugMode) {
       debugPrint('[RES] ${response.statusCode} ${response.requestOptions.uri}');
     }
@@ -36,8 +37,12 @@ class DioInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (err.response?.statusCode == 401) {
-      _ref.read(sessionProvider.notifier).closeSession();
+    final token = _ref.read(sessionProvider).accessToken;
+    if (err.response?.statusCode == 401 &&
+        token != null &&
+        err.requestOptions.path != '/auth/login' &&
+        err.requestOptions.headers['Authorization'] == 'Bearer $token') {
+      _ref.read(sessionProvider.notifier).closeSession(expired: true);
     }
 
     handler.next(err);

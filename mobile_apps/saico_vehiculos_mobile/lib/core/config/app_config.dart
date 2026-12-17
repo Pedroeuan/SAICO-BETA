@@ -4,7 +4,8 @@ class AppConfig {
   static const String appName = 'SAICO Vehiculos';
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.0.16:8000/api/mobile/v1',
+    // USB/local fallback. Tailscale builds supply API_BASE_URL explicitly.
+    defaultValue: 'http://127.0.0.1:8000/api/mobile/v1',
   );
   static const Duration requestTimeout = Duration(seconds: 30);
   static const bool useMockData = bool.fromEnvironment(

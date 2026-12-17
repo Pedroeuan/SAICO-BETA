@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Development only: HTTP over the private Tailscale network, USB or LAN.
+         This overlay does not enable cleartext traffic in release builds. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

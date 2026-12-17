@@ -28,10 +28,10 @@ void main() {
                   {'mes': '2026-08', 'salidas': 3, 'finalizadas': null},
                 ]))))));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('2026-08'));
-    await tester.tap(find.text('2026-08'));
+    await tester.ensureVisible(find.text('Ago'));
+    await tester.tap(find.text('Ago'));
     await tester.pumpAndSettle();
-    expect(find.text('2026-08 · 3 salidas · Sin datos finalizadas'),
+    expect(find.text('Ago 2026 · 3 salidas · Sin datos finalizadas'),
         findsOneWidget);
     expect(find.text('2026-07'), findsNothing);
     expect(tester.takeException(), isNull);

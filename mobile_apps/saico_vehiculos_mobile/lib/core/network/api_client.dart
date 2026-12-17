@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import 'dio_interceptor.dart';
-import '../../features/auth/application/session_provider.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
@@ -11,10 +10,12 @@ final dioProvider = Provider<Dio>((ref) {
       baseUrl: AppConfig.apiBaseUrl,
       connectTimeout: AppConfig.requestTimeout,
       receiveTimeout: AppConfig.requestTimeout,
+      headers: {'Accept': 'application/json'},
     ),
   );
 
-  ref.watch(sessionProvider);
+  // The interceptor reads the current token for every request. Keep one client
+  // instead of disposing it whenever profile/loading state changes.
   dio.interceptors.add(DioInterceptor(ref));
 
   return dio;

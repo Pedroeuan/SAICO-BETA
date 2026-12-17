@@ -18,6 +18,12 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      elevation: .5,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.line, width: .8),
+      ),
       shadowColor: AppColors.shadow,
       color: backgroundColor,
       clipBehavior: Clip.antiAlias,
