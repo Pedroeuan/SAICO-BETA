@@ -84,11 +84,29 @@
 <br>
 <br>
 <!-- form start -->
-<form role="form">
+<form id="formSeleccionOC" action="{{ route('OC.Generadorcreate') }}" method="GET" role="form">
     <div class="box ">
             <br>
         <div class="box-body">
-        <h3 align="center">Cotizaciones Registradas</h3>
+        <h3 align="center">Selecciona una Cotizacion para Generar la Estimación</h3>
+
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ session('success') }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ $errors->first() }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
             <table id="tablaJs" class="table table-bordered table-striped dt-responsive tablas">
                 <thead>
                     <tr>
@@ -197,12 +215,26 @@
                             <button type="button" class="btn btn-danger btnEliminarOC" idOC="{{$OCS->idOC}}"><i class="fa fa-times" aria-hidden="true"></i></button>
                         </td>--}}
                         <td>
-                            <button type="radio" ></i></button>
+                            <input type="radio"
+                                class="form-check-input radioSeleccionarOC"
+                                name="idOC"
+                                id="radioOC{{ $OCS->idOC }}"
+                                value="{{ $OCS->idOC }}"
+                                title="Seleccionar esta cotización"
+                                aria-label="Seleccionar la cotización {{ $OCS->idOC }}">
                         </td>
                     </tr>
                 @endforeach
             </tbody>
             </table>
+                <p>
+                <p>
+            <div class="container">
+                    <div class="float-right">
+                        <button type="submit" class="btn btn-info bg-primary">Seleccionar y Continuar a la Estimación</button>
+                    </div>
+
+            </div>
         </div>
     </div>
 </form>
@@ -256,6 +288,20 @@ let table = new DataTable('#tablaJs', {
                         "sortDescending": ": activar para ordenar la columna descendente"
                     }
                 }
+});
+
+document.getElementById('formSeleccionOC').addEventListener('submit', function (event) {
+    const seleccionada = document.querySelector('input[name="idOC"]:checked');
+
+    if (!seleccionada) {
+        event.preventDefault();
+        Swal.fire({
+            title: 'Selecciona una cotización',
+            text: 'Debes seleccionar una cotización para continuar con la estimación.',
+            icon: 'warning',
+            confirmButtonText: 'Entendido'
+        });
+    }
 });
 
 

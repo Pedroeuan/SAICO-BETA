@@ -868,6 +868,10 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
 
     /*Ruta de Vista de Selección de OC-index para generador*/ 
     Route::get('/OC/GeneradorOCindex', [GeneradorController::class, 'index'])->name('OC.GeneradorindexOC');
+    /*Ruta de Vista del formulario de estimación*/
+    Route::get('/OC/GeneradorOCcreate', [GeneradorController::class, 'create'])->name('OC.Generadorcreate');
+    /*Ruta de Guardado de la estimación*/
+    Route::post('/OC/GeneradorOCstore', [GeneradorController::class, 'store'])->name('OC.Generadorstore');
 
     /*Ruta de Vista del catálogo de OC*/
     Route::get('/OC/catalogo', [CatalogoOCController::class, 'create'])->name('OC.catalogo');
