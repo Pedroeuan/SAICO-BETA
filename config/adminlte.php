@@ -656,7 +656,7 @@ return [
             ],
 
 
-                // Sidebar Ventas:
+                // Sidebar Ventas:1
                 [
                     'text' => 'Ventas',
                     'icon' => 'fas fa-money-bill-wave',
