@@ -376,6 +376,24 @@ let table = new DataTable('#tablaJs', {
             }
         });
     });
+
+    @if(session('success'))
+        Swal.fire({
+            title: "Listo!",
+            text: @json(session('success')),
+            icon: "success"
+        });
+    @endif
+
+    @if(session('error'))
+        Swal.fire({
+            title: "Error!",
+            text: @json(session('error')),
+            icon: "error"
+        });
+    @endif
 </script>
+
+@include('OC.partials.lineal_ideal_confirm')
 
 @endsection
