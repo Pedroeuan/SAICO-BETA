@@ -81,6 +81,10 @@
     .firma-block input {
         text-align: center;
     }
+
+    #formEstimacion .tablas input.inputForm {
+        text-align: center;
+    }
 </style>
 @endsection
 
