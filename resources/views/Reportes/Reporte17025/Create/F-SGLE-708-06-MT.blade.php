@@ -1,6 +1,6 @@
 @extends('adminlte::page')
 
-@section('title', 'F-SGLE-708-02-PT')
+@section('title', 'F-SGLE-708-06-MT')
 
 {{-- Estilos del formulario --}}
 @push('css')
@@ -73,159 +73,6 @@
         max-height: 200px; /* Ajusta la altura según sea necesario */
         overflow-y: auto;
     }
-    /* Selector de equipos: conserva su ubicación dentro del formulario. */
-    #pt-equipos-medicion
-    .pt-selector {
-        width: 100%;
-        min-width: 0;
-        flex: 1;
-        padding: 18px;
-        border: 1px solid #dbe4ed;
-        border-radius: 14px;
-        background: #fff;
-        box-shadow: 0 5px 18px rgba(28,54,79,.08);
-    }
-    #pt-equipos-medicion
-    .pt-selector > .col-form-label {
-        display: block;
-        text-align: left;
-        font-size: 16px;
-        font-weight: 700;
-        color: #25445e;
-        padding: 0 0 12px;
-    }
-    .pt-equipo-lista {
-        display: grid;
-        grid-template-columns: repeat(3,minmax(0,1fr));
-        gap: 12px;
-        max-height: 340px;
-        overflow: auto;
-        margin-top: 14px;
-        padding: 3px;
-        text-align: left;
-    }
-    .pt-equipo-opcion {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        margin: 0;
-        padding: 16px 14px;
-        border: 1px solid #dce5ee;
-        border-radius: 10px;
-        background: #f8fafc;
-        cursor: pointer;
-        font-weight: 400;
-        min-height: 80px;
-        transition: background .15s,border-color .15s,box-shadow .15s;
-    }
-
-    .pt-equipo-opcion:hover {
-        background: #f0f6fd;
-        border-color: #89b8df;
-        box-shadow: 0 3px 9px #25445e12;
-    }
-    .pt-equipo-opcion.pt-selected {
-        background: #eaf3ff;
-        border-color: #1473bd;
-        box-shadow: 0 0 0 1px #1473bd;
-    }
-    .pt-equipo-opcion input {
-        width: 18px;
-        height: 18px;
-        margin-top: 2px;
-        flex-shrink: 0;
-        accent-color: #0869ad;
-    }
-    .pt-equipo-opcion strong {
-        display: block;
-        color: #29465e;
-        font-size: 13px;
-        font-weight: 600;
-    }
-    .pt-equipo-opcion small {
-        display: block;
-        color: #728396;
-        font-size: 12px;
-        margin-top: 7px;
-        overflow-wrap: anywhere;
-    }
-    .pt-equipo-empty {
-        grid-column: 1 / -1;
-        padding: 22px 12px;
-        color: #728396;
-        font-size: 13px;
-        text-align: center;
-    }
-    #pt-equipos-ayuda {
-        display: block;
-        text-align: left;
-        color: #61758a;
-        margin: 12px 0 0;
-    }
-    #pt-equipos-agregar {
-        display: block;
-        width: 100%;
-        margin-top: 14px !important;
-        padding: 10px 16px;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px #1e7e3420;
-    }
-    #pt-equipos-agregar:disabled {
-        box-shadow: none;
-    }
-    @media (max-width:991px) {
-        .pt-equipo-lista {
-            grid-template-columns: repeat(2,minmax(0,1fr));
-        }
-    }
-    @media (max-width:575px) {
-        .pt-equipo-lista {
-            grid-template-columns: 1fr;
-        }
-    }
-    .pt-equipos-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        cursor: pointer;
-        color: #356695;
-        font-weight: 700;
-        list-style: none;
-        background: #fff;
-        border-color: #dce2e8 !important;
-    }
-    .pt-equipos-toggle::-webkit-details-marker {
-        display: none;
-    }
-    .pt-equipos-toggle > span:not(:first-child) {
-        font-size: 26px;
-        line-height: 1;
-        color: #C04040;
-        font-weight: 700;
-        padding: 6px 14px;
-        background: #fbeeee;
-        border-radius: 6px;
-        border: 1px solid #edcccc;
-    }
-    .pt-selector[open] .pt-toggle-closed,
-    .pt-selector:not([open]) .pt-toggle-open {
-        display: none;
-    }
-    .pt-equipos-toggle:focus-visible {
-        outline: 2px solid #80bdff;
-        outline-offset: 5px;
-    }
-    .pt-equipos-titulo {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-    }
-    .pt-equipos-toggle > .pt-toggle-open,
-    .pt-equipos-toggle > .pt-toggle-closed {
-        margin-left: 24px;
-        flex-shrink: 0;
-    }
     #pt-items-tabla {
         width: 100%;
         table-layout: fixed;
@@ -250,6 +97,44 @@
         min-width: 0;
         padding: 5px 3px;
         font-size: 12px;
+    }
+    #dynamicTable #inputRow th {
+        padding: 4px 3px;
+        vertical-align: middle;
+    }
+    #dynamicTable {
+        width: 1390px !important;
+        min-width: 100%;
+        table-layout: fixed;
+    }
+    #dynamicTable col:nth-child(1) { width: 44px; }
+    #dynamicTable col:nth-child(2) { width: 82px; }
+    #dynamicTable col:nth-child(3) { width: 120px; }
+    #dynamicTable col:nth-child(4) { width: 120px; }
+    #dynamicTable col:nth-child(5) { width: 115px; }
+    #dynamicTable col:nth-child(6) { width: 135px; }
+    #dynamicTable col:nth-child(7), #dynamicTable col:nth-child(8), #dynamicTable col:nth-child(9) { width: 82px; }
+    #dynamicTable col:nth-child(10), #dynamicTable col:nth-child(11) { width: 90px; }
+    #dynamicTable col:nth-child(12) { width: 150px; }
+    #dynamicTable col:nth-child(13) { width: 140px; }
+    #dynamicTable col:nth-child(14) { width: 58px; }
+    #dynamicTable tbody td {
+        padding: 5px;
+        height: 44px;
+    }
+    #dynamicTable tbody td input:not([type="hidden"]) {
+        width: 100%;
+        min-width: 0;
+        min-height: 34px;
+        box-sizing: border-box;
+    }
+    #dynamicTable #inputRow .default-input {
+        width: 100% !important;
+        min-width: 0;
+        box-sizing: border-box;
+        padding-left: 2px;
+        padding-right: 2px;
+        font-size: 11px;
     }
     #pt-items-tabla
     .pt-item-eliminar {
@@ -283,8 +168,8 @@
     }
     .pt-navegacion-form {
         position: fixed;
-        right: 18px;
-        bottom: 26px;
+        top: 454px;
+        right: auto;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -310,19 +195,19 @@
     }
     </style>
     <style>
-        #F-SGLE-708-02-PT .foto-pt-tarjeta {
+        #F-SGLE-708-06-MT .foto-pt-tarjeta {
             border: 1px solid #007bff;
             border-radius: 10px;
             padding: 16px;
             background: #fff;
             margin: 12px 0 20px;
         }
-        #F-SGLE-708-02-PT .foto-pt-cabecera {
+        #F-SGLE-708-06-MT .foto-pt-cabecera {
             margin-bottom: 12px;
             color: #27466b;
             font-weight: 600;
         }
-        #F-SGLE-708-02-PT
+        #F-SGLE-708-06-MT
         .foto-pt-tarjeta
         .image-preview {
             width: 100%;
@@ -338,11 +223,11 @@
             position: relative;
             margin-bottom: 14px;
         }
-        #F-SGLE-708-02-PT .foto-pt-tarjeta .image-preview[hidden],
-        #F-SGLE-708-02-PT .foto-pt-tarjeta .image-preview:empty {
+        #F-SGLE-708-06-MT .foto-pt-tarjeta .image-preview[hidden],
+        #F-SGLE-708-06-MT .foto-pt-tarjeta .image-preview:empty {
             display: none !important;
         }
-        #F-SGLE-708-02-PT .foto-pt-tarjeta .image-preview img {
+        #F-SGLE-708-06-MT .foto-pt-tarjeta .image-preview img {
             width: 100% !important;
             height: 100% !important;
             max-width: 100% !important;
@@ -352,11 +237,11 @@
             border: 0;
             padding: 0;
         }
-        #F-SGLE-708-02-PT .foto-pt-tarjeta textarea {
+        #F-SGLE-708-06-MT .foto-pt-tarjeta textarea {
             min-height: 76px;
             margin-bottom: 14px;
         }
-        #F-SGLE-708-02-PT .foto-pt-acciones {
+        #F-SGLE-708-06-MT .foto-pt-acciones {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
@@ -365,10 +250,10 @@
             padding-top: 12px;
             margin-top: 12px;
         }
-        #F-SGLE-708-02-PT .foto-pt-acciones .btn {
+        #F-SGLE-708-06-MT .foto-pt-acciones .btn {
             margin: 0 !important;
         }
-        #F-SGLE-708-02-PT .foto-pt-acciones [data-anotar-imagen-guardada] {
+        #F-SGLE-708-06-MT .foto-pt-acciones [data-anotar-imagen-guardada] {
             display: inline-flex;
             align-items: center;
             gap: 7px;
@@ -381,19 +266,19 @@
             line-height: 1.3;
             box-shadow: 0 2px 4px rgba(120,85,0,.14);
         }
-        #F-SGLE-708-02-PT .foto-pt-acciones [data-anotar-imagen-guardada]::before {
+        #F-SGLE-708-06-MT .foto-pt-acciones [data-anotar-imagen-guardada]::before {
             content: '\270E';
             font-size: 17px;
             line-height: 1;
         }
-        #F-SGLE-708-02-PT .foto-pt-acciones [data-anotar-imagen-guardada]:hover {
+        #F-SGLE-708-06-MT .foto-pt-acciones [data-anotar-imagen-guardada]:hover {
             background: #eeb300;
         }
-        #F-SGLE-708-02-PT .foto-pt-acciones [data-anotar-imagen-guardada]:focus-visible {
+        #F-SGLE-708-06-MT .foto-pt-acciones [data-anotar-imagen-guardada]:focus-visible {
             outline: 3px solid #805e00;
             outline-offset: 3px;
         }
-        #F-SGLE-708-02-PT .foto-pt-reemplazo {
+        #F-SGLE-708-06-MT .foto-pt-reemplazo {
             flex-basis: 100%;
             font-size: 12px;
             color: #52657b;
@@ -418,7 +303,7 @@
 <section class="content w-100">
     <div class="card w-100 p-3">
         <div class="card-body  w-100">
-            <form id="F-SGLE-708-02-PT" data-anotaciones-fotos data-modo="create" action="{{ route('Reportes_F_SGLE_708_02_PT.store') }}" method="post" enctype="multipart/form-data">
+            <form id="F-SGLE-708-06-MT" data-anotaciones-fotos data-modo="create" action="{{ route('Reportes_F_SGLE_708_06_MT.store') }}" method="post" enctype="multipart/form-data">
                 @if($errors->any())
                     <div class="alert alert-danger" role="alert">
                         <strong>No se pudo guardar el reporte:</strong>
@@ -427,7 +312,7 @@
                 @endif
 
                 @csrf
-                @include('Reportes.PINS.partials.serie-reportes', ['formatoSeriePnd' => 'F-SGLE-708-02-PT'])
+                @include('Reportes.PINS.partials.serie-reportes', ['formatoSeriePnd' => 'F-SGLE-708-06-MT'])
 
                 <div class="row">
                 <button id="preFormBtn" type="button" class="btn btn-warning custom-btn my-2">Rellenar Campos Vacios "---"</button>
@@ -647,44 +532,9 @@
                         </div>
                     </div>
 
-                    <!--***************************************** EQUIPOS DE MEDICIÓN UTILIZADOS  *****************************************-->
-                    <div style="margin-bottom: 2px;"></div>
-                    <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">EQUIPOS DE MEDICIÓN UTILIZADOS</div>
-                    @php
-                        $equiposPt = collect($idsGeneral_EyCs_Equipos ?? [])->where('Tipo', 'EQUIPOS')->unique('idGeneral_EyC');
-                        $certificadosPt = \App\Models\EquiposyConsumibles\certificados::whereIn('idGeneral_EyC', $equiposPt->pluck('idGeneral_EyC'))->get()->keyBy('idGeneral_EyC');
-                        $filasPt = old('Datos_Equipo') !== null
-                            ? old('Datos_Equipo.EQUIPOS_MEDICION', [])
-                            : array_merge(...\App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_02_PTController::paginasEquiposMedicionPt($Datos_Equipo ?? []));
-                        $catalogoPt = $equiposPt->map(fn($e) => ['ID' => (string)$e->idGeneral_EyC, 'DESCRIPCION' => $e->No_economico, 'MARCA' => $e->Marca, 'MODELO' => $e->Modelo, 'NO_SERIE' => $e->Serie, 'NO_CERTIFICADO' => $certificadosPt->get($e->idGeneral_EyC)?->No_certificado])->values();
-                    @endphp
-                        <div class="col-12 mb-3" id="pt-equipos-medicion">
-                        <div class="d-flex justify-content-center mb-3">
-                            <details class="form-group text-center pt-selector w-100" open>
-                                <summary class="pt-equipos-toggle btn btn-light border w-100 p-3 mb-2" style="display:flex; align-items:center; justify-content:space-between; gap:24px;"><span class="pt-equipos-titulo"><i class="fas fa-toolbox" aria-hidden="true"></i><span>Equipos</span></span><span class="pt-toggle-open" aria-label="Ocultar equipos" title="Ocultar equipos">▴</span><span class="pt-toggle-closed" aria-label="Mostrar equipos" title="Mostrar equipos">▾</span></summary>
+                                        @include('Reportes.Reporte17025.Partials.equipos-medicion-paut', ['controladorEquiposMedicionPaut' => \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_06_MTController::class])
 
-                                <select id="pt-equipo-catalogo" aria-label="Equipos disponibles" class="form-select" multiple size="6">
-                                    
-                                    @foreach($equiposPt->sortBy('Nombre_E_P_BP') as $equipo)
-                                        <option value="{{ $equipo->idGeneral_EyC }}">{{ $equipo->Nombre_E_P_BP }} — {{ $equipo->No_economico }} — {{ $equipo->Serie }}</option>
-                                    @endforeach
-                                </select><button type="button" class="btn btn-success mt-2" id="pt-equipos-agregar">Agregar equipos seleccionados</button>
-                            </details>
-                        </div>
-                            <div class="table-responsive">
-                            <table class="table table-bordered table-striped table-sm mb-0">
-                                <thead><tr>
-                                    @foreach(['Descripción', 'Marca', 'Modelo', 'N.º de serie', 'Trazabilidad', 'Referencia', 'N.º de certificado', 'Eliminar'] as $titulo)
-                                        <th scope="col" class="text-center align-middle">{{ $titulo }}</th>
-                                    @endforeach
-                                </tr></thead>
-                                <tbody id="pt-equipos-filas"></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-
-                     <!--***************************************** CONDICIONES DE LA PRUEBA  *****************************************-->
+<!--***************************************** CONDICIONES DE LA PRUEBA  *****************************************-->
                     <div style="margin-bottom: 2px;"></div>
                     <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">CONDICIONES DE LA PRUEBA</div>
                 
@@ -788,6 +638,16 @@
 
                     <div class="col-sm-4">
                         <div class="form-group">
+                            <label class="col-form-label" for="mt-magnetismo-residual">Magnetismo residual:</label>
+                            <input id="mt-magnetismo-residual" type="text" class="form-control inputForm @error('Detalles_Generales.Magnetismo_residual') is-invalid @enderror"
+                                name="Detalles_Generales[Magnetismo_residual]" placeholder="Ejemplo: 0 G"
+                                value="{{ old('Detalles_Generales.Magnetismo_residual') }}">
+                            @error('Detalles_Generales.Magnetismo_residual')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+
+                    <div class="col-sm-4">
+                        <div class="form-group">
                             <label class="col-form-label" for="pt-temperatura-material">Temperatura de la Superficie del Material:</label>
                             <input id="pt-temperatura-material" type="text"
                                 class="form-control  inputForm @error('Detalles_Generales.Temperatura_material') is-invalid @enderror" @error('Detalles_Generales.Temperatura_material') aria-invalid="true" aria-describedby="pt-temperatura-material-error" @enderror
@@ -821,7 +681,7 @@
                     <div class="col-sm-4">
                         <div class="form-group">
                             <label class="col-form-label" for="pt-ensayo-realizado">Ensayo Realizado:</label>
-                            <textarea class="form-control @error('Detalles_Generales.Ensayo_realizado') is-invalid @enderror  is-waning" id="pt-ensayo-realizado" @error('Detalles_Generales.Ensayo_realizado') aria-invalid="true" aria-describedby="pt-ensayo-realizado-error" @enderror name="Detalles_Generales[Ensayo_realizado]" placeholder="Ejemplo: LIQUIDOS PENETRANTES . . .">{{old('Detalles_Generales.Ensayo_realizado')}}</textarea>
+                            <textarea class="form-control @error('Detalles_Generales.Ensayo_realizado') is-invalid @enderror  is-waning" id="pt-ensayo-realizado" @error('Detalles_Generales.Ensayo_realizado') aria-invalid="true" aria-describedby="pt-ensayo-realizado-error" @enderror name="Detalles_Generales[Ensayo_realizado]" placeholder="Ejemplo: PARTÍCULAS MAGNÉTICAS . . .">{{old('Detalles_Generales.Ensayo_realizado')}}</textarea>
                             @error('Detalles_Generales.Ensayo_realizado')
                                     <div id="pt-ensayo-realizado-error" class="invalid-feedback"><span>{{ $message }}</span></div>
                             @enderror
@@ -830,7 +690,7 @@
 
                     <div class="col-sm-4">
                         <div class="form-group">
-                            <label class="col-form-label" for="pt-tipo-metodo">Tipo y Método:</label>
+                            <label class="col-form-label" for="pt-tipo-metodo">Tipo:</label>
                             <input id="pt-tipo-metodo" type="text"
                                 class="form-control  inputForm @error('Detalles_Generales.Tipo_metodo') is-invalid @enderror" @error('Detalles_Generales.Tipo_metodo') aria-invalid="true" aria-describedby="pt-tipo-metodo-error" @enderror
                                 name="Detalles_Generales[Tipo_metodo]" 
@@ -896,7 +756,7 @@
                             '*Este informe es único y exclusivamente válido en su estado original y completo; contando con las firmas de los responsables.',
                             '*Los procedimientos utilizados y resultados obtenidos en esta prueba se basan en el cumplimiento de la norma NMX-EC-17025-IMNC-2018.',
                             '*Los resultados emitidos se relacionan solamente con el ITEM con Id. interno _____ descrito en el presente informe, no aplica a items similares.',
-                            '*Los datos emitidos en este iforme provienen del Reporte de Campo de Líquidos Penetrantes con Folio _______.',
+                            '*Los datos emitidos en este iforme provienen del Reporte de Campo de Partículas Magnéticas con Folio _______.',
                             '*Los datos referentes al ITEM son proporcionados por el cliente y plasmados en el reporte de campo y el informe de ensayo de la misma forma.',
                             '*Los resultados se expresan de acuerdo con la NOM-008-SCFI-NOM-008-SE-2021.',
                             '*La incertidumbre de medida se estima en base a la norma NMX-CH-140-IMNC-2002 "Guía para la evaluación de la incertidumbre de medida en los resultados de las mediciones".',
@@ -985,16 +845,16 @@
                                     <div class="alert alert-info alert-dismissible mb-2">
                                         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                                         <h5><i class="icon fas fa-info"></i> Importante</h5>
-                                        <p>Puedes Seleccionar un penetrante, removedor y un reveleador del menu o escribir directamente</p>
+                                        <p>Selecciona contrastante y partículas del catálogo o captura sus datos directamente.</p>
                                     </div>
 
-                                    <div class="d-flex justify-content-center align-items-centerp-3 mb-2 bg-secondary text-white rounded">PENETRANTES</div>
+                                    <div class="d-flex justify-content-center align-items-centerp-3 mb-2 bg-secondary text-white rounded">CONTRASTANTE</div>
 
                                     <div class="col-sm-50 d-flex justify-content-center">
                                         <div class="form-group text-center">
-                                            <label class="col-form-label" for="consumiblesSelect1">Penetrantes:</label>
+                                            <label class="col-form-label" for="consumiblesSelect1">Contrastante:</label>
                                             <select class="form-select inputForm" name="Consumible1" id="consumiblesSelect1">
-                                            <option value="" selected disabled>Seleccione un Penetrante</option> <!-- Opción por defecto -->
+                                            <option value="" selected disabled>Seleccione un contrastante</option> <!-- Opción por defecto -->
                                                 @foreach($idsGeneral_EyCs_Consumibles as $Consumibles)
                                                     <option value="{{ $Consumibles->idGeneral_EyC }}" @selected((string) old('Consumible1', old('Datos_Equipo.ID_PENETRANTES', '')) === (string) $Consumibles->idGeneral_EyC)
                                                             data-marca="{{ $Consumibles->Marca }}"
@@ -1048,12 +908,8 @@
 
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="pt-tiempo-penetrantes">TIEMPO DE PENETRACIÓN:</label>
-                                            <input id="pt-tiempo-penetrantes" type="text"
-                                                class="form-control  inputForm"
-                                                name="Datos_Equipo[TIEMPO_PENETRANTES]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.TIEMPO_PENETRANTES')}}">
+                                            <label class="col-form-label" for="mt-no-parte-contrastante">No. de parte:</label>
+                                            <input id="mt-no-parte-contrastante" type="text" class="form-control inputForm" name="Datos_Equipo[NO_PARTE_PENETRANTES]" value="{{ old('Datos_Equipo.NO_PARTE_PENETRANTES') }}">
                                         </div>
                                     </div>
 
@@ -1070,7 +926,7 @@
 
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="pt-tipo-penetrantes">TIPO/CLASE/FORMA:</label>
+                                            <label class="col-form-label" for="pt-tipo-penetrantes">TIPO:</label>
                                             <input id="pt-tipo-penetrantes" type="text"
                                                 class="form-control  inputForm"
                                                 name="Datos_Equipo[TIPO_PENETRANTES]"
@@ -1079,13 +935,13 @@
                                         </div>
                                     </div>
 
-                                    <div class="d-flex justify-content-center align-items-centerp-3 mb-2 bg-secondary text-white rounded">REMOVEDOR</div>
+                                    <div class="d-flex justify-content-center align-items-centerp-3 mb-2 bg-secondary text-white rounded">PARTÍCULAS</div>
 
                                     <div class="col-sm-50 d-flex justify-content-center">
                                         <div class="form-group text-center">
-                                            <label class="col-form-label" for="consumiblesSelect2">Removedor:</label>
+                                            <label class="col-form-label" for="consumiblesSelect2">Partículas:</label>
                                             <select class="form-select inputForm" name="Consumible2" id="consumiblesSelect2">
-                                            <option value="" selected disabled>Seleccione un Removedor</option> <!-- Opción por defecto -->
+                                            <option value="" selected disabled>Seleccione partículas</option> <!-- Opción por defecto -->
                                                 @foreach($idsGeneral_EyCs_Consumibles as $Consumibles)
                                                     <option value="{{ $Consumibles->idGeneral_EyC }}" @selected((string) old('Consumible2', old('Datos_Equipo.ID_REMOVEDOR', '')) === (string) $Consumibles->idGeneral_EyC)
                                                             data-marca="{{ $Consumibles->Marca }}"
@@ -1135,12 +991,8 @@
 
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="pt-tiempo-removedor">TIEMPO DE SECADO:</label>
-                                            <input id="pt-tiempo-removedor" type="text"
-                                                class="form-control  inputForm"
-                                                name="Datos_Equipo[TIEMPO_REMOVEDOR]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.TIEMPO_REMOVEDOR')}}">
+                                            <label class="col-form-label" for="mt-no-parte-particulas">No. de parte:</label>
+                                            <input id="mt-no-parte-particulas" type="text" class="form-control inputForm" name="Datos_Equipo[NO_PARTE_REMOVEDOR]" value="{{ old('Datos_Equipo.NO_PARTE_REMOVEDOR') }}">
                                         </div>
                                     </div>
 
@@ -1157,7 +1009,7 @@
 
                                     <div class="col-sm-4">
                                         <div class="form-group">
-                                            <label class="col-form-label" for="pt-tipo-removedor">TIPO/CLASE/FORMA:</label>
+                                            <label class="col-form-label" for="pt-tipo-removedor">TIPO:</label>
                                             <input id="pt-tipo-removedor" type="text"
                                                 class="form-control  inputForm"
                                                 name="Datos_Equipo[TIPO_REMOVEDOR]"
@@ -1166,111 +1018,8 @@
                                         </div>
                                     </div>
 
-                                    <div class="d-flex justify-content-center align-items-centerp-3 mb-2 bg-secondary text-white rounded">REVELADOR</div>
-
-                                    <!-- Select para Reveleador -->
-                                    <div class="col-sm-50 d-flex justify-content-center">
-                                        <div class="form-group text-center">
-                                            <label class="col-form-label" for="consumiblesSelect3">Reveleador:</label>
-                                            <select class="form-select inputForm" name="Consumible3" id="consumiblesSelect3">
-                                            <option value="" selected disabled>Seleccione un Reveleador</option> <!-- Opción por defecto -->
-                                                @foreach($idsGeneral_EyCs_Consumibles as $Consumibles)
-                                                    <option value="{{ $Consumibles->idGeneral_EyC }}" @selected((string) old('Consumible3', old('Datos_Equipo.ID_REVELADOR', '')) === (string) $Consumibles->idGeneral_EyC)
-                                                            data-marca="{{ $Consumibles->Marca }}"
-                                                            data-modelo="{{ $Consumibles->Modelo }}"
-                                                            data-lote="{{ $Consumibles->almacen->Lote }}">
-                                                        {{ $Consumibles->Nombre_E_P_BP }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <input type="hidden" class="form-control  inputForm" id="IDInputC3" name="Datos_Equipo[ID_REVELADOR]" placeholder="" value="{{old('Datos_Equipo.ID_REVELADOR')}}">
-
-                                    <div class="col-sm-4">
-                                        <div class="form-group">
-                                            <label class="col-form-label" for="marcaInputC3">MARCA:</label>
-                                            <input type="text" class="form-control  inputForm"
-                                                id="marcaInputC3"
-                                                name="Datos_Equipo[MARCA_REVELADOR]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.MARCA_REVELADOR')}}">
-                                        </div>
-                                    </div>
-
-                                    <div class="col-sm-4">
-                                        <div class="form-group">
-                                            <label class="col-form-label" for="modeloInputC3">MODELO:</label>
-                                            <input type="text" class="form-control  inputForm"
-                                                id="modeloInputC3"
-                                                name="Datos_Equipo[MODELO_REVELADOR]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.MODELO_REVELADOR')}}">
-                                        </div>
-                                    </div>
-
-                                    <div class="col-sm-4">
-                                        <div class="form-group">
-                                            <label class="col-form-label" for="loteInputC3">LOTE:</label>
-                                            <input type="text" class="form-control  inputForm"
-                                                id="loteInputC3"
-                                                name="Datos_Equipo[LOTE_REVELADOR]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.LOTE_REVELADOR')}}">
-                                        </div>
-                                    </div>
-
-                                    <div class="col-sm-4">
-                                        <div class="form-group">
-                                            <label class="col-form-label" for="pt-tiempo-revelador">TIEMPO DE REVELADO:</label>
-                                            <input id="pt-tiempo-revelador" type="text"
-                                                class="form-control  inputForm"
-                                                name="Datos_Equipo[TIEMPO_REVELADOR]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.TIEMPO_REVELADOR')}}">
-                                        </div>
-                                    </div>
-
-                                    <div class="col-sm-4">
-                                        <div class="form-group">
-                                            <label class="col-form-label" for="pt-metodo-revelador">MÉTODO DE APLICACIÓN:</label>
-                                            <input id="pt-metodo-revelador" type="text"
-                                                class="form-control  inputForm"
-                                                name="Datos_Equipo[METODO_REVELADOR]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.METODO_REVELADOR')}}">
-                                        </div>
-                                    </div>
-
-                                    <div class="col-sm-4">
-                                        <div class="form-group">
-                                            <label class="col-form-label" for="pt-tipo-revelador">TIPO/CLASE/FORMA:</label>
-                                            <input id="pt-tipo-revelador" type="text"
-                                                class="form-control  inputForm"
-                                                name="Datos_Equipo[TIPO_REVELADOR]"
-                                                placeholder=""
-                                                value="{{old('Datos_Equipo.TIPO_REVELADOR')}}">
-                                        </div>
-                                    </div>
-
-                                    <div class="alert alert-secondary d-none" role="alert"></div>
-
                                     <div class="col-sm-12"> 
                                         <hr style="border: none; height: 3px; background-color: rgb(6, 45, 97);">
-                                    </div>
-
-                                    <div class="col-sm-12">
-                                        <div class="form-group">
-                                            <label class="col-form-label" for="pt-material-absorbente">MATERIAL ABSORBENTE:</label>
-                                            <div class="input-group">
-                                                <input id="pt-material-absorbente" type="text"
-                                                    class="form-control  inputForm"
-                                                    name="Datos_Equipo[Material_absorbente]"
-                                                    placeholder="Ejemplo: Trapo. . ."
-                                                    value="{{ old('Datos_Equipo.Material_absorbente') }}">
-                                            </div>
-                                        </div>
                                     </div>
 
                                             <!--***************************************** FIN DATOS DEL EQUIPO *****************************************-->
@@ -1287,6 +1036,11 @@
                                                         <p>La primera fila es para el llenado automatico de cada una de las columnas del formato.</p>
                                                     </div>
                                             <table id="dynamicTable" class="table table-bordered table-striped dt-responsive tablas w-100">
+                                            <colgroup>
+                                                @foreach([44, 82, 120, 120, 115, 135, 82, 82, 82, 90, 90, 150, 140, 58] as $anchoColumnaResultadoPt)
+                                                    <col style="width: {{ $anchoColumnaResultadoPt }}px">
+                                                @endforeach
+                                            </colgroup>
                                             <thead>
                                                 <tr>
                                                     <th rowspan="2" class="text-center align-middle">#</th>
@@ -1708,6 +1462,11 @@
                                                 <!-- Aquí se agregarán dinámicamente los campos -->
                                             </div>
                                         </div>
+                                        <div class="form-group mt-3">
+                                            <label>Observaciones de fotografías por hoja</label>
+                                            <small class="form-text text-muted">Escribe la observación que debe aparecer debajo de las fotos de cada hoja.</small>
+                                            <div id="observacionesFotosHojas" data-observaciones-fotos data-valores='@json(old("observaciones_fotos_hoja", []))'></div>
+                                        </div>
                                         
 
                                         <!-- Modal para recortar la imagen -->
@@ -1771,7 +1530,7 @@
                                         </div>
 
                                         {{-- Selección y vista previa de los documentos del técnico para el QR. --}}
-                                        @include('Reportes.IM.partials.documentos-usuario', ['formatoDocumentos' => 'F-SGLE-708-02-PT'])
+                                        @include('Reportes.IM.partials.documentos-usuario', ['formatoDocumentos' => 'F-SGLE-708-06-MT'])
                                         <div class="container">
                                             <div class="float-right">
                                                 <button type="submit" class="btn btn-info bg-primary">Guardar</button>
@@ -1857,12 +1616,13 @@
         }
     }
 @endphp
-/* Resultados PT: el orden coincide con los encabezados del formulario. */
+/* Resultados MT: el orden coincide con los encabezados del formulario. */
 document.addEventListener('DOMContentLoaded', function () {
     const table = document.getElementById('dynamicTable');
     const body = table.tBodies[0];
     const form = table.closest('form');
     const fields = @json($camposResultadosPt);
+    const quickFillLabels = ['No.', 'Item', 'Junta', 'Ind.', 'Tipo', 'Largo', 'Ancho', 'Ø', 'H.T.', 'D.R.', 'Decl.', 'Long.'];
     const labels = ['No.', 'ITEM', 'No. de Junta', 'No. Indicación', 'Tipo de Indicación', 'Largo', 'Ancho', 'Ø', 'H.T.', 'D.R.', 'Declaración de la Conformidad', 'Longitud Inspeccionada'];
     const initial = @json($resultadosInicialesPt);
     const storageKey = 'pt17025-resultados-' + @json($id ?? 'nuevo');
@@ -1870,8 +1630,9 @@ document.addEventListener('DOMContentLoaded', function () {
     table.querySelectorAll('.default-input').forEach(input => {
         const index = Number(input.dataset.column) - 1;
         input.value = '';
-        input.placeholder = labels[index];
+        input.placeholder = quickFillLabels[index] || labels[index];
         input.setAttribute('aria-label', labels[index]);
+        input.title = labels[index];
         input.addEventListener('input', () => {
             const field = fields[index];
             if (!field) return;
@@ -1881,6 +1642,14 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             serialize();
         });
+    });
+    document.getElementById('preFillBtn').addEventListener('click', function () {
+        body.querySelectorAll('tr:not(.titulo-row):not(.long-row) input:not([type="hidden"])').forEach(input => {
+            if (input.value.trim() !== '') return;
+            input.value = '---';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        serialize();
     });
     let mergeManager = null;
     let currentGroup = 'sin_titulo';
@@ -2050,116 +1819,18 @@ document.addEventListener('DOMContentLoaded', function () {
             $('#consumiblesSelect2').on('change', function() {
                 actualizarInputsC2();
             });
-            
-            function actualizarInputsC3() {
-                var selectedOption = $('#consumiblesSelect3').find('option:selected');
 
-                // En lugar de .data(), usamos .val() porque el ID es el value del option
-                var ID = selectedOption.val() || '';
-                // Extraer los datos de los atributos "data-"
-                var marca = selectedOption.data('marca') || '';
-                var modelo = selectedOption.data('modelo') || '';
-                var lote = selectedOption.data('lote') || '';
-
-                // Rellenar los inputs con los valores obtenidos
-                $('#IDInputC3').val(ID);
-                $('#marcaInputC3').val(marca);
-                $('#modeloInputC3').val(modelo);
-                $('#loteInputC3').val(lote);
-            }
-
-
-            // Evento cuando se cambia la selección en el select
             $('#consumiblesSelect3').on('change', function() {
-                actualizarInputsC3();
+                var selectedOption = $(this).find('option:selected');
+                $('#IDInputC3').val(selectedOption.val() || '');
+                $('#marcaInputC3').val(selectedOption.data('marca') || '');
+                $('#modeloInputC3').val(selectedOption.data('modelo') || '');
+                $('#loteInputC3').val(selectedOption.data('lote') || '');
             });
-
-        });
+});
 
 </script>
 <script src="{{ asset('js/Reportes_CombinacionCeldasAgrupadas.js') }}"></script>
-<!-- Equipos de medición utilizados -->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const tbody = document.getElementById('pt-equipos-filas');
-    const select = document.getElementById('pt-equipo-catalogo');
-    const agregarEquipos = document.getElementById('pt-equipos-agregar');
-    const listaEquipos = document.createElement('div');
-    listaEquipos.className = 'pt-equipo-lista';
-    select.after(listaEquipos);
-    select.hidden = true;
-    const opcionesEquipo = Array.from(select.options).filter(option => option.value);
-    function actualizarListaEquipos() {
-        listaEquipos.replaceChildren();
-        opcionesEquipo.forEach(option => {
-            const label = document.createElement('label');
-            label.className = 'pt-equipo-opcion' + (option.selected ? ' pt-selected' : '');
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox'; checkbox.checked = option.selected;
-            const texto = document.createElement('span');
-            const partes = option.textContent.trim().split(' — ');
-            const nombre = document.createElement('strong'); nombre.textContent = partes[0];
-            const detalle = document.createElement('small'); detalle.textContent = partes.slice(1).join(' · ');
-            texto.append(nombre, detalle); label.append(checkbox, texto);
-            checkbox.addEventListener('change', () => {
-                option.selected = checkbox.checked;
-                label.classList.toggle('pt-selected', checkbox.checked);
-                actualizarContadorEquipos();
-            });
-            listaEquipos.append(label);
-        });
-        if (!listaEquipos.children.length) {
-            const vacio = document.createElement('div'); vacio.className = 'pt-equipo-empty';
-            vacio.textContent = opcionesEquipo.length ? 'No se encontraron equipos con esa búsqueda.' : 'No hay equipos disponibles.';
-            listaEquipos.append(vacio);
-        }
-        actualizarContadorEquipos();
-    }
-    function actualizarContadorEquipos() {
-        const cantidad = select.selectedOptions.length;
-        agregarEquipos.textContent = cantidad ? `Agregar ${cantidad} equipo${cantidad === 1 ? '' : 's'} seleccionado${cantidad === 1 ? '' : 's'}` : 'Selecciona equipos para agregar';
-        agregarEquipos.disabled = cantidad === 0;
-    }
-    actualizarListaEquipos();
-    const catalogo = @json($catalogoPt);
-    let filas = @json(array_values($filasPt));
-    function render() {
-        tbody.replaceChildren();
-        filas.forEach((equipo, index) => {
-            const tr = document.createElement('tr');
-            const id = document.createElement('input');
-            id.type = 'hidden'; id.name = `Datos_Equipo[EQUIPOS_MEDICION][${index}][ID]`; id.value = equipo.ID || '';
-            ['DESCRIPCION','MARCA','MODELO','NO_SERIE','TRAZABILIDA','REFERENCIA','NO_CERTIFICADO'].forEach((campo, column) => {
-                const td = document.createElement('td'); td.className = 'align-middle text-center';
-                const input = document.createElement('input');
-                input.className = 'form-control form-control-sm'; input.style.minWidth = '120px';
-                input.name = `Datos_Equipo[EQUIPOS_MEDICION][${index}][${campo}]`;
-                input.value = equipo[campo] || '';
-                input.setAttribute('aria-label', campo);
-                input.addEventListener('input', () => equipo[campo] = input.value);
-                if (column === 0) td.append(id);
-                input.id = `pt-equipo-${index}-${campo}`;
-                td.append(input); tr.append(td);
-            });
-            const td = document.createElement('td'); td.className = 'align-middle text-center'; const button = document.createElement('button');
-            button.type = 'button'; button.className = 'btn btn-danger btn-sm'; button.textContent = '×'; button.setAttribute('aria-label', 'Eliminar equipo');
-            button.addEventListener('click', () => { filas.splice(index, 1); render(); });
-            td.append(button); tr.append(td); tbody.append(tr);
-        });
-    }
-    document.getElementById('pt-equipos-agregar').addEventListener('click', () => {
-        Array.from(select.selectedOptions).forEach(option => {
-            const equipo = catalogo.find(item => String(item.ID) === option.value);
-            if (equipo && !filas.some(item => String(item.ID) === String(equipo.ID))) filas.push({...equipo, TRAZABILIDA:'', REFERENCIA:''});
-            option.selected = false;
-        });
-        actualizarListaEquipos();
-        render();
-    });
-    render();
-});
-</script>
-
 <!-- Filas de ítems a inspeccionar -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -2217,7 +1888,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 /* Envío de PT: valida el formulario activo y evita bloqueos del manejador genérico. */
 document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('F-SGLE-708-02-PT');
+    const form = document.getElementById('F-SGLE-708-06-MT');
     if (!form) return;
     form.noValidate = true;
     function mostrarErrorGuardado(message, field) {
@@ -2286,7 +1957,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 /* Tarjetas de fotografías PT: diseño de PINS 23, sin títulos ni checks. */
 document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('F-SGLE-708-02-PT');
+    const form = document.getElementById('F-SGLE-708-06-MT');
     if (!form) return;
     const observer = new MutationObserver(organizarFotosPt);
     function organizarFotosPt() {
@@ -2339,7 +2010,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 /* Navegación y vista ampliada de las fotografías. */
 document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('F-SGLE-708-02-PT');
+    const form = document.getElementById('F-SGLE-708-06-MT');
     const navigation = document.createElement('nav'); navigation.className = 'pt-navegacion-form'; navigation.setAttribute('aria-label', 'Navegación del formulario');
     [['↑','Ir al inicio',false],['↓','Ir al final',true]].forEach(([symbol,label,bottom]) => {
         const button = document.createElement('button'); button.type = 'button'; button.textContent = symbol; button.title = label; button.setAttribute('aria-label', label);
@@ -2350,6 +2021,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }); navigation.append(button);
     });
     document.body.append(navigation);
+    function ubicarNavegacion() { const borde = (form.closest('.card') || form).getBoundingClientRect(); navigation.style.left = Math.max(8, Math.min(borde.right + 8, window.innerWidth - 58)) + 'px'; }
+    ubicarNavegacion(); window.addEventListener('resize', ubicarNavegacion);
     const dialog = document.createElement('dialog'); dialog.className = 'pt-foto-visor'; dialog.setAttribute('aria-label', 'Vista ampliada de la imagen');
     const header = document.createElement('div'); header.className = 'pt-visor-cabecera';
     const title = document.createElement('strong'); title.textContent = 'Vista previa de la imagen';
@@ -2365,6 +2038,31 @@ document.addEventListener('DOMContentLoaded', function () {
         image.src = photo.currentSrc || photo.src;
         if (!dialog.open) dialog.showModal();
     });
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const contenedor = document.querySelector('[data-observaciones-fotos]');
+    if (!contenedor) return;
+    let valores = {};
+    try { valores = JSON.parse(contenedor.dataset.valores || '{}') || {}; } catch (_) {}
+    function actualizarObservaciones() {
+        let maximo = 0;
+        document.querySelectorAll('input[name^="imagen_pagina"]').forEach(input => { maximo = Math.max(maximo, Number(input.value) || 1); });
+        Object.keys(valores).forEach(numero => { maximo = Math.max(maximo, Number(numero) || 0); });
+        for (let hoja = 1; hoja <= maximo; hoja++) {
+            if (contenedor.querySelector(`[data-hoja-observacion="${hoja}"]`)) continue;
+            const grupo = document.createElement('div');
+            grupo.className = 'input-group mt-2';
+            grupo.dataset.hojaObservacion = hoja;
+            grupo.innerHTML = `<span class="input-group-text">Hoja ${hoja}</span><textarea class="form-control" name="observaciones_fotos_hoja[${hoja}]" rows="2" placeholder="Observaciones de la hoja ${hoja}"></textarea>`;
+            contenedor.appendChild(grupo);
+            grupo.querySelector('textarea').value = valores[hoja] || valores[String(hoja)] || '';
+        }
+    }
+    actualizarObservaciones();
+    document.addEventListener('input', event => { if (event.target.name?.startsWith('imagen_pagina')) actualizarObservaciones(); });
+    document.addEventListener('change', event => { if (event.target.name?.startsWith('imagen_pagina')) actualizarObservaciones(); });
 });
 </script>
 @endsection

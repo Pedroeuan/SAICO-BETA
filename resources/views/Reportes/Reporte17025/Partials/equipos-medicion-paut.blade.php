@@ -19,11 +19,12 @@
         'NO_SERIE' => (string) ($equipo->Serie ?? ''),
         'NO_CERTIFICADO' => (string) ($certificadosEquiposPaut->get($equipo->idGeneral_EyC)?->No_certificado ?? ''),
     ])->sortBy('NOMBRE')->values();
+    $controladorEquiposMedicionPaut = $controladorEquiposMedicionPaut ?? \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_04_PAUTController::class;
     $filasEquiposPaut = old('Datos_Equipo') !== null
         ? old('Datos_Equipo.EQUIPOS_MEDICION', [])
         : (isset($Datos_Equipo['EQUIPOS_MEDICION'])
             ? (array) $Datos_Equipo['EQUIPOS_MEDICION']
-            : array_merge(...\App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_04_PAUTController::paginasEquiposMedicionPt($Datos_Equipo ?? [])));
+            : array_merge(...$controladorEquiposMedicionPaut::paginasEquiposMedicionPt($Datos_Equipo ?? [])));
     if (!is_array($filasEquiposPaut)) $filasEquiposPaut = [];
 @endphp
 {{-- Estilos exclusivos de los selectores y tarjetas de equipos PAUT. --}}

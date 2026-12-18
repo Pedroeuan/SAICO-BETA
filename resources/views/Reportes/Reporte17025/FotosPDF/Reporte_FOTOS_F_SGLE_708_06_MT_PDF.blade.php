@@ -38,11 +38,11 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
             . '<img class="banda-superior" src="' . $recursosFormatoPt['superior'] . '">'
             . '<img class="logo-aico" src="' . $recursosFormatoPt['aico'] . '">'
             . '<div class="titulo-informe">Informe de Ensayo<br><em>Testing report</em><br>'
-            . '<span>Liquidos Penetrantes</span><br><em>Liquid Penetrant</em></div>'
+            . '<span>Partículas Magnéticas</span><br><em>Magnetic Particle Testing</em></div>'
             . '<img class="logo-ema" src="' . $recursosFormatoPt['ema'] . '">'
             . '<div class="identificacion"><div class="codigo"><div class="numero-pagina-pt">Pág. '
             . $pagina . ' de ' . $totalPaginasPt
-            . '</div>F-SGLE-708-02 (PT) VER. 1</div><div class="numero-box">'
+            . '</div>F-SGLE-708-06 (MT) VER. 1</div><div class="numero-box">'
             . '<div class="numero-label">No. de Informe:<br><em>Number of report:</em></div>'
             . '<div class="numero-informe">' . $escPt($g['No_Reporte'] ?? '')
             . '</div></div></div></div>';
@@ -97,7 +97,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
             $lineas[] = $linea;
         }
         if (count($lineas) * 6.48 > $alto + 0.01) {
-            throw new \RuntimeException("El campo «{$campo}» no cabe en el espacio disponible del informe PT a 6 pt.");
+            throw new \RuntimeException("El campo «{$campo}» no cabe en el espacio disponible del informe MT a 6 pt.");
         }
         $renderizarLinea = function ($linea) use ($fragmentosPt) {
             $html = '';
@@ -116,7 +116,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>F-SGLE-708-02 (PT) — {{ $g['No_Reporte'] ?? '' }}</title>
+    <title>F-SGLE-708-06 (MT) — {{ $g['No_Reporte'] ?? '' }}</title>
     {{-- Bloque de estilos del documento --}}
     <style>
         @page {
@@ -466,6 +466,17 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
         @php
             $paginaPt = $paginaInicialFotosPt + $loop->index;
             $grupoFotoPt = $loop->index;
+            $numeroHojaComentarioFotoPt = max(1, (int) ($fotosPaginaPt[0]['pagina'] ?? ($loop->index + 1)));
+            $observacionesFotosPorHojaPt = $d['OBSERVACIONES_FOTOS'] ?? [];
+            if (is_string($observacionesFotosPorHojaPt)) {
+                $observacionesFotosPorHojaPt = json_decode($observacionesFotosPorHojaPt, true) ?: [];
+            }
+            $observacionHojaFotoPt = $observacionesFotosPorHojaPt[$numeroHojaComentarioFotoPt]
+                ?? $observacionesFotosPorHojaPt[(string) $numeroHojaComentarioFotoPt]
+                ?? $d['Observaciones_Fotos']
+                ?? $d['Observaciones']
+                ?? '';
+            $observacionHojaFotoHtmlPt = $textoFijoP1($observacionHojaFotoPt, 502, 63, 6, 'Observaciones fotográficas de la hoja ' . $numeroHojaComentarioFotoPt);
             $rotulosFotosPt = [];
             $lineasFilasFotosPt = [0, 0];
             for ($iFotoPt = 0; $iFotoPt < 4; $iFotoPt++) {
@@ -479,7 +490,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                 );
             }
             if (array_sum($lineasFilasFotosPt) > 13) {
-                throw new \RuntimeException('Los comentarios fotográficos de esta página PT no caben sin invadir las observaciones o firmas.');
+                throw new \RuntimeException('Los comentarios fotográficos de esta página MT no caben sin invadir las observaciones o firmas.');
             }
         @endphp
         <div class="hoja-pt pagina-fotos-pt">
@@ -535,8 +546,8 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                         </tr>
                     @endfor
                 </table>
-                <div class="seccion">Observaciones <em>(Remarks)</em></div>
-                <div class="observaciones">{!! $textoFijoP1($d['Observaciones_Fotos'] ?? $d['Observaciones'] ?? '', 502, 63, 6, 'Observaciones fotográficas') !!}</div>
+                <div class="seccion">Observaciones de la hoja {{ $numeroHojaComentarioFotoPt }} <em>(Page remarks)</em></div>
+                <div class="observaciones">{!! $observacionHojaFotoHtmlPt !!}</div>
             </div>
             {!! $firmasPt(true) !!}{!! $piePt(4) !!}
         </div>

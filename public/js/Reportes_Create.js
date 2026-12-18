@@ -446,7 +446,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const inputFields = document.querySelectorAll(".default-input");
 
         inputFields.forEach(input => {
-            if (input.closest('#dynamicTable') && document.getElementById('F-SGLE-708-02-PT')) return;
+            const formId = input.closest('form')?.id;
+            if (input.closest('#dynamicTable') && ['F-SGLE-708-02-PT', 'F-SGLE-708-06-MT'].includes(formId)) return;
             input.addEventListener("input", function () {
                 const column = parseInt(input.getAttribute("data-column")); // Aseguramos que sea número
                 if (isNaN(column)) return; // Evitar errores si no es válido

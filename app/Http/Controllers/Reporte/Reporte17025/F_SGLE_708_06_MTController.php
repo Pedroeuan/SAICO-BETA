@@ -45,7 +45,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 /*QR*/
 use Illuminate\Support\Str;
 
-class F_SGLE_708_02_PTController extends Controller
+class F_SGLE_708_06_MTController extends Controller
 {
     private function completarNombreFirmaPt(array $datos): array
     {
@@ -73,7 +73,7 @@ class F_SGLE_708_02_PTController extends Controller
         foreach (['Intensidad' => 'Intensidad_luminosa', 'Codigo_estandar' => 'Codigo_Aplicable', 'Fecha_Ensayo' => 'Fecha'] as $actual => $anterior) {
             if (!array_key_exists($actual, $generales) && array_key_exists($anterior, $generales)) $generales[$actual] = $generales[$anterior];
         }
-        foreach (['Tipo_luz' => 'TIPO_LUZ', 'Intensidad' => 'INTENSIDAD', 'Condicion_superficie' => 'CONDICION_SUPERFICIAL', 'Temperatura_material' => 'TEMPERATURA_PRUEBA'] as $actual => $anterior) {
+        foreach (['Tipo_luz' => 'TIPO_LUZ', 'Intensidad' => 'INTENSIDAD', 'Condicion_superficie' => 'CONDICION_SUPERFICIAL', 'Temperatura_material' => 'TEMPERATURA_PRUEBA', 'Magnetismo_residual' => 'MAGNETISMO_RESIDUAL'] as $actual => $anterior) {
             if (!array_key_exists($actual, $generales)) $generales[$actual] = $equipo[$anterior] ?? '';
         }
         // Los servicios de QR/OS y los PDF anteriores utilizan estos alias.
@@ -81,8 +81,8 @@ class F_SGLE_708_02_PTController extends Controller
         $generales['Codigo_Aplicable'] = $generales['Codigo_estandar'] ?? '';
         $generales['Isometrico_Plano'] = implode(', ', array_filter((array) ($equipo['Isometrico'] ?? ($generales['Isometrico_Plano'] ?? []))));
         $generales['Pieza'] = implode(', ', array_filter((array) ($equipo['Item'] ?? ($generales['Pieza'] ?? []))));
-        foreach (['Folio', 'Cliente', 'Contrato', 'Proyecto', 'Material', 'No_Reporte', 'idSolicitud', 'Orden_Trabajo', 'Partida', 'Lugar', 'Procedimiento', 'Direccion', 'Contacto', 'Trazabilidad', 'Fecha_Recepcion', 'Fecha_Ensayo', 'Fecha_Emision', 'OT_AICO', 'Temperatura_ambiental', 'Irradiancia', 'Ensayo_realizado', 'Tipo_metodo', 'Criterio_aceptacion'] as $clave) $generales[$clave] ??= '';
-        foreach (['TIPO_LUZ' => 'Tipo_luz', 'INTENSIDAD' => 'Intensidad', 'CONDICION_SUPERFICIAL' => 'Condicion_superficie', 'TEMPERATURA_PRUEBA' => 'Temperatura_material'] as $anterior => $actual) {
+        foreach (['Folio', 'Cliente', 'Contrato', 'Proyecto', 'Material', 'No_Reporte', 'idSolicitud', 'Orden_Trabajo', 'Partida', 'Lugar', 'Procedimiento', 'Direccion', 'Contacto', 'Trazabilidad', 'Fecha_Recepcion', 'Fecha_Ensayo', 'Fecha_Emision', 'OT_AICO', 'Temperatura_ambiental', 'Irradiancia', 'Magnetismo_residual', 'Ensayo_realizado', 'Tipo_metodo', 'Criterio_aceptacion'] as $clave) $generales[$clave] ??= '';
+        foreach (['TIPO_LUZ' => 'Tipo_luz', 'INTENSIDAD' => 'Intensidad', 'CONDICION_SUPERFICIAL' => 'Condicion_superficie', 'TEMPERATURA_PRUEBA' => 'Temperatura_material', 'MAGNETISMO_RESIDUAL' => 'Magnetismo_residual'] as $anterior => $actual) {
             $equipo[$anterior] = $generales[$actual] ?? '';
         }
         foreach (['PENETRANTES', 'REMOVEDOR', 'REVELADOR'] as $consumible) {
@@ -112,17 +112,24 @@ class F_SGLE_708_02_PTController extends Controller
     private function normalizarEquiposMedicionPt(array $datos): array
     {
         unset($datos['REQUIERE_EQUIPOS']);
-        $filas = $datos['EQUIPOS_MEDICION'] ?? [];
-        $inventario = general_eyc::with('certificados')->whereIn('idGeneral_EyC', array_column($filas, 'ID'))->get()->keyBy('idGeneral_EyC');
-        $datos['EQUIPOS_MEDICION'] = collect($filas)->unique('ID')->map(function ($fila) use ($inventario) {
-            $equipo = $inventario->get($fila['ID']);
+        $camposEquipoPt = ['DESCRIPCION', 'MARCA', 'MODELO', 'NO_SERIE', 'NO_CERTIFICADO', 'TRAZABILIDA', 'REFERENCIA'];
+        $filas = collect($datos['EQUIPOS_MEDICION'] ?? [])
+            ->filter(fn ($fila) => is_array($fila) && (
+                filled($fila['ID'] ?? null) || collect($camposEquipoPt)->contains(fn ($campo) => filled($fila[$campo] ?? null))
+            ))
+            ->values();
+        $ids = $filas->pluck('ID')->filter(fn ($id) => filled($id))->all();
+        $inventario = general_eyc::with('certificados')->whereIn('idGeneral_EyC', $ids)->get()->keyBy('idGeneral_EyC');
+        $datos['EQUIPOS_MEDICION'] = $filas->map(function ($fila) use ($inventario) {
+            $id = $fila['ID'] ?? '';
+            $equipo = filled($id) ? $inventario->get($id) : null;
             return [
-                'ID' => (string) $equipo->idGeneral_EyC,
-                'DESCRIPCION' => array_key_exists('DESCRIPCION', $fila) ? $fila['DESCRIPCION'] : $equipo->No_economico,
-                'MARCA' => array_key_exists('MARCA', $fila) ? $fila['MARCA'] : $equipo->Marca,
-                'MODELO' => array_key_exists('MODELO', $fila) ? $fila['MODELO'] : $equipo->Modelo,
-                'NO_SERIE' => array_key_exists('NO_SERIE', $fila) ? $fila['NO_SERIE'] : $equipo->Serie,
-                'NO_CERTIFICADO' => array_key_exists('NO_CERTIFICADO', $fila) ? $fila['NO_CERTIFICADO'] : $equipo->certificados?->No_certificado,
+                'ID' => $equipo ? (string) $equipo->idGeneral_EyC : '',
+                'DESCRIPCION' => filled($fila['DESCRIPCION'] ?? null) ? $fila['DESCRIPCION'] : ($equipo->No_economico ?? ''),
+                'MARCA' => filled($fila['MARCA'] ?? null) ? $fila['MARCA'] : ($equipo->Marca ?? ''),
+                'MODELO' => filled($fila['MODELO'] ?? null) ? $fila['MODELO'] : ($equipo->Modelo ?? ''),
+                'NO_SERIE' => filled($fila['NO_SERIE'] ?? null) ? $fila['NO_SERIE'] : ($equipo->Serie ?? ''),
+                'NO_CERTIFICADO' => filled($fila['NO_CERTIFICADO'] ?? null) ? $fila['NO_CERTIFICADO'] : ($equipo->certificados?->No_certificado ?? ''),
                 'TRAZABILIDA' => $fila['TRAZABILIDA'] ?? '',
                 'REFERENCIA' => $fila['REFERENCIA'] ?? '',
             ];
@@ -431,7 +438,7 @@ class F_SGLE_708_02_PTController extends Controller
         $tecnicos = app(\App\Services\DocumentosUsuarioReporte::class)->rutas(
             $ID_TECNICO ? Usuario::find($ID_TECNICO) : null,
             $datosParaCrearQR['Documentos_Usuario'] ?? null,
-            'F-SGLE-708-02-PT',
+            'F-SGLE-708-06-MT',
             $idProcedimiento ? (int) $idProcedimiento : null
         );
 
@@ -478,7 +485,7 @@ class F_SGLE_708_02_PTController extends Controller
         */
 
         $directorioTemporal = storage_path(
-            "app/temp_pdfs/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/" . Str::uuid()
+            "app/temp_pdfs/F_SGLE_708_06_MT/{$Contrato}/{$No_Reporte}/" . Str::uuid()
         );
 
         if (!File::exists($directorioTemporal)) {
@@ -536,7 +543,7 @@ class F_SGLE_708_02_PTController extends Controller
                 $rutaOriginal,
                 $rutaTemporal
             )) {
-                throw new \RuntimeException('No se pudo copiar un anexo del reporte PT.');
+                throw new \RuntimeException('No se pudo copiar un anexo del reporte MT.');
             }
 
             $pdfsTemporales[] = $rutaTemporal;
@@ -563,7 +570,7 @@ class F_SGLE_708_02_PTController extends Controller
             "QR_{$Contrato}_{$No_Reporte}.svg";
 
         $directorioQR = storage_path(
-            "app/public/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/QR_REPORTES"
+            "app/public/Reportes/F_SGLE_708_06_MT/{$Contrato}/{$No_Reporte}/QR_REPORTES"
         );
 
         if (!File::exists($directorioQR)) {
@@ -589,7 +596,7 @@ class F_SGLE_708_02_PTController extends Controller
             );
 
         $rutaQrPublica =
-            "storage/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/QR_REPORTES/"
+            "storage/Reportes/F_SGLE_708_06_MT/{$Contrato}/{$No_Reporte}/QR_REPORTES/"
             . $nombreQR;
 
         /*
@@ -745,7 +752,7 @@ class F_SGLE_708_02_PTController extends Controller
         */
 
         $directorioFinal =
-            "Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/";
+            "Reportes/F_SGLE_708_06_MT/{$Contrato}/{$No_Reporte}/";
 
         $rutaDirectorioFinal = storage_path(
             "app/public/" . $directorioFinal
@@ -767,7 +774,7 @@ class F_SGLE_708_02_PTController extends Controller
         */
 
         $nombreArchivoFinal =
-            "QR_F_SGLE_708_02_PT_{$Contrato}_{$No_Reporte}.pdf";
+            "QR_F_SGLE_708_06_MT_{$Contrato}_{$No_Reporte}.pdf";
 
         $rutaPdfFinal =
             $rutaDirectorioFinal .
@@ -779,7 +786,7 @@ class F_SGLE_708_02_PTController extends Controller
         );
 
         $rutaPdfRelativa =
-            "storage/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/"
+            "storage/Reportes/F_SGLE_708_06_MT/{$Contrato}/{$No_Reporte}/"
             . $nombreArchivoFinal;
 
         /*
@@ -1014,7 +1021,7 @@ class F_SGLE_708_02_PTController extends Controller
 
     }
 
-    public function F_SGLE_708_02_PT_store(Request $request)
+    public function F_SGLE_708_06_MT_store(Request $request)
     {
         $Estatus = "CREADO";
         // Validar los Detalles_Generales
@@ -1059,7 +1066,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.ADICIONES_METODO' => 'nullable|string|max:20000',
             'Datos_Equipo.EQUIPOS_MEDICION' => 'nullable|array|max:50',
             'Datos_Equipo.EQUIPOS_MEDICION.*' => 'array',
-            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['required', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')->where('Tipo', 'EQUIPOS')],
+            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')],
             'Datos_Equipo.EQUIPOS_MEDICION.*.DESCRIPCION' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MARCA' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MODELO' => 'nullable|string|max:2000',
@@ -1084,6 +1091,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Detalles_Generales.Condicion_superficie' => 'nullable|string',
             'Detalles_Generales.Temperatura_ambiental' => 'nullable|string',
             'Detalles_Generales.Irradiancia' => 'nullable|string',
+            'Detalles_Generales.Magnetismo_residual' => 'nullable|string',
             'Detalles_Generales.Temperatura_material' => 'nullable|string',
             /*REFERENCIA Y MÉTODO */
             'Detalles_Generales.Procedimiento' => 'nullable|string',
@@ -1109,6 +1117,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.MARCA_PENETRANTES' => 'nullable|string',
             'Datos_Equipo.MODELO_PENETRANTES' => 'nullable|string',
             'Datos_Equipo.LOTE_PENETRANTES' => 'nullable|string',
+            'Datos_Equipo.NO_PARTE_PENETRANTES' => 'nullable|string|max:255',
             'Datos_Equipo.METODO_PENETRANTES' => 'nullable|string',
             'Datos_Equipo.TIEMPO_PENETRANTES' => 'nullable|string',
 
@@ -1117,6 +1126,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.MARCA_REMOVEDOR' => 'nullable|string',
             'Datos_Equipo.MODELO_REMOVEDOR' => 'nullable|string',
             'Datos_Equipo.LOTE_REMOVEDOR' => 'nullable|string',
+            'Datos_Equipo.NO_PARTE_REMOVEDOR' => 'nullable|string|max:255',
             'Datos_Equipo.METODO_REMOVEDOR' => 'nullable|string',
             'Datos_Equipo.TIEMPO_REMOVEDOR' => 'nullable|string',
 
@@ -1125,6 +1135,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.MARCA_REVELADOR' => 'nullable|string',
             'Datos_Equipo.MODELO_REVELADOR' => 'nullable|string',
             'Datos_Equipo.LOTE_REVELADOR' => 'nullable|string',
+            'Datos_Equipo.NO_PARTE_REVELADOR' => 'nullable|string|max:255',
             'Datos_Equipo.METODO_REVELADOR' => 'nullable|string',
             'Datos_Equipo.TIEMPO_REVELADOR' => 'nullable|string',
             'Datos_Equipo.Material_absorbente' => 'nullable|string',
@@ -1322,6 +1333,10 @@ class F_SGLE_708_02_PTController extends Controller
         if (empty($validatedData['Datos_Equipo']['QR_TOKEN'])) {
             $validatedData['Datos_Equipo']['QR_TOKEN'] = (string) Str::uuid();
         }
+        $validatedData['Datos_Equipo']['OBSERVACIONES_FOTOS'] = array_filter(
+            (array) $request->input('observaciones_fotos_hoja', []),
+            fn ($texto) => trim((string) $texto) !== ''
+        );
         
         // Guardar Detalles_Generales como JSON en la base de datos
         $validatedData['Datos_Equipo']['TABLA_COMBINACION_CONFIG'] = json_encode(
@@ -1572,18 +1587,19 @@ class F_SGLE_708_02_PTController extends Controller
             $imageName = 'imagen_' . bin2hex(random_bytes(16)) . '.png';
 
             // Definir la ruta personalizada
-            $rutaCarpeta = "public/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/Fotos"; /* Ruta personalizada CAMBIAR */
+            $rutaCarpeta = "public/Reportes/F_SGLE_708_06_MT/{$Contrato}/{$No_Reporte}/Fotos"; /* Ruta personalizada CAMBIAR */
             
             // Guardar la imagen en la ruta personalizada
             if (!Storage::put("{$rutaCarpeta}/{$imageName}", $image)) {
-                throw new \RuntimeException('No se pudo guardar la imagen del reporte PT.');
+                throw new \RuntimeException('No se pudo guardar la imagen del reporte MT.');
             }
 
             // Guardar la ruta en el array con su comentario correspondiente
             $imagenesGuardadas[] = [
-                'ruta' => "storage/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/Fotos/{$imageName}", /* Ruta personalizada CAMBIAR */
+                'ruta' => "storage/Reportes/F_SGLE_708_06_MT/{$Contrato}/{$No_Reporte}/Fotos/{$imageName}", /* Ruta personalizada CAMBIAR */
                 'comentario' => $request->comments[$index] ?? null, // Guardar comentario si existe
                 'una_hoja' => $request->imagen_hoja[$index] ?? 0, // 👈 AQUÍ
+                'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
             ];
         }
 
@@ -1616,7 +1632,7 @@ class F_SGLE_708_02_PTController extends Controller
 
         $idPenetrante = $validatedData['Datos_Equipo']['ID_PENETRANTES'];
         $idRemovedor = $validatedData['Datos_Equipo']['ID_REMOVEDOR'];
-        $idRevelador = $validatedData['Datos_Equipo']['ID_REVELADOR'];
+        $idRevelador = $validatedData['Datos_Equipo']['ID_REVELADOR'] ?? null;
 
         $datosParaCrearOS_OC = [
             'idPrueba_Aplica' => $idPrueba_Aplica,
@@ -1657,7 +1673,7 @@ class F_SGLE_708_02_PTController extends Controller
         $contratoSeleccionado = $validatedData['Detalles_Generales']['Contrato'];
         
 
-        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $idReportes, 'F-SGLE-708-02-PT');
+        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $idReportes, 'F-SGLE-708-06-MT');
 
         DB::commit();
         return redirect()->route('indexINS2', ['contratoSeleccionado' => $contratoSeleccionado, 'Proyecto' => $Proyecto]);
@@ -1667,7 +1683,7 @@ class F_SGLE_708_02_PTController extends Controller
         }
     }
 
-    public function F_SGLE_708_02_PT_update(Request $request, $id)
+    public function F_SGLE_708_06_MT_update(Request $request, $id)
     {
         //dd($request->all());
         $Estatus = "ACTUALIZADO";
@@ -1713,7 +1729,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.ADICIONES_METODO' => 'nullable|string|max:20000',
             'Datos_Equipo.EQUIPOS_MEDICION' => 'nullable|array|max:50',
             'Datos_Equipo.EQUIPOS_MEDICION.*' => 'array',
-            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['required', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')->where('Tipo', 'EQUIPOS')],
+            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')],
             'Datos_Equipo.EQUIPOS_MEDICION.*.DESCRIPCION' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MARCA' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MODELO' => 'nullable|string|max:2000',
@@ -1738,6 +1754,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Detalles_Generales.Condicion_superficie' => 'nullable|string',
             'Detalles_Generales.Temperatura_ambiental' => 'nullable|string',
             'Detalles_Generales.Irradiancia' => 'nullable|string',
+            'Detalles_Generales.Magnetismo_residual' => 'nullable|string',
             'Detalles_Generales.Temperatura_material' => 'nullable|string',
             /*REFERENCIA Y MÉTODO */
             'Detalles_Generales.Procedimiento' => 'nullable|string',
@@ -1763,6 +1780,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.MARCA_PENETRANTES' => 'nullable|string',
             'Datos_Equipo.MODELO_PENETRANTES' => 'nullable|string',
             'Datos_Equipo.LOTE_PENETRANTES' => 'nullable|string',
+            'Datos_Equipo.NO_PARTE_PENETRANTES' => 'nullable|string|max:255',
             'Datos_Equipo.METODO_PENETRANTES' => 'nullable|string',
             'Datos_Equipo.TIEMPO_PENETRANTES' => 'nullable|string',
 
@@ -1771,6 +1789,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.MARCA_REMOVEDOR' => 'nullable|string',
             'Datos_Equipo.MODELO_REMOVEDOR' => 'nullable|string',
             'Datos_Equipo.LOTE_REMOVEDOR' => 'nullable|string',
+            'Datos_Equipo.NO_PARTE_REMOVEDOR' => 'nullable|string|max:255',
             'Datos_Equipo.METODO_REMOVEDOR' => 'nullable|string',
             'Datos_Equipo.TIEMPO_REMOVEDOR' => 'nullable|string',
 
@@ -1779,6 +1798,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.MARCA_REVELADOR' => 'nullable|string',
             'Datos_Equipo.MODELO_REVELADOR' => 'nullable|string',
             'Datos_Equipo.LOTE_REVELADOR' => 'nullable|string',
+            'Datos_Equipo.NO_PARTE_REVELADOR' => 'nullable|string|max:255',
             'Datos_Equipo.METODO_REVELADOR' => 'nullable|string',
             'Datos_Equipo.TIEMPO_REVELADOR' => 'nullable|string',
             'Datos_Equipo.Material_absorbente' => 'nullable|string',
@@ -1925,7 +1945,7 @@ class F_SGLE_708_02_PTController extends Controller
         $No_Reporte = $validatedData['Detalles_Generales']['No_Reporte'];
         $idPenetrante = $validatedData['Datos_Equipo']['ID_PENETRANTES'];
         $idRemovedor = $validatedData['Datos_Equipo']['ID_REMOVEDOR'];
-        $idRevelador = $validatedData['Datos_Equipo']['ID_REVELADOR'];
+        $idRevelador = $validatedData['Datos_Equipo']['ID_REVELADOR'] ?? null;
 
         // 1. Obtener los detalles actuales que ya están en la base de datos
         $detallesActuales = json_decode($Reporte->Detalles_Generales, true) ?? [];
@@ -1936,7 +1956,7 @@ class F_SGLE_708_02_PTController extends Controller
             $file = $request->file('Detalles_Generales.Reporte_Firmado');
             $contratoRuta = ArchivosReportePt::componente($Contrato);
             $reporteRuta = ArchivosReportePt::componente($No_Reporte);
-            $rutaBase = "public/Reportes/F_SGLE_708_02_PT/{$contratoRuta}/{$reporteRuta}/Reporte_Firmado";
+            $rutaBase = "public/Reportes/F_SGLE_708_06_MT/{$contratoRuta}/{$reporteRuta}/Reporte_Firmado";
             $nombreArchivo = 'Reporte_Firmado_' . $reporteRuta . '_' . Str::uuid() . '.pdf';
             
             if (!$file->storeAs($rutaBase, $nombreArchivo)) {
@@ -2027,6 +2047,10 @@ class F_SGLE_708_02_PTController extends Controller
         $validatedData['Datos_Equipo']['TABLA_COMBINACION_CONFIG'] = json_encode(
             $this->sanitizarConfiguracionCombinacionTabla($request->input('Tabla_CombinacionConfig', '[]')),
             JSON_UNESCAPED_UNICODE
+        );
+        $validatedData['Datos_Equipo']['OBSERVACIONES_FOTOS'] = array_filter(
+            (array) $request->input('observaciones_fotos_hoja', []),
+            fn ($texto) => trim((string) $texto) !== ''
         );
 
         $Reporte->update([
@@ -2242,7 +2266,7 @@ class F_SGLE_708_02_PTController extends Controller
         // Ruta base para guardar las imágenes
         $contratoRuta = ArchivosReportePt::componente($Contrato);
         $reporteRuta = ArchivosReportePt::componente($No_Reporte);
-        $rutaCarpeta = "public/Reportes/F_SGLE_708_02_PT/{$contratoRuta}/{$reporteRuta}/Fotos";
+        $rutaCarpeta = "public/Reportes/F_SGLE_708_06_MT/{$contratoRuta}/{$reporteRuta}/Fotos";
 
         // Obtener las imágenes existentes
         $existingImages = $request->input('existing_images', []);
@@ -2294,6 +2318,7 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $rutaNueva,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
                     ];
                     $rutasGuardadas[] = $rutaNueva; // Guardar ruta para evitar duplicados
                 }
@@ -2313,6 +2338,7 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $rutaNueva,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
                     ];
                     $rutasGuardadas[] = $rutaNueva;
                 }
@@ -2323,6 +2349,7 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $ruta,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
                     ];
                     $rutasGuardadas[] = $ruta;
                 }
@@ -2350,6 +2377,7 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $rutaNueva,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
                     ];
                     $rutasGuardadas[] = $rutaNueva;
                 }
@@ -2367,18 +2395,18 @@ class F_SGLE_708_02_PTController extends Controller
         $contratoSeleccionado = $validatedData['Detalles_Generales']['Contrato'];
         $Proyecto = $validatedData['Detalles_Generales']['Proyecto'];
 
-        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $id, 'F-SGLE-708-02-PT');
+        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $id, 'F-SGLE-708-06-MT');
 
         return redirect()->route('indexINS2', ['contratoSeleccionado' => $contratoSeleccionado, 'Proyecto' => $Proyecto]);
     }
 
 
-    public function F_SGLE_708_02_PT($id)
+    public function F_SGLE_708_06_MT($id)
     {
         $data = $this->prepararDatosPdfPt($id);
-        $principal = PDF::loadView('Reportes.Reporte17025.PDF.Reporte_F_SGLE_708_02_PT_PDF', $data)
+        $principal = PDF::loadView('Reportes.Reporte17025.PDF.Reporte_F_SGLE_708_06_MT_PDF', $data)
             ->setPaper('letter', 'portrait')->output();
-        $fotografias = PDF::loadView('Reportes.Reporte17025.FotosPDF.Reporte_FOTOS_F_SGLE_708_02_PT_PDF', $data)
+        $fotografias = PDF::loadView('Reportes.Reporte17025.FotosPDF.Reporte_FOTOS_F_SGLE_708_06_MT_PDF', $data)
             ->setPaper('letter', 'portrait')->output();
 
         // Conserva las dimensiones carta originales; no estira los documentos a A4.
@@ -2393,7 +2421,7 @@ class F_SGLE_708_02_PTController extends Controller
                 $pdf->useTemplate($plantilla, 0, 0, $tamano['width'], $tamano['height']);
             }
         }
-        return response($pdf->Output('Reporte_F_SGLE_708_02_PT.PDF', 'S'), 200)
+        return response($pdf->Output('Reporte_F_SGLE_708_06_MT.PDF', 'S'), 200)
             ->header('Content-Type', 'application/pdf');
     }
 
@@ -2402,7 +2430,7 @@ class F_SGLE_708_02_PTController extends Controller
         return '*Este informe es único y exclusivamente válido en su estado original y completo; contando con las firmas de los responsables.
 *Los procedimientos utilizados y resultados obtenidos en esta prueba se basan en el cumplimiento de la norma NMX-EC-17025-IMNC-2018.
 *Los resultados emitidos se relacionan solamente con el ITEM con Id. interno _____ descrito en el presente informe, no aplica a items similares.
-*Los datos emitidos en este iforme provienen del  Reporte de Campo de Líquidos Penetrantes con Folio _______.
+*Los datos emitidos en este iforme provienen del  Reporte de Campo de Partículas Magnéticas con Folio _______.
 *Los datos referentes al ITEM son proporcionados por el cliente y plasmados en el reporte de campo y el informe de ensayo de la misma forma.
 *Los resultados se expresan de acuerdo con la NOM-008-SCFI-NOM-008-SE-2021.
 *La incertidumbre de medida se estima en base a la norma NMX-CH-140-IMNC-2002 "Guía para la evaluación de la incertidumbre de medida en los resultados de las mediciones".
@@ -2536,7 +2564,11 @@ class F_SGLE_708_02_PTController extends Controller
             if (!is_array($foto)) continue;
             $ruta = !empty($foto['ruta']) ? $this->resolvePdfPath($foto['ruta']) : null;
             // Mantiene la posición y el comentario aun si falta físicamente una imagen.
-            $fotos[] = ['path' => $ruta, 'comment' => $foto['comentario'] ?? ''];
+            $fotos[] = [
+                'path' => $ruta,
+                'comment' => $foto['comentario'] ?? '',
+                'pagina' => max(1, (int) ($foto['pagina'] ?? 1)),
+            ];
         }
         // La matriz admite 5 equipos, 10 ítems, 20 resultados y 4 fotografías por página.
         // Los datos adicionales continúan con la misma plantilla, sin descartarlos.
@@ -2545,7 +2577,19 @@ class F_SGLE_708_02_PTController extends Controller
         $paginasTextoHoja2 = self::paginasTextoHoja2Pt($equipo);
         $cantidadHojas2 = count($paginasItems) + ($paginasTextoHoja2[0]['conItems'] ? 0 : count($paginasTextoHoja2));
         [$paginasResultados, $resumenesResultados] = self::paginasResultadosPt($resultados);
-        $paginasFotos = array_chunk($fotos, 4) ?: [[]];
+        $paginasFotos = [];
+        if (collect($fotos)->contains(fn ($foto) => (int) ($foto['pagina'] ?? 1) > 1)) {
+            foreach (collect($fotos)->groupBy(fn ($foto) => (int) ($foto['pagina'] ?? 1))->sortKeys() as $fotosDeHoja) {
+                foreach ($fotosDeHoja->chunk(4) as $bloqueFotos) $paginasFotos[] = $bloqueFotos->values()->all();
+            }
+        } else {
+            $paginasFotos = array_chunk($fotos, 4) ?: [[]];
+            foreach ($paginasFotos as $indiceHojaFotosPt => &$fotosHojaPt) {
+                foreach ($fotosHojaPt as &$fotoHojaPt) $fotoHojaPt['pagina'] = $indiceHojaFotosPt + 1;
+                unset($fotoHojaPt);
+            }
+            unset($fotosHojaPt);
+        }
         $totales = [];
         foreach ($paginasResultados as $pagina) {
             $longitudes = array_map(fn($fila) => $fila['data']['long_inspeccionada'] ?? '', array_filter($pagina, fn($fila) => ($fila['tipo'] ?? '') === 'fila'));

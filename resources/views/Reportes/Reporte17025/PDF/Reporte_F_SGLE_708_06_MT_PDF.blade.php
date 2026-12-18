@@ -1,13 +1,13 @@
 {{-- Preparacion de datos y funciones del documento --}}
 @php
     $datosMedicionHoja2Pt = get_defined_vars();
-    /* Referencia: F-SGLE-708-02 (PT) VER. 1, hojas PAG.1 a PAG.4 del Excel original. */
+    /* Referencia: F-SGLE-708-06 (MT) VER. 1, hojas PAG.1 a PAG.4 del Excel original. */
     $g = $Detalles_Generales ?? [];
     $d = $Datos_Equipo ?? [];
     $soloFotosPt = $soloFotosPt ?? false;
     // Compatibilidad con llamadas que renderizan la plantilla directamente.
     if (!$soloFotosPt && !isset($paginasTextoHoja2Pt)) {
-        $paginasTextoHoja2Pt = \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_02_PTController::paginasTextoHoja2Pt($d);
+        $paginasTextoHoja2Pt = \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_06_MTController::paginasTextoHoja2Pt($d);
         if (!$paginasTextoHoja2Pt[0]['conItems']) {
             $totalPaginasPt += count($paginasTextoHoja2Pt);
         }
@@ -40,7 +40,7 @@
 *La regla de decisión declarada por el laboratorio es; No binaria con zona de seguridad, tomando como referencia ILAC-G8:09/2019 para su selección.
 *La regla de decisión sera aplicada a los resultados de la medicón para determinar si se encuentran fuera o dentro de los criterios de aceptación. 
 *Cuando se menciona en el informe la fecha próxima de la siguiente prueba, es a solicitud del cliente,';
-    $declaracionExcel2Pt = \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_02_PTController::declaracionPredeterminadaPt();
+    $declaracionExcel2Pt = \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_06_MTController::declaracionPredeterminadaPt();
     $piesExcelPt = array (
   1 => 'Asesoría e Inspección en Construcción Costa Fuera S.C.
 Calle 60 Núm. Exterior 75 entre Calle 33 A y Calle 60, Col. Fatima, C.P. 24110, Ciudad del Carmen, Campeche.
@@ -83,7 +83,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
         return $html . '</tr></table>';
     };
     $cabeceraPt = function ($pagina) use ($escPt, $g, $totalPaginasPt, $recursosFormatoPt) {
-        return '<div class="cabecera-pt"><img class="banda-superior" src="' . $recursosFormatoPt['superior'] . '"><img class="logo-aico" src="' . $recursosFormatoPt['aico'] . '"><div class="titulo-informe">Informe de Ensayo<br><em>Testing report</em><br><span>Liquidos Penetrantes</span><br><em>Liquid Penetrant</em></div><img class="logo-ema" src="' . $recursosFormatoPt['ema'] . '"><div class="identificacion"><div class="codigo"><div class="numero-pagina-pt">Pág. ' . $pagina . ' de ' . $totalPaginasPt . '</div>F-SGLE-708-02 (PT) VER. 1</div><div class="numero-box"><div class="numero-label">No. de Informe:<br><em>Number of report:</em></div><div class="numero-informe">' . $escPt($g['No_Reporte'] ?? '') . '</div></div></div></div>';
+        return '<div class="cabecera-pt"><img class="banda-superior" src="' . $recursosFormatoPt['superior'] . '"><img class="logo-aico" src="' . $recursosFormatoPt['aico'] . '"><div class="titulo-informe">Informe de Ensayo<br><em>Testing report</em><br><span>Partículas Magnéticas</span><br><em>Magnetic Particle Testing</em></div><img class="logo-ema" src="' . $recursosFormatoPt['ema'] . '"><div class="identificacion"><div class="codigo"><div class="numero-pagina-pt">Pág. ' . $pagina . ' de ' . $totalPaginasPt . '</div>F-SGLE-708-06 (MT) VER. 1</div><div class="numero-box"><div class="numero-label">No. de Informe:<br><em>Number of report:</em></div><div class="numero-informe">' . $escPt($g['No_Reporte'] ?? '') . '</div></div></div></div>';
     };
     $piePt = function ($hojaExcel) use ($textoPt, $piesExcelPt, $recursosFormatoPt) {
         return '<div class="pie-pt">' . $textoPt($piesExcelPt[$hojaExcel]) . '</div><img class="banda-inferior" src="' . $recursosFormatoPt['inferior'] . '">';
@@ -134,7 +134,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
             $lineas[] = $linea;
         }
         if (count($lineas) * 6.48 > $alto + 0.01) {
-            throw new \RuntimeException("El campo «{$campo}» no cabe en el espacio disponible del informe PT a 6 pt.");
+            throw new \RuntimeException("El campo «{$campo}» no cabe en el espacio disponible del informe MT a 6 pt.");
         }
         $renderizarLinea = function ($linea) use ($fragmentosPt) {
             $html = '';
@@ -154,10 +154,11 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
         $anchoUnidad = $unidad === '' ? 0 : ($unidad === 'µW/cm²' ? 29 : 16);
         $inicioValor = $inicioValor ?? $anchoEtiqueta;
         $anchoValor = $ancho - $inicioValor - $anchoUnidad - 3;
-        $derechaCliente = in_array($es, ['Contacto del cliente', 'Trazabilidad del cliente'], true);
-        $izquierdaCliente = $inicioValor === 48 && in_array($es, ['Nombre', 'Dirección', 'Orden de trabajo', 'Proyecto', 'Partida'], true);
-        $datoAico = in_array($es, ['Contrato', 'Orden de trabajo AICO (OT)'], true);
-        $datoFecha = in_array($es, ['Fecha de recepción', 'Fecha de Ensayo', 'Fecha de emisión'], true);
+        $etiquetaNormalizadaP12 = rtrim(trim($es), ':');
+        $derechaCliente = in_array($etiquetaNormalizadaP12, ['Contacto del cliente', 'Trazabilidad del cliente'], true);
+        $izquierdaCliente = $inicioValor === 48 && in_array($etiquetaNormalizadaP12, ['Nombre', 'Dirección', 'Orden de trabajo', 'Proyecto', 'Partida'], true);
+        $datoAico = in_array($etiquetaNormalizadaP12, ['Contrato', 'Orden de trabajo AICO (OT)'], true);
+        $datoFecha = in_array($etiquetaNormalizadaP12, ['Fecha de recepción', 'Fecha de Ensayo', 'Fecha de emisión'], true);
         $anchoTextoValor = $derechaCliente ? 81 : $anchoValor - 5;
         $altoValor = $derechaCliente ? $alto - 2 : $alto - 1;
         $textoValor = $textoFijoP1($valor, $anchoTextoValor, $datoAico ? PHP_INT_MAX : $altoValor - 1, 6, $es);
@@ -179,7 +180,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>F-SGLE-708-02 (PT) — {{ $g['No_Reporte'] ?? '' }}</title>
+    <title>F-SGLE-708-06 (MT) — {{ $g['No_Reporte'] ?? '' }}</title>
     {{-- Bloque de estilos del documento --}}
     <style>
         /* Página, cabecera y estructura general. */
@@ -718,6 +719,24 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
         .pagina-uno-pt .aico-p12 .texto-ajustado-p1 {
             position:static;
         }
+        .pagina-uno-pt .cliente-abierto-p12 .valor-abierto-p12 .texto-ajustado-p1,
+        .pagina-uno-pt .aico-p12 .valor-abierto-p12 .texto-ajustado-p1 {
+            position:relative !important;
+            top:0;
+        }
+        .pagina-uno-pt .cliente-abierto-p12 .valor-abierto-p12,
+        .pagina-uno-pt .aico-p12 .valor-abierto-p12 {
+            border-bottom:0 !important;
+        }
+        .pagina-uno-pt .cliente-abierto-p12 .valor-abierto-p12::after,
+        .pagina-uno-pt .aico-p12 .valor-abierto-p12::after {
+            content:'';
+            position:absolute;
+            left:0;
+            right:0;
+            bottom:0;
+            border-bottom:0.55pt solid #111;
+        }
         .borde-p12 {
             border:0.6pt solid #111;
         }
@@ -966,6 +985,29 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
         .pagina-dos-pt .items-p12 th, .pagina-dos-pt .consumibles-p12 th {
             background:#d9d9d9;
         }
+        .pagina-dos-pt .consumibles-p12 > .seccion {
+            padding:5pt 2pt;
+            font-size:8pt;
+        }
+        .pagina-dos-pt .consumibles-p12 > .seccion em {
+            font-size:7pt;
+        }
+        .pagina-dos-pt .consumibles-p12 .rejilla thead th {
+            height:30pt;
+            font-style:italic;
+        }
+        .pagina-dos-pt .consumibles-p12 .rejilla thead th.consumible-etiqueta {
+            background:#fff;
+        }
+        .pagina-dos-pt .consumibles-p12 .rejilla tbody th,
+        .pagina-dos-pt .consumibles-p12 .rejilla tbody td {
+            height:22pt;
+            padding:3pt 2pt;
+        }
+        .pagina-dos-pt .consumibles-p12 .rejilla tbody th.consumible-etiqueta {
+            background:#d9d9d9;
+            font-style:normal;
+        }
         .pagina-tres-pt .observaciones {
             min-height:0;
             height:auto;
@@ -1040,20 +1082,20 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
     @foreach($paginasEquiposPt as $equiposPaginaPt)
         @php $paginaPt++; @endphp
         <div class="hoja-pt pagina-uno-pt">
-            {!! $marcaPt !!}{!! str_replace('Liquidos Penetrantes', 'Líquidos Penetrantes', $cabeceraPt($paginaPt)) !!}
+            {!! $marcaPt !!}{!! $cabeceraPt($paginaPt) !!}
             <div class="cuerpo-pt">
                 {{-- PAG.1: campos abiertos y combinaciones de la hoja de referencia. --}}
                 <section class="bloque-p12">
                     <div class="seccion">Datos del cliente <em>(Customer information)</em></div>
                     <div class="cliente-abierto-p12">
-                        {!! $lineaCampoP12('Nombre', 'Name', $valorPt('Cliente'), 5, 0, 333, 96, 18, '', 48) !!}
-                        {!! $lineaCampoP12('Dirección', 'Address', $valorPt('Direccion'), 5, 19, 333, 96, 19, '', 48) !!}
-                        {!! $lineaCampoP12('Orden de trabajo', 'Work Order', $valorPt('Orden_Trabajo'), 5, 38, 333, 96, 19, '', 48) !!}
-                        {!! $lineaCampoP12('Proyecto', 'Project', $valorPt('Proyecto'), 5, 57, 333, 96, 19, '', 48) !!}
-                        {!! $lineaCampoP12('Partida', 'Entry', $valorPt('Partida'), 5, 76, 333, 96, 19, '', 48) !!}
+                        {!! $lineaCampoP12('Nombre:', 'Name', $valorPt('Cliente'), 5, 0, 333, 96, 18, '', 48) !!}
+                        {!! $lineaCampoP12('Dirección:', 'Address', $valorPt('Direccion'), 5, 19, 333, 96, 19, '', 48) !!}
+                        {!! $lineaCampoP12('Orden de trabajo:', 'Work Order', $valorPt('Orden_Trabajo'), 5, 38, 333, 96, 19, '', 48) !!}
+                        {!! $lineaCampoP12('Proyecto:', 'Project', $valorPt('Proyecto'), 5, 57, 333, 96, 19, '', 48) !!}
+                        {!! $lineaCampoP12('Partida:', 'Entry', $valorPt('Partida'), 5, 76, 333, 96, 19, '', 48) !!}
                         <div class="cliente-derecha-p12">
-                            {!! $lineaCampoP12('Contacto del cliente', "Customer's contact", $valorPt('Contacto'), 0, 0, 158, 76, 39) !!}
-                            {!! $lineaCampoP12('Trazabilidad del cliente', 'Customer traceability', $valorPt('Trazabilidad'), 0, 48, 158, 76, 44) !!}
+                            {!! $lineaCampoP12('Contacto del cliente:', "Customer's contact", $valorPt('Contacto'), 0, 20, 158, 76, 39) !!}
+                            {!! $lineaCampoP12('Trazabilidad del cliente:', 'Customer traceability', $valorPt('Trazabilidad'), 0, 48, 158, 76, 44) !!}
                         </div>
                     </div>
                 </section>
@@ -1061,16 +1103,16 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                     <section class="fechas-p12 borde-p12">
                         <div class="seccion">Fechas <em>(Dates)</em></div>
                         <div class="campos-fechas-p12">
-                            {!! $lineaCampoP12('Fecha de recepción', 'Reception date', $fechaPt('Fecha_Recepcion'), 4, 2, 158, 89, 18, '', 65) !!}
-                            {!! $lineaCampoP12('Fecha de Ensayo', 'Test date', $fechaPt('Fecha_Ensayo'), 166, 2, 140, 72, 18, '', 55) !!}
-                            {!! $lineaCampoP12('Fecha de emisión', 'Issue date', $fechaPt('Fecha_Emision'), 4, 24, 158, 89, 19, '', 65) !!}
+                            {!! $lineaCampoP12('Fecha de recepción:', 'Reception date', $fechaPt('Fecha_Recepcion'), 4, 2, 158, 89, 18, '', 65) !!}
+                            {!! $lineaCampoP12('Fecha de Ensayo:', 'Test date', $fechaPt('Fecha_Ensayo'), 166, 2, 140, 72, 18, '', 55) !!}
+                            {!! $lineaCampoP12('Fecha de emisión:', 'Issue date', $fechaPt('Fecha_Emision'), 4, 24, 158, 89, 19, '', 65) !!}
                         </div>
                     </section>
                     <section class="aico-p12 borde-p12">
                         <div class="seccion">Datos AICO <em>(AICO information)</em></div>
                         <div class="campos-fechas-p12">
-                            {!! $lineaCampoP12('Contrato', 'Contract', $valorPt('Contrato'), 4, 1, 187, 74, 18) !!}
-                            {!! $lineaCampoP12('Orden de trabajo AICO (OT)', 'Work Order AICO', $valorPt('OT_AICO'), 4, 20, 187, 74, 40) !!}
+                            {!! $lineaCampoP12('Contrato:', 'Contract', $valorPt('Contrato'), 4, 1, 187, 74, 18) !!}
+                            {!! $lineaCampoP12('Orden de trabajo AICO (OT):', 'Work Order AICO', $valorPt('OT_AICO'), 4, 20, 187, 74, 40) !!}
                         </div>
                     </section>
                 </div>
@@ -1079,7 +1121,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                     {{-- Datos generales e inspeccion --}}
                     <table class="rejilla">
                         @php
-                            $controladorEquiposPt = \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_02_PTController::class;
+                            $controladorEquiposPt = \App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_06_MTController::class;
                             $titulosEquiposPt = ['DESCRIPCION'=>'Descripción', 'MARCA'=>'Marca', 'MODELO'=>'Modelo', 'NO_SERIE'=>'No. de serie', 'TRAZABILIDA'=>'Trazabilidad metrológica', 'REFERENCIA'=>'Referencia', 'NO_CERTIFICADO'=>'No. de certificado'];
                         @endphp
                         <thead>
@@ -1103,24 +1145,25 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                 <section class="bloque-p12">
                     <div class="seccion">Condiciones de la prueba <em>(Test conditions)</em></div>
                     <div class="condiciones-abiertas-p12">
-                        {!! $lineaCampoP12('Lugar de ensayo', 'Testing place', $valorPt('Lugar'), 6, 6, 326, 49, 18, '', null, true) !!}
-                        {!! $lineaCampoP12('Tipo de material', 'Type of material', $valorPt('Material'), 345, 6, 152, 50, 18, '', null, true) !!}
-                        {!! $lineaCampoP12('Tipo de luz', 'Type of light', $valorPt('Tipo_luz'), 6, 31, 140, 38, 23, '', null, true) !!}
-                        {!! $lineaCampoP12('Intensidad luminosa', 'Light intensity', $valorPt('Intensidad'), 156, 31, 174, 58, 23, 'Lx', null, true) !!}
-                        {!! $lineaCampoP12('Condición de la superficie', 'Surface condition', $valorPt('Condicion_superficie'), 345, 31, 152, 74, 23, '', null, true) !!}
-                        {!! $lineaCampoP12('Temperatura ambiental', 'Environment temperature', $valorPt('Temperatura_ambiental'), 6, 52, 162, 76, 26, '°C', null, true) !!}
-                        {!! $lineaCampoP12('Irradiancia', 'Irradiance', $valorPt('Irradiancia'), 181, 52, 134, 36, 26, 'µW/cm²', null, true) !!}
-                        {!! $lineaCampoP12('Temperatura de la superficie del material', 'Surface material temperature', $valorPt('Temperatura_material'), 320, 50, 177, 111, 30, '°C', null, true) !!}
+                        {!! $lineaCampoP12('Lugar de ensayo:', 'Testing place', $valorPt('Lugar'), 6, 6, 326, 49, 18, '', null, true) !!}
+                        {!! $lineaCampoP12('Tipo de material:', 'Type of material', $valorPt('Material'), 345, 6, 152, 50, 18, '', null, true) !!}
+                        {!! $lineaCampoP12('Tipo de luz:', 'Type of light', $valorPt('Tipo_luz'), 6, 31, 140, 38, 23, '', null, true) !!}
+                        {!! $lineaCampoP12('Intensidad luminosa:', 'Light intensity', $valorPt('Intensidad'), 156, 31, 174, 58, 23, 'Lx', null, true) !!}
+                        {!! $lineaCampoP12('Condición de la superficie:', 'Surface condition', $valorPt('Condicion_superficie'), 345, 31, 152, 74, 23, '', null, true) !!}
+                        {!! $lineaCampoP12('Temperatura ambiental:', 'Environment temperature', $valorPt('Temperatura_ambiental'), 6, 52, 122, 78, 26, '°C', null, true) !!}
+                        {!! $lineaCampoP12('Irradiancia:', 'Irradiance', $valorPt('Irradiancia'), 132, 52, 120, 67, 26, 'µW/cm²', null, true) !!}
+                        {!! $lineaCampoP12('Magnetismo residual:', 'Residual magnetism:', $valorPt('Magnetismo_residual'), 256, 52, 120, 76, 26, 'G', null, true) !!}
+                        {!! $lineaCampoP12('Temperatura de superficie:', 'Surface temperature:', $valorPt('Temperatura_material'), 380, 52, 117, 76, 26, '°C ', null, true) !!}
                     </div>
                 </section>
                 <section class="bloque-p12">
                     <div class="seccion">Referencias y Método <em>(References and method)</em></div>
                     <div class="referencias-abiertas-p12">
-                        {!! $lineaCampoP12('Procedimiento', 'procedure', $valorPt('Procedimiento'), 6, 6, 497, 47, 18, '', null, true) !!}
-                        {!! $lineaCampoP12('Ensayo realizado', 'Testing executed', $valorPt('Ensayo_realizado'), 6, 30, 332, 57, 23, '', null, true) !!}
-                        {!! $lineaCampoP12('Tipo y Método', 'Type and Method', $valorPt('Tipo_metodo'), 345, 30, 158, 53, 23, '', null, true) !!}
-                        {!! $lineaCampoP12('Código y/o estándar utilizado', 'Code and/or standard used', $valorPt('Codigo_estandar'), 6, 54, 332, 92, 24, '', null, true) !!}
-                        {!! $lineaCampoP12('Criterio de aceptación', 'Acceptance criteria', $valorPt('Criterio_aceptacion'), 345, 54, 158, 70, 24, '', null, true) !!}
+                        {!! $lineaCampoP12('Procedimiento:', 'procedure', $valorPt('Procedimiento'), 6, 6, 497, 47, 18, '', null, true) !!}
+                        {!! $lineaCampoP12('Ensayo realizado:', 'Testing executed', $valorPt('Ensayo_realizado'), 6, 30, 332, 57, 23, '', null, true) !!}
+                        {!! $lineaCampoP12('Tipo:', 'Type', $valorPt('Tipo_metodo'), 345, 30, 158, 53, 23, '', null, true) !!}
+                        {!! $lineaCampoP12('Código y/o estándar utilizado:', 'Code and/or standard used', $valorPt('Codigo_estandar'), 6, 54, 332, 92, 24, '', null, true) !!}
+                        {!! $lineaCampoP12('Criterio de aceptación:', 'Acceptance criteria', $valorPt('Criterio_aceptacion'), 345, 54, 158, 70, 24, '', null, true) !!}
                     </div>
                 </section>
             </div>
@@ -1145,7 +1188,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
             $itemsPaginaPt = $hoja2Pt['items'];
         @endphp
         <div class="hoja-pt pagina-dos-pt">
-            {!! $marcaPt !!}{!! str_replace('Liquidos Penetrantes', 'Líquidos Penetrantes', $cabeceraPt($paginaPt)) !!}
+            {!! $marcaPt !!}{!! $cabeceraPt($paginaPt) !!}
             <div class="cuerpo-pt">
                 @if(array_key_exists('declaracion', $textoPaginaPt))
                 <section class="bloque-p12">
@@ -1180,25 +1223,32 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                         </tbody>
                     </table>
                 </section>
-                <section class="bloque-p12 consumibles-p12" data-fin-hoja2-pt="1">
+                                <section class="bloque-p12 consumibles-p12" data-fin-hoja2-pt="1">
                     <div class="seccion">Consumibles utilizados <em>(Consumables used)</em></div>
                     <table class="rejilla">
+                        <colgroup>
+                            <col style="width:15%"><col style="width:10%"><col style="width:14%"><col style="width:18%"><col style="width:8%"><col style="width:12%"><col style="width:23%">
+                        </colgroup>
                         <thead><tr>
-                            <th class="diagonal-p12" style="width:15%"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAABaCAYAAAACcWsdAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACcklEQVR4nO3YSW7kMBBFQQro+19Z3rgNuVxSaeCQJCNOwNXDTy7ruiaASJZleRumf7UfAvDOXqRSSmld1yUlwQIa2ovU/0C9EiygmjMr6ohgAUU9jdSWYAHZXT31zhIs4LGcK+qIYAG31IrUlmABp5U69c4SLGBXixV1RLCAX6JFakuwgOan3lmCBROKvKKOCBZMotdIbQkWDGqEQL0SLBjIiJHaEizoXC8f5jkIFnRm9BV1RLCgAzNHakuwIKiZTr2zBAuCsKI+EyxoSKSuESyozKl3n2BBYVZUPoIFBYhUGYIFGQhUHYIFN4lUfYIFF/gwb0uw4IAVFYtgwQuRikuwIDn1eiFYTMmK6pNgMQ2R6p9gMTSn3lgEi6FYUWMTLLonUvMQLLrk1JuTYNEFK4qUBIvARIpXgkUYAsUngkVTIsUVgkV1Psy5S7AozooiF8GiCJGiBMEiG6cepQkWt1lR1CZYXCJStCRYfOTUIwrB4g8riqgEi5SSSNEHwZqUQNEjwZqISNE7wRqcD3NGIliDsaIYmWANQKSYhWB1yqnHjASrE1YUCFZoIgW/CVYwTj3YJ1iNWVFwnmA1IFJwj2BV4tSD5wSrECsK8hOsjEQKyhKsBwQK6hKsi0QK2hGsE3yYQwyC9YYVBTEJ1jeRgvimDpZTD/oyVbCsKOjb8MESKRjHkMFy6sGYhgiWFQVz6DZYIgXz6SZYAgWEDpZIAVvhguXDHNjTPFhWFHBWk2CJFHBHtWA59YCnigXLigJyyxoskQJKehwspx5Qy+VgWVFAK6eCJVJABLvBcuoB0fwEy4oColtSSpYU0IWfhSVQQHRfzQ1obAVHsmMAAAAASUVORK5CYII=" alt=""></th>
-                            <th style="width:13%">Tipo/Clase/Forma</th><th style="width:13%">Marca</th><th style="width:12%">Modelo</th><th style="width:10%">Lote</th><th style="width:17%">Método de aplicación</th><th colspan="2" style="width:20%">Tiempo de aplicación</th>
+                            <th class="consumible-etiqueta"></th>
+                            <th>Tipo</th>
+                            <th>Marca</th>
+                            <th>Modelo</th>
+                            <th>Lote</th>
+                            <th>No. de parte</th>
+                            <th>Método de aplicación</th>
                         </tr></thead>
                         <tbody>
-                            @foreach(['PENETRANTES' => ['Penetrante', 'Tiempo de penetración'], 'REMOVEDOR' => ['Removedor', 'Tiempo de secado'], 'REVELADOR' => ['Revelador', 'Tiempo de revelado']] as $claveConsumiblePt => [$nombreConsumiblePt, $tiempoConsumiblePt])
+                            @foreach(['PENETRANTES' => 'Contrastante', 'REMOVEDOR' => 'Partículas'] as $claveConsumiblePt => $nombreConsumiblePt)
                                 <tr>
-                                    <th>{{ $nombreConsumiblePt }}</th>
-                                    @foreach(['TIPO','MARCA','MODELO','LOTE','METODO'] as $campoConsumiblePt)
-                                        <td>{!! $textoFijoP1($d[$campoConsumiblePt . '_' . $claveConsumiblePt] ?? '', 509.9527 * ['TIPO'=>13,'MARCA'=>13,'MODELO'=>12,'LOTE'=>10,'METODO'=>17][$campoConsumiblePt] / 100 - 5, 20, 6, $nombreConsumiblePt . ': ' . $campoConsumiblePt) !!}</td>
+                                    <th class="consumible-etiqueta">{{ $nombreConsumiblePt }}</th>
+                                    @foreach(['TIPO', 'MARCA', 'MODELO', 'LOTE'] as $campoConsumiblePt)
+                                        <td>{!! $textoFijoP1($d[$campoConsumiblePt . '_' . $claveConsumiblePt] ?? '', 509.9527 * ['TIPO'=>10,'MARCA'=>14,'MODELO'=>18,'LOTE'=>8][$campoConsumiblePt] / 100 - 5, 26, 6, $nombreConsumiblePt . ': ' . $campoConsumiblePt) !!}</td>
                                     @endforeach
-                                    <td class="celda-tiempo-titulo-p12" style="width:12%"><span class="nombre-tiempo-p12">{{ $tiempoConsumiblePt }}</span></td>
-                                    <td class="celda-tiempo-valor-p12" style="width:8%">{!! $textoFijoP1($d['TIEMPO_' . $claveConsumiblePt] ?? '', 35, 12, 6, $tiempoConsumiblePt) !!}</td>
+                                    <td>{!! $textoFijoP1($d['NO_PARTE_' . $claveConsumiblePt] ?? '', 509.9527 * 12 / 100 - 5, 26, 6, $nombreConsumiblePt . ': No. de parte') !!}</td>
+                                    <td>{!! $textoFijoP1($d['METODO_' . $claveConsumiblePt] ?? '', 509.9527 * 23 / 100 - 5, 26, 6, $nombreConsumiblePt . ': Método de aplicación') !!}</td>
                                 </tr>
                             @endforeach
-                            <tr><th colspan="2">Material absorbente</th><td colspan="6">{!! $textoFijoP1($d['Material_absorbente'] ?? '', 360, 12, 6, 'Material absorbente') !!}</td></tr>
                         </tbody>
                     </table>
                 </section>
@@ -1207,9 +1257,59 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
             {!! $firmasPt(true) !!}{!! $piePt(2) !!}
         </div>
     @endforeach
+    @php
+        $configuracionCombinacionesPt = $d['TABLA_COMBINACION_CONFIG'] ?? [];
+        if (is_string($configuracionCombinacionesPt)) {
+            $configuracionCombinacionesPt = json_decode($configuracionCombinacionesPt, true) ?: [];
+        }
+        $filasGrupoVistasPt = [];
+        $combinacionesSpanPaginaPt = [];
+        $combinacionesCeldasOcultasPt = [];
+        $registrarSegmentoCombinadoPt = static function (int $pagina, string $campo, array $segmento) use (&$combinacionesSpanPaginaPt, &$combinacionesCeldasOcultasPt): void {
+            if (count($segmento) < 2) return;
+            $primeraFila = $segmento[0];
+            $indiceInicio = $primeraFila['indice'];
+            $combinacionesSpanPaginaPt[$pagina][$indiceInicio][$campo] = count($segmento);
+            foreach (array_slice($segmento, 1) as $filaCombinada) {
+                $combinacionesCeldasOcultasPt[$pagina][$filaCombinada['indice']][$campo] = true;
+            }
+        };
+        foreach ($paginasResultadosPt as $indicePaginaCombinacionPt => $paginaCombinacionPt) {
+            $filasPaginaGrupoPt = [];
+            foreach ($paginaCombinacionPt as $indiceElementoCombinacionPt => $elementoCombinacionPt) {
+                if (($elementoCombinacionPt['tipo'] ?? '') !== 'fila') continue;
+                $grupoCombinacionPt = (string) ($elementoCombinacionPt['grupo'] ?? 'sin_titulo');
+                $indiceFilaGrupoPt = $filasGrupoVistasPt[$grupoCombinacionPt] ?? 0;
+                $filasGrupoVistasPt[$grupoCombinacionPt] = $indiceFilaGrupoPt + 1;
+                $filasPaginaGrupoPt[$grupoCombinacionPt][] = [
+                    'indice' => $indiceElementoCombinacionPt,
+                    'filaGrupo' => $indiceFilaGrupoPt,
+                ];
+            }
+            foreach ((array) $configuracionCombinacionesPt as $combinacionPt) {
+                if (!is_array($combinacionPt)) continue;
+                $grupoCombinacionPt = (string) ($combinacionPt['groupId'] ?? 'sin_titulo');
+                $campoCombinacionPt = (string) ($combinacionPt['field'] ?? '');
+                $inicioCombinacionPt = max(0, (int) ($combinacionPt['startRow'] ?? -1));
+                $finCombinacionPt = $inicioCombinacionPt + max(2, (int) ($combinacionPt['rowspan'] ?? 0));
+                if ($campoCombinacionPt === '' || empty($filasPaginaGrupoPt[$grupoCombinacionPt])) continue;
+                $segmentoCombinacionPt = [];
+                foreach ($filasPaginaGrupoPt[$grupoCombinacionPt] as $filaCombinacionPt) {
+                    if ($filaCombinacionPt['filaGrupo'] < $inicioCombinacionPt || $filaCombinacionPt['filaGrupo'] >= $finCombinacionPt) continue;
+                    if ($segmentoCombinacionPt && $filaCombinacionPt['indice'] !== end($segmentoCombinacionPt)['indice'] + 1) {
+                        $registrarSegmentoCombinadoPt($indicePaginaCombinacionPt, $campoCombinacionPt, $segmentoCombinacionPt);
+                        $segmentoCombinacionPt = [];
+                    }
+                    $segmentoCombinacionPt[] = $filaCombinacionPt;
+                }
+                $registrarSegmentoCombinadoPt($indicePaginaCombinacionPt, $campoCombinacionPt, $segmentoCombinacionPt);
+            }
+        }
+    @endphp
     @foreach($paginasResultadosPt as $resultadosPaginaPt)
         @php
             $paginaPt++;
+            $indicePaginaResultadosPt = $loop->index;
             $observacionesResultadosPt = $textoFijoP1($d['Observaciones'] ?? '', 498, PHP_INT_MAX, 6, 'Observaciones de resultados');
             $criterioConformidadPt = $textoFijoP1($d['Criterio_Acpt'] ?? '', 375, PHP_INT_MAX, 6, 'Criterio de aceptación de conformidad');
             $referenciaConformidadPt = $textoFijoP1($d['Valores_referencia'] ?? '', 375, PHP_INT_MAX, 6, 'Valores de referencia de conformidad');
@@ -1220,7 +1320,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                 + 5 + max(2, $lineasResultadosPt($criterioConformidadPt)) * 6.48
                 + 5 + max(4, $lineasResultadosPt($referenciaConformidadPt)) * 6.48 + 5;
             if ($altoPosteriorPt > 160) {
-                throw new \RuntimeException('Las observaciones y la declaración de conformidad no caben en la hoja PT sin invadir las firmas; los datos guardados no se han modificado.');
+                throw new \RuntimeException('Las observaciones y la declaración de conformidad no caben en la hoja MT sin invadir las firmas; los datos guardados no se han modificado.');
             }
         @endphp
         <div class="hoja-pt pagina-tres-pt">
@@ -1238,7 +1338,10 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                             @else
                                 <tr>
                                     @foreach(['No'=>3.8,'item'=>14.2,'no_junta'=>9.4,'no_indicacion'=>7.5,'tipo_indicacion'=>10.5,'largo'=>5.8,'ancho'=>5.8,'diametro'=>5.8,'ht'=>6.8,'dr'=>6.8,'declaracion'=>11.8,'long_inspeccionada'=>11.8] as $campoResultadoPt => $anchoResultadoPt)
-                                        <td>{!! $textoFijoP1($resultadoFilaPt['data'][$campoResultadoPt] ?? ($campoResultadoPt === 'No' ? $iPt+1 : ''), 509.9527 * $anchoResultadoPt / 100 - 5, PHP_INT_MAX, 6, 'Resultado fila ' . ($loop->parent->index * 20 + $iPt + 1) . ': ' . $campoResultadoPt) !!}</td>
+                                        @if(empty($combinacionesCeldasOcultasPt[$indicePaginaResultadosPt][$iPt][$campoResultadoPt]))
+                                            @php $rowspanResultadoPt = $combinacionesSpanPaginaPt[$indicePaginaResultadosPt][$iPt][$campoResultadoPt] ?? 1; @endphp
+                                            <td @if($rowspanResultadoPt > 1) rowspan="{{ $rowspanResultadoPt }}" @endif>{!! $textoFijoP1($resultadoFilaPt['data'][$campoResultadoPt] ?? ($campoResultadoPt === 'No' ? $iPt+1 : ''), 509.9527 * $anchoResultadoPt / 100 - 5, PHP_INT_MAX, 6, 'Resultado fila ' . ($indicePaginaResultadosPt * 20 + $iPt + 1) . ': ' . $campoResultadoPt) !!}</td>
+                                        @endif
                                     @endforeach
                                 </tr>
                             @endif
@@ -1261,6 +1364,17 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
         @php
             $paginaPt = $paginaInicialFotosPt + $loop->index;
             $grupoFotoPt = $loop->index;
+            $numeroHojaComentarioFotoPt = max(1, (int) ($fotosPaginaPt[0]['pagina'] ?? ($loop->index + 1)));
+            $observacionesFotosPorHojaPt = $d['OBSERVACIONES_FOTOS'] ?? [];
+            if (is_string($observacionesFotosPorHojaPt)) {
+                $observacionesFotosPorHojaPt = json_decode($observacionesFotosPorHojaPt, true) ?: [];
+            }
+            $observacionHojaFotoPt = $observacionesFotosPorHojaPt[$numeroHojaComentarioFotoPt]
+                ?? $observacionesFotosPorHojaPt[(string) $numeroHojaComentarioFotoPt]
+                ?? $d['Observaciones_Fotos']
+                ?? $d['Observaciones']
+                ?? '';
+            $observacionHojaFotoHtmlPt = $textoFijoP1($observacionHojaFotoPt, 502, 63, 6, 'Observaciones fotográficas de la hoja ' . $numeroHojaComentarioFotoPt);
             $rotulosFotosPt = [];
             $lineasFilasFotosPt = [0, 0];
             for ($iFotoPt = 0; $iFotoPt < 4; $iFotoPt++) {
@@ -1269,7 +1383,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                 $lineasFilasFotosPt[intdiv($iFotoPt, 2)] = max($lineasFilasFotosPt[intdiv($iFotoPt, 2)], $rotulosFotosPt[$iFotoPt] === '' ? 0 : substr_count($rotulosFotosPt[$iFotoPt], '<br>') + 1);
             }
             if (array_sum($lineasFilasFotosPt) > 13) {
-                throw new \RuntimeException('Los comentarios fotográficos de esta página PT no caben sin invadir las observaciones o firmas.');
+                throw new \RuntimeException('Los comentarios fotográficos de esta página MT no caben sin invadir las observaciones o firmas.');
             }
         @endphp
         <div class="hoja-pt pagina-fotos-pt">
@@ -1321,8 +1435,8 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
                     </tr>
                     @endfor
                 </table>
-                <div class="seccion">Observaciones <em>(Remarks)</em></div>
-                <div class="observaciones">{!! $textoFijoP1($d['Observaciones_Fotos'] ?? $d['Observaciones'] ?? '', 502, 63, 6, 'Observaciones fotográficas') !!}</div>
+                <div class="seccion">Observaciones de la hoja {{ $numeroHojaComentarioFotoPt }} <em>(Page remarks)</em></div>
+                <div class="observaciones">{!! $observacionHojaFotoHtmlPt !!}</div>
             </div>
             {!! $firmasPt(true) !!}{!! $piePt(4) !!}
         </div>
