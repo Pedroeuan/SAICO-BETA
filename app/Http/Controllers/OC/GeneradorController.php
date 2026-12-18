@@ -96,6 +96,8 @@ class GeneradorController extends Controller
             'detalles.*.DiasMetros.*' => 'nullable|string|max:255',
             'detalles.*.NoJornadas' => 'nullable|numeric|min:0',
             'detalles.*.MetrosLineales' => 'nullable|numeric|min:0',
+            'detalles.*.NoJornadasDivision' => 'nullable|numeric|min:0',
+            'detalles.*.MetrosLinealesDivision' => 'nullable|numeric|min:0',
         ], $reglasFirmas), [
             'detalles.required' => 'Agrega al menos una partida a la estimación.',
             'detalles.min' => 'Agrega al menos una partida a la estimación.',
@@ -183,9 +185,11 @@ class GeneradorController extends Controller
             $tecnico = $detalle['Tecnico'] ?? null;
             $noJornadas = $detalle['NoJornadas'] ?? null;
             $metrosLineales = $detalle['MetrosLineales'] ?? null;
+            $noJornadasDivision = $detalle['NoJornadasDivision'] ?? null;
+            $metrosLinealesDivision = $detalle['MetrosLinealesDivision'] ?? null;
 
             if ($unidad === 'Ambas') {
-                // Cada unidad conserva sus propios días y su propia cantidad.
+                // Cada fila conserva sus propios días y sus propias cantidades.
                 $diasJornada = $construirDias(
                     $detalle['DiasJornada'] ?? $detalle['Dias'] ?? [],
                     $periodoInicio,
@@ -203,7 +207,7 @@ class GeneradorController extends Controller
                     'TotalDias' => count($diasJornada),
                     'Dias' => $diasJornada,
                     'NoJornadas' => $noJornadas,
-                    'MetrosLineales' => null,
+                    'MetrosLineales' => $metrosLineales,
                 ]);
 
                 $datos[] = array_merge($base, [
@@ -211,8 +215,8 @@ class GeneradorController extends Controller
                     'Tecnico' => $tecnico,
                     'TotalDias' => count($diasMetros),
                     'Dias' => $diasMetros,
-                    'NoJornadas' => null,
-                    'MetrosLineales' => $metrosLineales,
+                    'NoJornadas' => $noJornadasDivision,
+                    'MetrosLineales' => $metrosLinealesDivision,
                 ]);
             } else {
                 $dias = $construirDias($detalle['Dias'] ?? [], $periodoInicio, $periodoFin);

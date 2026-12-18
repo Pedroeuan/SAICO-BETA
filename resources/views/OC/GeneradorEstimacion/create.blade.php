@@ -621,36 +621,21 @@
             const unidad = grupo.querySelector('.unidad-select');
             const jornadas = grupo.querySelector('.jornadas-input');
             const metros = grupo.querySelector('.metros-input');
-            const cellMetros = grupo.querySelector('.cell-metros');
+            const jornadasDivision = grupo.querySelector('.jornadas-division-input');
+            const metrosDivision = grupo.querySelector('.metros-division-input');
             const splitRow = grupo.querySelector('.fila-division');
-            const cellMetrosDivision = grupo.querySelector('.cell-metros-division');
             const celdasCompartidas = grupo.querySelectorAll('.celda-compartida');
             const etiquetasUnidad = grupo.querySelectorAll('.dias-unidad');
-            const placeholderMetros = grupo.querySelector('.cell-metros .celda-vacia');
             const contenedorDiasJornada = grupo.querySelector('.dias-columnas-jornada');
             const contenedorDiasMetros = grupo.querySelector('.dias-columnas-metros');
 
-            if (!unidad || !jornadas || !metros || !cellMetros || !splitRow || !cellMetrosDivision) {
+            if (!unidad || !jornadas || !metros || !jornadasDivision || !metrosDivision || !splitRow) {
                 return;
             }
 
             const unidadAnterior = grupo.dataset.unidad || '';
             const unidadActual = unidad.value;
             const esAmbas = unidadActual === 'Ambas';
-
-            if (esAmbas) {
-                cellMetrosDivision.appendChild(metros);
-
-                if (placeholderMetros) {
-                    placeholderMetros.style.display = '';
-                }
-            } else {
-                cellMetros.appendChild(metros);
-
-                if (placeholderMetros) {
-                    placeholderMetros.style.display = 'none';
-                }
-            }
 
             celdasCompartidas.forEach(function (celda) {
                 celda.rowSpan = esAmbas ? 2 : 1;
@@ -662,6 +647,21 @@
                 etiqueta.style.display = esAmbas ? '' : 'none';
             });
 
+            // Al pasar de metros lineales a Ambas, el valor de metros pasa a la fila inferior.
+            if (unidadAnterior !== 'Ambas' && esAmbas && unidadAnterior === 'Metros lineales') {
+                if (metros.value.trim() !== '') {
+                    metrosDivision.value = metros.value;
+                    metros.value = '';
+                }
+            }
+
+            // Al pasar de Ambas a metros lineales, se conserva el valor de la fila inferior.
+            if (unidadAnterior === 'Ambas' && !esAmbas && unidadActual === 'Metros lineales') {
+                if (metrosDivision.value.trim() !== '') {
+                    metros.value = metrosDivision.value;
+                }
+            }
+
             if (unidadAnterior !== 'Ambas' && esAmbas && unidadAnterior === 'Metros lineales') {
                 escribirValoresDias(contenedorDiasMetros, leerValoresDias(contenedorDiasJornada));
                 limpiarValoresDias(contenedorDiasJornada);
@@ -671,6 +671,8 @@
 
             jornadas.readOnly = unidadActual === 'Metros lineales';
             metros.readOnly = unidadActual === 'Jornada';
+            jornadasDivision.disabled = !esAmbas;
+            metrosDivision.disabled = !esAmbas;
 
             if (jornadas.readOnly) {
                 jornadas.value = '';

@@ -137,7 +137,6 @@
                 {{ $bloquearJornadas ? 'readonly' : '' }}>
         </td>
         <td class="cell-metros">
-            <span class="celda-vacia text-muted" style="display: none;">—</span>
             <input type="number"
                 class="form-control form-control-sm metros-input"
                 name="detalles[{{ $index }}][MetrosLineales]"
@@ -181,8 +180,24 @@
             </div>
         </td>
         <td class="cell-jornadas-division">
-            <span class="celda-vacia text-muted">—</span>
+            <input type="number"
+                class="form-control form-control-sm jornadas-division-input"
+                name="detalles[{{ $index }}][NoJornadasDivision]"
+                value="{{ $detalle['NoJornadasDivision'] ?? '' }}"
+                min="0"
+                step="0.01"
+                placeholder="0"
+                {{ $esAmbas ? '' : 'disabled' }}>
         </td>
-        <td class="cell-metros-division"></td>
+        <td class="cell-metros-division">
+            <input type="number"
+                class="form-control form-control-sm metros-division-input"
+                name="detalles[{{ $index }}][MetrosLinealesDivision]"
+                value="{{ $detalle['MetrosLinealesDivision'] ?? '' }}"
+                min="0"
+                step="0.01"
+                placeholder="0"
+                {{ $esAmbas ? '' : 'disabled' }}>
+        </td>
     </tr>
 </tbody>
