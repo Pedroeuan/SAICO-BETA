@@ -1,0 +1,920 @@
+{
+  "info": {
+    "id": "ses_e0f13b272ffet5PVjpK2zl2E15",
+    "projectID": "baa23208f477fad1e7a5c0f4ca36d3cccdb1d0d3",
+    "agent": "build",
+    "model": {
+      "id": "gpt-6.1-terra",
+      "providerID": "openai",
+      "variant": "default"
+    },
+    "cost": 0,
+    "tokens": {
+      "input": 12500,
+      "output": 997,
+      "reasoning": 209,
+      "cache": {
+        "read": 77952,
+        "write": 0
+      }
+    },
+    "outcome": "succeeded",
+    "time": {
+      "created": 1795043380632,
+      "updated": 1795043544214,
+      "busy": 1795043380688,
+      "idle": 1795043544217,
+      "viewed": 1795043544217
+    },
+    "title": "[redacted:session-title:ses_e0f13b272ffet5PVjpK2zl2E15]",
+    "location": {
+      "directory": "/[redacted:session-directory:ses_e0f13b272ffet5PVjpK2zl2E15]"
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_1f0ec4d91001o18a1qP1zaIbNV",
+      "time": {
+        "created": 1795043380700
+      },
+      "text": "[redacted:text:msg_1f0ec4d91001o18a1qP1zaIbNV]",
+      "files": [],
+      "agents": [],
+      "type": "user"
+    },
+    {
+      "id": "msg_1f0ec4ded001EjKeurf5yPEdVl",
+      "time": {
+        "created": 1795043380732,
+        "firstToken": 1795043382792,
+        "streamed": 1795043384753,
+        "completed": 1795043385214
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "",
+          "native": {
+            "redacted": "reasoning-native:msg_1f0ec4ded001EjKeurf5yPEdVl"
+          },
+          "time": {
+            "created": 1795043382794,
+            "completed": 1795043382797
+          }
+        },
+        {
+          "type": "text",
+          "text": "[redacted:text:msg_1f0ec4ded001EjKeurf5yPEdVl]",
+          "native": {
+            "redacted": "text-native:msg_1f0ec4ded001EjKeurf5yPEdVl"
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_4190daa86c2e43b6a004921d6a935f0e",
+          "name": "subagent",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ec4ded001EjKeurf5yPEdVl"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ec4ded001EjKeurf5yPEdVl"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ec4ded001EjKeurf5yPEdVl]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ec4ded001EjKeurf5yPEdVl"
+            }
+          },
+          "time": {
+            "created": 1795043383561,
+            "ran": 1795043384724,
+            "completed": 1795043384736
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe3034825c87d190e283d281cb5681",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 2506,
+        "output": 111,
+        "reasoning": 17,
+        "cache": {
+          "read": 2688,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ec5f85001Xyq3tjiLIGeHuo",
+      "time": {
+        "created": 1795043385225,
+        "firstToken": 1795043386210,
+        "streamed": 1795043387380,
+        "completed": 1795043387773
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_df6c41a562374002a517e2401c462977",
+          "name": "subagent",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ec5f85001Xyq3tjiLIGeHuo"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ec5f85001Xyq3tjiLIGeHuo"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ec5f85001Xyq3tjiLIGeHuo]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ec5f85001Xyq3tjiLIGeHuo"
+            }
+          },
+          "time": {
+            "created": 1795043386212,
+            "ran": 1795043387349,
+            "completed": 1795043387359
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe3038239087d1ad129c14b7dcd935",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 330,
+        "output": 76,
+        "reasoning": 0,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ec6983001PiQfPgaIJ4o1e8",
+      "time": {
+        "created": 1795043387783,
+        "firstToken": 1795043389227,
+        "streamed": 1795043390334,
+        "completed": 1795043391538
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "",
+          "native": {
+            "redacted": "reasoning-native:msg_1f0ec6983001PiQfPgaIJ4o1e8"
+          },
+          "time": {
+            "created": 1795043389230,
+            "completed": 1795043389232
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_60506f9ae3dd45678ad9f614d941aa1a",
+          "name": "glob",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ec6983001PiQfPgaIJ4o1e8"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ec6983001PiQfPgaIJ4o1e8"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ec6983001PiQfPgaIJ4o1e8]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ec6983001PiQfPgaIJ4o1e8"
+            }
+          },
+          "time": {
+            "created": 1795043390322,
+            "ran": 1795043390326,
+            "completed": 1795043390669
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_cb992eb960a7447ea5409c2a65775c2a",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ec6983001PiQfPgaIJ4o1e8"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ec6983001PiQfPgaIJ4o1e8"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ec6983001PiQfPgaIJ4o1e8]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ec6983001PiQfPgaIJ4o1e8"
+            }
+          },
+          "time": {
+            "created": 1795043390328,
+            "ran": 1795043390332,
+            "completed": 1795043391310
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe303ab6ec87d19306b86d7510d75e",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 276,
+        "output": 55,
+        "reasoning": 38,
+        "cache": {
+          "read": 5376,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ec7838001zKtksY8e4NTqtb",
+      "time": {
+        "created": 1795043391548,
+        "firstToken": 1795043393309,
+        "streamed": 1795043396629,
+        "completed": 1795043401652
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "",
+          "native": {
+            "redacted": "reasoning-native:msg_1f0ec7838001zKtksY8e4NTqtb"
+          },
+          "time": {
+            "created": 1795043393311,
+            "completed": 1795043393312
+          }
+        },
+        {
+          "type": "text",
+          "text": "[redacted:text:msg_1f0ec7838001zKtksY8e4NTqtb]",
+          "native": {
+            "redacted": "text-native:msg_1f0ec7838001zKtksY8e4NTqtb"
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_3e2d544a8a5b45ca8a66a65d7eeb6afd",
+          "name": "question",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ec7838001zKtksY8e4NTqtb"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ec7838001zKtksY8e4NTqtb"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ec7838001zKtksY8e4NTqtb]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ec7838001zKtksY8e4NTqtb"
+            }
+          },
+          "time": {
+            "created": 1795043394527,
+            "ran": 1795043396583,
+            "completed": 1795043401435
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe303e685487d1a3d2964f12839e26",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 313,
+        "output": 183,
+        "reasoning": 55,
+        "cache": {
+          "read": 5632,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ec9fbb001SKYI7tHy6cnEc1",
+      "time": {
+        "created": 1795043401662,
+        "firstToken": 1795043402752,
+        "streamed": 1795043403235,
+        "completed": 1795043403670
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "",
+          "native": {
+            "redacted": "reasoning-native:msg_1f0ec9fbb001SKYI7tHy6cnEc1"
+          },
+          "time": {
+            "created": 1795043402753,
+            "completed": 1795043402754
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_9ff59fc7b872454081df7229bb8c024c",
+          "name": "read",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ec9fbb001SKYI7tHy6cnEc1"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ec9fbb001SKYI7tHy6cnEc1"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ec9fbb001SKYI7tHy6cnEc1]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ec9fbb001SKYI7tHy6cnEc1"
+            }
+          },
+          "time": {
+            "created": 1795043403142,
+            "ran": 1795043403208,
+            "completed": 1795043403211
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe3048834887d183d681042407a8d7",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 221,
+        "output": 27,
+        "reasoning": 22,
+        "cache": {
+          "read": 6016,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0eca79c001Yy55NVo7K3wUTa",
+      "time": {
+        "created": 1795043403680,
+        "firstToken": 1795043404578,
+        "streamed": 1795043404975,
+        "completed": 1795043405255
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_99c0386c990e44fd8e34360e032bb2ba",
+          "name": "glob",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0eca79c001Yy55NVo7K3wUTa"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0eca79c001Yy55NVo7K3wUTa"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0eca79c001Yy55NVo7K3wUTa]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0eca79c001Yy55NVo7K3wUTa"
+            }
+          },
+          "time": {
+            "created": 1795043404579,
+            "ran": 1795043404906,
+            "completed": 1795043405036
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe304a8c6487d1be0bd8cc369534c3",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 185,
+        "output": 28,
+        "reasoning": 0,
+        "cache": {
+          "read": 6144,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ecadce001hmSFZDTnWqbY57",
+      "time": {
+        "created": 1795043405265,
+        "firstToken": 1795043406333,
+        "streamed": 1795043406801,
+        "completed": 1795043407011
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_855f5d772b824c7ea90d73fc9d3036a0",
+          "name": "read",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ecadce001hmSFZDTnWqbY57"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ecadce001hmSFZDTnWqbY57"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ecadce001hmSFZDTnWqbY57]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ecadce001hmSFZDTnWqbY57"
+            }
+          },
+          "time": {
+            "created": 1795043406334,
+            "ran": 1795043406770,
+            "completed": 1795043406775
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe304c206c87d180e90a4de608d9ea",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 286,
+        "output": 46,
+        "reasoning": 0,
+        "cache": {
+          "read": 6272,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ecb4a9001LcTkjUKMOjdBw8",
+      "time": {
+        "created": 1795043407021,
+        "firstToken": 1795043408236,
+        "streamed": 1795043408714,
+        "completed": 1795043408993
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "",
+          "native": {
+            "redacted": "reasoning-native:msg_1f0ecb4a9001LcTkjUKMOjdBw8"
+          },
+          "time": {
+            "created": 1795043408237,
+            "completed": 1795043408238
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_5c263a42933349a0b7fc1a581762c790",
+          "name": "glob",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ecb4a9001LcTkjUKMOjdBw8"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ecb4a9001LcTkjUKMOjdBw8"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ecb4a9001LcTkjUKMOjdBw8]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ecb4a9001LcTkjUKMOjdBw8"
+            }
+          },
+          "time": {
+            "created": 1795043408388,
+            "ran": 1795043408620,
+            "completed": 1795043408771
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe304def6887d1bdcecc0902aedd3f",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 4492,
+        "output": 24,
+        "reasoning": 21,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ecbc6a0014eXrQ7JF7l5YNc",
+      "time": {
+        "created": 1795043409006,
+        "firstToken": 1795043410577,
+        "streamed": 1795043412558,
+        "completed": 1795043427353
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "",
+          "native": {
+            "redacted": "reasoning-native:msg_1f0ecbc6a0014eXrQ7JF7l5YNc"
+          },
+          "time": {
+            "created": 1795043410578,
+            "completed": 1795043410581
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_550016f49b08485ea3893cfc1076c8c8",
+          "name": "question",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ecbc6a0014eXrQ7JF7l5YNc"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ecbc6a0014eXrQ7JF7l5YNc"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ecbc6a0014eXrQ7JF7l5YNc]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ecbc6a0014eXrQ7JF7l5YNc"
+            }
+          },
+          "time": {
+            "created": 1795043410804,
+            "ran": 1795043412530,
+            "completed": 1795043427115
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe304ff2a887d1988919c1783694e4",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 372,
+        "output": 115,
+        "reasoning": 36,
+        "cache": {
+          "read": 10752,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ec67df001JMMnoj3lehO5iJ",
+      "metadata": {
+        "redacted": "message-metadata:msg_1f0ec67df001JMMnoj3lehO5iJ"
+      },
+      "time": {
+        "created": 1795043427357
+      },
+      "text": "[redacted:synthetic:msg_1f0ec67df001JMMnoj3lehO5iJ]",
+      "description": "[redacted:synthetic-description:msg_1f0ec67df001JMMnoj3lehO5iJ]",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_1f0ed0422001tTzoPBdwn2QwZ7",
+      "time": {
+        "created": 1795043427368,
+        "firstToken": 1795043428590,
+        "streamed": 1795043431598,
+        "completed": 1795043540392
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "",
+          "native": {
+            "redacted": "reasoning-native:msg_1f0ed0422001tTzoPBdwn2QwZ7"
+          },
+          "time": {
+            "created": 1795043428592,
+            "completed": 1795043428594
+          }
+        },
+        {
+          "type": "text",
+          "text": "[redacted:text:msg_1f0ed0422001tTzoPBdwn2QwZ7]",
+          "native": {
+            "redacted": "text-native:msg_1f0ed0422001tTzoPBdwn2QwZ7"
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_a86d54b99a974142938ee938da77826d",
+          "name": "question",
+          "executed": false,
+          "native": {
+            "redacted": "tool-native:msg_1f0ed0422001tTzoPBdwn2QwZ7"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1f0ed0422001tTzoPBdwn2QwZ7"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1f0ed0422001tTzoPBdwn2QwZ7]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1f0ed0422001tTzoPBdwn2QwZ7"
+            }
+          },
+          "time": {
+            "created": 1795043429634,
+            "ran": 1795043431553,
+            "completed": 1795043540170
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe3062467887d188dfec4d170025e8",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 1203,
+        "output": 164,
+        "reasoning": 20,
+        "cache": {
+          "read": 11136,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0ec5d9f001yKf8MePNBZFHYf",
+      "metadata": {
+        "redacted": "message-metadata:msg_1f0ec5d9f001yKf8MePNBZFHYf"
+      },
+      "time": {
+        "created": 1795043540396
+      },
+      "text": "[redacted:synthetic:msg_1f0ec5d9f001yKf8MePNBZFHYf]",
+      "description": "[redacted:synthetic-description:msg_1f0ec5d9f001yKf8MePNBZFHYf]",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_1f0eebdb2001T0oj8QnGsDRtFO",
+      "time": {
+        "created": 1795043540406,
+        "firstToken": 1795043541408,
+        "streamed": 1795043543991,
+        "completed": 1795043544214
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "gpt-6.1-terra",
+        "providerID": "openai",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "[redacted:text:msg_1f0eebdb2001T0oj8QnGsDRtFO]",
+          "native": {
+            "redacted": "text-native:msg_1f0eebdb2001T0oj8QnGsDRtFO"
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "end": "3278feb11be7f7ccd46fd149e37ecb586572d8fa",
+        "files": []
+      },
+      "finish": "stop",
+      "native": {
+        "responseId": "resp_0da12d8be9100a27016afe30d34c4887d1a0c500a12769a3f7",
+        "serviceTier": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 1767,
+        "output": 145,
+        "reasoning": 0,
+        "cache": {
+          "read": 12416,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_1f0eecc99001m6DrY8Gx0YkTvG",
+      "time": {
+        "created": 1795043544217
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ]
+}
