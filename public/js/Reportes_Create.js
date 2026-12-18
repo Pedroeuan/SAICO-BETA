@@ -238,6 +238,11 @@ document.addEventListener("DOMContentLoaded", function () {
                         </div>
 
                         <input type="hidden" name="imagen_hoja[]" id="imagenHojaValue${i}" value="0">
+                        <div class="row mt-2">
+                            <div class="col-4"><label>Hoja</label><input class="form-control" type="number" name="imagen_pagina[]" min="1" value="1"></div>
+                            <div class="col-4"><label>Posición</label><select class="form-control" name="imagen_posicion[]"><option value="automatico">Automática</option><option value="arriba-izquierda">Arriba izquierda</option><option value="arriba-derecha">Arriba derecha</option><option value="abajo-izquierda">Abajo izquierda</option><option value="abajo-derecha">Abajo derecha</option><option value="fila-completa">Fila completa</option></select></div>
+                            <div class="col-4"><label>Tamaño</label><select class="form-control" name="imagen_tamano[]"><option value="normal">Normal</option><option value="ancho">Ancho completo</option></select></div>
+                        </div>
 
                         <div class="image-preview mt-2" id="image${i}-preview"></div>
                         <textarea class="form-control mt-2" name="comments[]" id="comment${i}" placeholder="Comentario"></textarea>

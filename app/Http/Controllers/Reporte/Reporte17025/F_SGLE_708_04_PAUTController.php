@@ -45,7 +45,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 /*QR*/
 use Illuminate\Support\Str;
 
-class F_SGLE_708_02_PTController extends Controller
+class F_SGLE_708_04_PAUTController extends Controller
 {
     private function completarNombreFirmaPt(array $datos): array
     {
@@ -112,17 +112,24 @@ class F_SGLE_708_02_PTController extends Controller
     private function normalizarEquiposMedicionPt(array $datos): array
     {
         unset($datos['REQUIERE_EQUIPOS']);
-        $filas = $datos['EQUIPOS_MEDICION'] ?? [];
-        $inventario = general_eyc::with('certificados')->whereIn('idGeneral_EyC', array_column($filas, 'ID'))->get()->keyBy('idGeneral_EyC');
-        $datos['EQUIPOS_MEDICION'] = collect($filas)->unique('ID')->map(function ($fila) use ($inventario) {
-            $equipo = $inventario->get($fila['ID']);
+        $camposEquipoPt = ['DESCRIPCION', 'MARCA', 'MODELO', 'NO_SERIE', 'NO_CERTIFICADO', 'TRAZABILIDA', 'REFERENCIA'];
+        $filas = collect($datos['EQUIPOS_MEDICION'] ?? [])
+            ->filter(fn ($fila) => is_array($fila) && (
+                filled($fila['ID'] ?? null) || collect($camposEquipoPt)->contains(fn ($campo) => filled($fila[$campo] ?? null))
+            ))
+            ->values();
+        $ids = $filas->pluck('ID')->filter(fn ($id) => filled($id))->all();
+        $inventario = general_eyc::with('certificados')->whereIn('idGeneral_EyC', $ids)->get()->keyBy('idGeneral_EyC');
+        $datos['EQUIPOS_MEDICION'] = $filas->map(function ($fila) use ($inventario) {
+            $id = $fila['ID'] ?? '';
+            $equipo = filled($id) ? $inventario->get($id) : null;
             return [
-                'ID' => (string) $equipo->idGeneral_EyC,
-                'DESCRIPCION' => array_key_exists('DESCRIPCION', $fila) ? $fila['DESCRIPCION'] : $equipo->No_economico,
-                'MARCA' => array_key_exists('MARCA', $fila) ? $fila['MARCA'] : $equipo->Marca,
-                'MODELO' => array_key_exists('MODELO', $fila) ? $fila['MODELO'] : $equipo->Modelo,
-                'NO_SERIE' => array_key_exists('NO_SERIE', $fila) ? $fila['NO_SERIE'] : $equipo->Serie,
-                'NO_CERTIFICADO' => array_key_exists('NO_CERTIFICADO', $fila) ? $fila['NO_CERTIFICADO'] : $equipo->certificados?->No_certificado,
+                'ID' => $equipo ? (string) $equipo->idGeneral_EyC : '',
+                'DESCRIPCION' => filled($fila['DESCRIPCION'] ?? null) ? $fila['DESCRIPCION'] : ($equipo->No_economico ?? ''),
+                'MARCA' => filled($fila['MARCA'] ?? null) ? $fila['MARCA'] : ($equipo->Marca ?? ''),
+                'MODELO' => filled($fila['MODELO'] ?? null) ? $fila['MODELO'] : ($equipo->Modelo ?? ''),
+                'NO_SERIE' => filled($fila['NO_SERIE'] ?? null) ? $fila['NO_SERIE'] : ($equipo->Serie ?? ''),
+                'NO_CERTIFICADO' => filled($fila['NO_CERTIFICADO'] ?? null) ? $fila['NO_CERTIFICADO'] : ($equipo->certificados?->No_certificado ?? ''),
                 'TRAZABILIDA' => $fila['TRAZABILIDA'] ?? '',
                 'REFERENCIA' => $fila['REFERENCIA'] ?? '',
             ];
@@ -431,7 +438,7 @@ class F_SGLE_708_02_PTController extends Controller
         $tecnicos = app(\App\Services\DocumentosUsuarioReporte::class)->rutas(
             $ID_TECNICO ? Usuario::find($ID_TECNICO) : null,
             $datosParaCrearQR['Documentos_Usuario'] ?? null,
-            'F-SGLE-708-02-PT',
+            'F-SGLE-708-04-PAUT',
             $idProcedimiento ? (int) $idProcedimiento : null
         );
 
@@ -478,7 +485,7 @@ class F_SGLE_708_02_PTController extends Controller
         */
 
         $directorioTemporal = storage_path(
-            "app/temp_pdfs/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/" . Str::uuid()
+            "app/temp_pdfs/F_SGLE_708_04_PAUT/{$Contrato}/{$No_Reporte}/" . Str::uuid()
         );
 
         if (!File::exists($directorioTemporal)) {
@@ -563,7 +570,7 @@ class F_SGLE_708_02_PTController extends Controller
             "QR_{$Contrato}_{$No_Reporte}.svg";
 
         $directorioQR = storage_path(
-            "app/public/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/QR_REPORTES"
+            "app/public/Reportes/F_SGLE_708_04_PAUT/{$Contrato}/{$No_Reporte}/QR_REPORTES"
         );
 
         if (!File::exists($directorioQR)) {
@@ -589,7 +596,7 @@ class F_SGLE_708_02_PTController extends Controller
             );
 
         $rutaQrPublica =
-            "storage/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/QR_REPORTES/"
+            "storage/Reportes/F_SGLE_708_04_PAUT/{$Contrato}/{$No_Reporte}/QR_REPORTES/"
             . $nombreQR;
 
         /*
@@ -745,7 +752,7 @@ class F_SGLE_708_02_PTController extends Controller
         */
 
         $directorioFinal =
-            "Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/";
+            "Reportes/F_SGLE_708_04_PAUT/{$Contrato}/{$No_Reporte}/";
 
         $rutaDirectorioFinal = storage_path(
             "app/public/" . $directorioFinal
@@ -767,7 +774,7 @@ class F_SGLE_708_02_PTController extends Controller
         */
 
         $nombreArchivoFinal =
-            "QR_F_SGLE_708_02_PT_{$Contrato}_{$No_Reporte}.pdf";
+            "QR_F_SGLE_708_04_PAUT_{$Contrato}_{$No_Reporte}.pdf";
 
         $rutaPdfFinal =
             $rutaDirectorioFinal .
@@ -779,7 +786,7 @@ class F_SGLE_708_02_PTController extends Controller
         );
 
         $rutaPdfRelativa =
-            "storage/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/"
+            "storage/Reportes/F_SGLE_708_04_PAUT/{$Contrato}/{$No_Reporte}/"
             . $nombreArchivoFinal;
 
         /*
@@ -1014,9 +1021,29 @@ class F_SGLE_708_02_PTController extends Controller
 
     }
 
-    public function F_SGLE_708_02_PT_store(Request $request)
+    /**
+     * Normaliza las columnas visibles de la tabla de ítems.
+     * Algunos formularios antiguos podían enviar el grupo de casillas dos veces.
+     */
+    private static function normalizarColumnasItemsPaut(Request $request): void
+    {
+        $datosEquipo = (array) $request->input('Datos_Equipo', []);
+        if (!array_key_exists('COLUMNAS_ITEMS_PAUT', $datosEquipo)) {
+            return;
+        }
+
+        $permitidas = ['No', 'Item', 'Id_aico', 'MMN', 'Colada', 'Trazabilidad', 'Isometrico'];
+        $columnas = array_map('strval', (array) $datosEquipo['COLUMNAS_ITEMS_PAUT']);
+        $columnas = array_values(array_unique(array_intersect($columnas, $permitidas)));
+
+        $datosEquipo['COLUMNAS_ITEMS_PAUT'] = $columnas;
+        $request->merge(['Datos_Equipo' => $datosEquipo]);
+    }
+
+    public function F_SGLE_708_04_PAUT_store(Request $request)
     {
         $Estatus = "CREADO";
+        self::normalizarColumnasItemsPaut($request);
         // Validar los Detalles_Generales
         $resultadosOrdenadosPt = self::validarResultadosOrdenadosPt($request);
         $validatedData = $request->validate([
@@ -1040,6 +1067,41 @@ class F_SGLE_708_02_PTController extends Controller
 
             /*DATOS DE LA INSPECCIÓN*/
             'Datos_Equipo' => 'required|array',
+            'Datos_Equipo.COLUMNAS_ITEMS_PAUT' => 'nullable|array|max:7',
+            'Datos_Equipo.COLUMNAS_ITEMS_PAUT.*' => 'string|distinct|in:No,Item,Id_aico,MMN,Colada,Trazabilidad,Isometrico',
+            'Datos_Equipo.CONDICIONES_PAUT' => 'nullable|array|max:100',
+            'Datos_Equipo.CONDICIONES_PAUT.*' => 'array',
+            'Datos_Equipo.CONDICIONES_PAUT.*.*' => 'nullable|string|max:255',
+            'Datos_Equipo.TRANSDUCTORES_PAUT' => 'nullable|array|max:100',
+            'Datos_Equipo.TRANSDUCTORES_PAUT.*' => 'array',
+            'Datos_Equipo.TRANSDUCTORES_PAUT.*.*' => 'nullable|string|max:255',
+            'Datos_Equipo.ZAPATAS_PAUT' => 'nullable|array|max:100',
+            'Datos_Equipo.ZAPATAS_PAUT.*' => 'array',
+            'Datos_Equipo.ZAPATAS_PAUT.*.*' => 'nullable|string|max:255',
+            // Datos de ensayo PAUT: claves compartidas con FOR-PINS-24-01.
+            'Datos_Equipo.ACOPLANTE' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_ACOPLANTE' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_CABLE' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_ENCODER1' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_ENCODER2' => 'nullable|string|max:255',
+            'Datos_Equipo.TIPO_ACOPLANTE' => 'nullable|string|max:255',
+            'Datos_Equipo.LONG_CAB' => 'nullable|string|max:255',
+            'Datos_Equipo.NS_CABLE' => 'nullable|string|max:255',
+            'Datos_Equipo.MARCA_ENCODER1' => 'nullable|string|max:255',
+            'Datos_Equipo.NS_ENCODER1' => 'nullable|string|max:255',
+            'Datos_Equipo.MARCA_ENCODER2' => 'nullable|string|max:255',
+            'Datos_Equipo.NS_ENCODER2' => 'nullable|string|max:255',
+            'Datos_Equipo.ANG_INI' => 'nullable|string|max:255',
+            'Datos_Equipo.ANG_FIN' => 'nullable|string|max:255',
+            'Datos_Equipo.VELOCIDAD' => 'nullable|string|max:255',
+            'Datos_Equipo.FILTRO' => 'nullable|string|max:255',
+            'Datos_Equipo.AREA_SCAN' => 'nullable|string|max:255',
+            'Datos_Equipo.TIP_BARR' => 'nullable|string|max:255',
+            'Datos_Equipo.GANANCIA' => 'nullable|string|max:255',
+            'Datos_Equipo.RECHAZO' => 'nullable|string|max:255',
+            'Datos_Equipo.DIAMETRO' => 'nullable|string|max:255',
+            'Datos_Equipo.ESPESOR' => 'nullable|string|max:255',
+            'Datos_Equipo.TEMP' => 'nullable|string|max:255',
             'Datos_Equipo.No' => 'nullable|array|max:500',
             'Datos_Equipo.No.*' => 'nullable|string|max:2000',
             'Datos_Equipo.Item' => 'nullable|array|max:500',
@@ -1059,7 +1121,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.ADICIONES_METODO' => 'nullable|string|max:20000',
             'Datos_Equipo.EQUIPOS_MEDICION' => 'nullable|array|max:50',
             'Datos_Equipo.EQUIPOS_MEDICION.*' => 'array',
-            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['required', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')->where('Tipo', 'EQUIPOS')],
+            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')],
             'Datos_Equipo.EQUIPOS_MEDICION.*.DESCRIPCION' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MARCA' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MODELO' => 'nullable|string|max:2000',
@@ -1142,9 +1204,14 @@ class F_SGLE_708_02_PTController extends Controller
             'tipo_indicacion' => 'nullable|array',
             'largo' => 'nullable|array',
             'ancho' => 'nullable|array',
-            'diametro' => 'nullable|array',
-            'ht' => 'nullable|array',
-            'dr' => 'nullable|array',
+            'altura' => 'nullable|array',
+            'X' => 'nullable|array',
+            'Y' => 'nullable|array',
+            'Pro' => 'nullable|array',
+            'PA' => 'nullable|array',
+            'SA' => 'nullable|array',
+            'Tmin' => 'nullable|array',
+            'escaneo' => 'nullable|array',
             'declaracion' => 'nullable|array',
             'long_inspeccionada' => 'nullable|array',
 
@@ -1236,12 +1303,22 @@ class F_SGLE_708_02_PTController extends Controller
             'largo.*.*' => 'nullable|string|max:2000',
             'ancho.*' => 'array',
             'ancho.*.*' => 'nullable|string|max:2000',
-            'diametro.*' => 'array',
-            'diametro.*.*' => 'nullable|string|max:2000',
-            'ht.*' => 'array',
-            'ht.*.*' => 'nullable|string|max:2000',
-            'dr.*' => 'array',
-            'dr.*.*' => 'nullable|string|max:2000',
+            'altura.*' => 'array',
+            'altura.*.*' => 'nullable|string|max:2000',
+            'X.*' => 'array',
+            'X.*.*' => 'nullable|string|max:2000',
+            'Y.*' => 'array',
+            'Y.*.*' => 'nullable|string|max:2000',
+            'Pro.*' => 'array',
+            'Pro.*.*' => 'nullable|string|max:2000',
+            'PA.*' => 'array',
+            'PA.*.*' => 'nullable|string|max:2000',
+            'SA.*' => 'array',
+            'SA.*.*' => 'nullable|string|max:2000',
+            'Tmin.*' => 'array',
+            'Tmin.*.*' => 'nullable|string|max:2000',
+            'escaneo.*' => 'array',
+            'escaneo.*.*' => 'nullable|string|max:2000',
             'declaracion.*' => 'array',
             'declaracion.*.*' => 'nullable|string|max:2000',
             'long_inspeccionada.*' => 'array',
@@ -1322,13 +1399,16 @@ class F_SGLE_708_02_PTController extends Controller
         if (empty($validatedData['Datos_Equipo']['QR_TOKEN'])) {
             $validatedData['Datos_Equipo']['QR_TOKEN'] = (string) Str::uuid();
         }
+        $validatedData['Datos_Equipo']['OBSERVACIONES_FOTOS'] = array_filter(
+            (array) $request->input('observaciones_fotos_hoja', []),
+            fn ($texto) => trim((string) $texto) !== ''
+        );
         
         // Guardar Detalles_Generales como JSON en la base de datos
         $validatedData['Datos_Equipo']['TABLA_COMBINACION_CONFIG'] = json_encode(
             $this->sanitizarConfiguracionCombinacionTabla($request->input('Tabla_CombinacionConfig', '[]')),
             JSON_UNESCAPED_UNICODE
         );
-
         $Reportes->Detalles_Generales = json_encode($validatedData['Detalles_Generales']);
         // Guardar Datos_Equipo como JSON en la base de datos
         $Reportes->Datos_Equipo = json_encode($validatedData['Datos_Equipo']);
@@ -1429,9 +1509,14 @@ class F_SGLE_708_02_PTController extends Controller
                             'tipo_indicacion' => $request->input("tipo_indicacion.$sinTituloKey.$i"),
                             'largo' => $request->input("largo.$sinTituloKey.$i"),
                             'ancho' => $request->input("ancho.$sinTituloKey.$i"),
-                            'diametro' => $request->input("diametro.$sinTituloKey.$i"),
-                            'ht' => $request->input("ht.$sinTituloKey.$i"),
-                            'dr' => $request->input("dr.$sinTituloKey.$i"),
+                            'altura' => $request->input("altura.$sinTituloKey.$i"),
+                            'X' => $request->input("X.$sinTituloKey.$i"),
+                            'Y' => $request->input("Y.$sinTituloKey.$i"),
+                            'Pro' => $request->input("Pro.$sinTituloKey.$i"),
+                            'PA' => $request->input("PA.$sinTituloKey.$i"),
+                            'SA' => $request->input("SA.$sinTituloKey.$i"),
+                            'Tmin' => $request->input("Tmin.$sinTituloKey.$i"),
+                            'escaneo' => $request->input("escaneo.$sinTituloKey.$i"),
                             'declaracion' => $request->input("declaracion.$sinTituloKey.$i"),
                             'long_inspeccionada' => $request->input("long_inspeccionada.$sinTituloKey.$i"),
                         ]
@@ -1495,9 +1580,14 @@ class F_SGLE_708_02_PTController extends Controller
                     'tipo_indicacion' => $request->input("tipo_indicacion.$tituloKey.$i"),
                     'largo' => $request->input("largo.$tituloKey.$i"),
                     'ancho' => $request->input("ancho.$tituloKey.$i"),
-                    'diametro' => $request->input("diametro.$tituloKey.$i"),
-                    'ht' => $request->input("ht.$tituloKey.$i"),
-                    'dr' => $request->input("dr.$tituloKey.$i"),
+                    'altura' => $request->input("altura.$tituloKey.$i"),
+                    'X' => $request->input("X.$tituloKey.$i"),
+                    'Y' => $request->input("Y.$tituloKey.$i"),
+                    'Pro' => $request->input("Pro.$tituloKey.$i"),
+                    'PA' => $request->input("PA.$tituloKey.$i"),
+                    'SA' => $request->input("SA.$tituloKey.$i"),
+                    'Tmin' => $request->input("Tmin.$tituloKey.$i"),
+                    'escaneo' => $request->input("escaneo.$tituloKey.$i"),
                             'declaracion' => $request->input("declaracion.$tituloKey.$i"),
                     'long_inspeccionada' => $request->input("long_inspeccionada.$tituloKey.$i"),
                     ]
@@ -1572,7 +1662,7 @@ class F_SGLE_708_02_PTController extends Controller
             $imageName = 'imagen_' . bin2hex(random_bytes(16)) . '.png';
 
             // Definir la ruta personalizada
-            $rutaCarpeta = "public/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/Fotos"; /* Ruta personalizada CAMBIAR */
+            $rutaCarpeta = "public/Reportes/F_SGLE_708_04_PAUT/{$Contrato}/{$No_Reporte}/Fotos";
             
             // Guardar la imagen en la ruta personalizada
             if (!Storage::put("{$rutaCarpeta}/{$imageName}", $image)) {
@@ -1581,9 +1671,12 @@ class F_SGLE_708_02_PTController extends Controller
 
             // Guardar la ruta en el array con su comentario correspondiente
             $imagenesGuardadas[] = [
-                'ruta' => "storage/Reportes/F_SGLE_708_02_PT/{$Contrato}/{$No_Reporte}/Fotos/{$imageName}", /* Ruta personalizada CAMBIAR */
+                'ruta' => "storage/Reportes/F_SGLE_708_04_PAUT/{$Contrato}/{$No_Reporte}/Fotos/{$imageName}",
                 'comentario' => $request->comments[$index] ?? null, // Guardar comentario si existe
                 'una_hoja' => $request->imagen_hoja[$index] ?? 0, // 👈 AQUÍ
+                'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
+                'posicion' => $request->imagen_posicion[$index] ?? 'automatico',
+                'tamano' => $request->imagen_tamano[$index] ?? 'normal',
             ];
         }
 
@@ -1657,7 +1750,7 @@ class F_SGLE_708_02_PTController extends Controller
         $contratoSeleccionado = $validatedData['Detalles_Generales']['Contrato'];
         
 
-        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $idReportes, 'F-SGLE-708-02-PT');
+        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $idReportes, 'F-SGLE-708-04-PAUT');
 
         DB::commit();
         return redirect()->route('indexINS2', ['contratoSeleccionado' => $contratoSeleccionado, 'Proyecto' => $Proyecto]);
@@ -1667,10 +1760,11 @@ class F_SGLE_708_02_PTController extends Controller
         }
     }
 
-    public function F_SGLE_708_02_PT_update(Request $request, $id)
+    public function F_SGLE_708_04_PAUT_update(Request $request, $id)
     {
         //dd($request->all());
         $Estatus = "ACTUALIZADO";
+        self::normalizarColumnasItemsPaut($request);
         // Validar los Detalles_Generales
         $resultadosOrdenadosPt = self::validarResultadosOrdenadosPt($request);
         $validatedData = $request->validate([
@@ -1694,6 +1788,41 @@ class F_SGLE_708_02_PTController extends Controller
 
             /*DATOS DE LA INSPECCIÓN*/
             'Datos_Equipo' => 'required|array',
+            'Datos_Equipo.COLUMNAS_ITEMS_PAUT' => 'nullable|array|max:7',
+            'Datos_Equipo.COLUMNAS_ITEMS_PAUT.*' => 'string|distinct|in:No,Item,Id_aico,MMN,Colada,Trazabilidad,Isometrico',
+            'Datos_Equipo.CONDICIONES_PAUT' => 'nullable|array|max:100',
+            'Datos_Equipo.CONDICIONES_PAUT.*' => 'array',
+            'Datos_Equipo.CONDICIONES_PAUT.*.*' => 'nullable|string|max:255',
+            'Datos_Equipo.TRANSDUCTORES_PAUT' => 'nullable|array|max:100',
+            'Datos_Equipo.TRANSDUCTORES_PAUT.*' => 'array',
+            'Datos_Equipo.TRANSDUCTORES_PAUT.*.*' => 'nullable|string|max:255',
+            'Datos_Equipo.ZAPATAS_PAUT' => 'nullable|array|max:100',
+            'Datos_Equipo.ZAPATAS_PAUT.*' => 'array',
+            'Datos_Equipo.ZAPATAS_PAUT.*.*' => 'nullable|string|max:255',
+            // Las mismas reglas de captura se aplican al editar.
+            'Datos_Equipo.ACOPLANTE' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_ACOPLANTE' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_CABLE' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_ENCODER1' => 'nullable|string|max:255',
+            'Datos_Equipo.ID_ENCODER2' => 'nullable|string|max:255',
+            'Datos_Equipo.TIPO_ACOPLANTE' => 'nullable|string|max:255',
+            'Datos_Equipo.LONG_CAB' => 'nullable|string|max:255',
+            'Datos_Equipo.NS_CABLE' => 'nullable|string|max:255',
+            'Datos_Equipo.MARCA_ENCODER1' => 'nullable|string|max:255',
+            'Datos_Equipo.NS_ENCODER1' => 'nullable|string|max:255',
+            'Datos_Equipo.MARCA_ENCODER2' => 'nullable|string|max:255',
+            'Datos_Equipo.NS_ENCODER2' => 'nullable|string|max:255',
+            'Datos_Equipo.ANG_INI' => 'nullable|string|max:255',
+            'Datos_Equipo.ANG_FIN' => 'nullable|string|max:255',
+            'Datos_Equipo.VELOCIDAD' => 'nullable|string|max:255',
+            'Datos_Equipo.FILTRO' => 'nullable|string|max:255',
+            'Datos_Equipo.AREA_SCAN' => 'nullable|string|max:255',
+            'Datos_Equipo.TIP_BARR' => 'nullable|string|max:255',
+            'Datos_Equipo.GANANCIA' => 'nullable|string|max:255',
+            'Datos_Equipo.RECHAZO' => 'nullable|string|max:255',
+            'Datos_Equipo.DIAMETRO' => 'nullable|string|max:255',
+            'Datos_Equipo.ESPESOR' => 'nullable|string|max:255',
+            'Datos_Equipo.TEMP' => 'nullable|string|max:255',
             'Datos_Equipo.No' => 'nullable|array|max:500',
             'Datos_Equipo.No.*' => 'nullable|string|max:2000',
             'Datos_Equipo.Item' => 'nullable|array|max:500',
@@ -1713,7 +1842,7 @@ class F_SGLE_708_02_PTController extends Controller
             'Datos_Equipo.ADICIONES_METODO' => 'nullable|string|max:20000',
             'Datos_Equipo.EQUIPOS_MEDICION' => 'nullable|array|max:50',
             'Datos_Equipo.EQUIPOS_MEDICION.*' => 'array',
-            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['required', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')->where('Tipo', 'EQUIPOS')],
+            'Datos_Equipo.EQUIPOS_MEDICION.*.ID' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('general_eyc', 'idGeneral_EyC')],
             'Datos_Equipo.EQUIPOS_MEDICION.*.DESCRIPCION' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MARCA' => 'nullable|string|max:2000',
             'Datos_Equipo.EQUIPOS_MEDICION.*.MODELO' => 'nullable|string|max:2000',
@@ -1796,9 +1925,14 @@ class F_SGLE_708_02_PTController extends Controller
             'tipo_indicacion' => 'nullable|array',
             'largo' => 'nullable|array',
             'ancho' => 'nullable|array',
-            'diametro' => 'nullable|array',
-            'ht' => 'nullable|array',
-            'dr' => 'nullable|array',
+            'altura' => 'nullable|array',
+            'X' => 'nullable|array',
+            'Y' => 'nullable|array',
+            'Pro' => 'nullable|array',
+            'PA' => 'nullable|array',
+            'SA' => 'nullable|array',
+            'Tmin' => 'nullable|array',
+            'escaneo' => 'nullable|array',
             'declaracion' => 'nullable|array',
             'long_inspeccionada' => 'nullable|array',
 
@@ -1890,12 +2024,22 @@ class F_SGLE_708_02_PTController extends Controller
             'largo.*.*' => 'nullable|string|max:2000',
             'ancho.*' => 'array',
             'ancho.*.*' => 'nullable|string|max:2000',
-            'diametro.*' => 'array',
-            'diametro.*.*' => 'nullable|string|max:2000',
-            'ht.*' => 'array',
-            'ht.*.*' => 'nullable|string|max:2000',
-            'dr.*' => 'array',
-            'dr.*.*' => 'nullable|string|max:2000',
+            'altura.*' => 'array',
+            'altura.*.*' => 'nullable|string|max:2000',
+            'X.*' => 'array',
+            'X.*.*' => 'nullable|string|max:2000',
+            'Y.*' => 'array',
+            'Y.*.*' => 'nullable|string|max:2000',
+            'Pro.*' => 'array',
+            'Pro.*.*' => 'nullable|string|max:2000',
+            'PA.*' => 'array',
+            'PA.*.*' => 'nullable|string|max:2000',
+            'SA.*' => 'array',
+            'SA.*.*' => 'nullable|string|max:2000',
+            'Tmin.*' => 'array',
+            'Tmin.*.*' => 'nullable|string|max:2000',
+            'escaneo.*' => 'array',
+            'escaneo.*.*' => 'nullable|string|max:2000',
             'declaracion.*' => 'array',
             'declaracion.*.*' => 'nullable|string|max:2000',
             'long_inspeccionada.*' => 'array',
@@ -1936,7 +2080,7 @@ class F_SGLE_708_02_PTController extends Controller
             $file = $request->file('Detalles_Generales.Reporte_Firmado');
             $contratoRuta = ArchivosReportePt::componente($Contrato);
             $reporteRuta = ArchivosReportePt::componente($No_Reporte);
-            $rutaBase = "public/Reportes/F_SGLE_708_02_PT/{$contratoRuta}/{$reporteRuta}/Reporte_Firmado";
+            $rutaBase = "public/Reportes/F_SGLE_708_04_PAUT/{$contratoRuta}/{$reporteRuta}/Reporte_Firmado";
             $nombreArchivo = 'Reporte_Firmado_' . $reporteRuta . '_' . Str::uuid() . '.pdf';
             
             if (!$file->storeAs($rutaBase, $nombreArchivo)) {
@@ -2028,6 +2172,10 @@ class F_SGLE_708_02_PTController extends Controller
             $this->sanitizarConfiguracionCombinacionTabla($request->input('Tabla_CombinacionConfig', '[]')),
             JSON_UNESCAPED_UNICODE
         );
+        $validatedData['Datos_Equipo']['OBSERVACIONES_FOTOS'] = array_filter(
+            (array) $request->input('observaciones_fotos_hoja', []),
+            fn ($texto) => trim((string) $texto) !== ''
+        );
 
         $Reporte->update([
             'Detalles_Generales' => json_encode($validatedData['Detalles_Generales']),
@@ -2095,9 +2243,14 @@ class F_SGLE_708_02_PTController extends Controller
                             'tipo_indicacion' => $request->input("tipo_indicacion.$sinTituloKey.$i"),
                             'largo' => $request->input("largo.$sinTituloKey.$i"),
                             'ancho' => $request->input("ancho.$sinTituloKey.$i"),
-                            'diametro' => $request->input("diametro.$sinTituloKey.$i"),
-                            'ht' => $request->input("ht.$sinTituloKey.$i"),
-                            'dr' => $request->input("dr.$sinTituloKey.$i"),
+                            'altura' => $request->input("altura.$sinTituloKey.$i"),
+                            'X' => $request->input("X.$sinTituloKey.$i"),
+                            'Y' => $request->input("Y.$sinTituloKey.$i"),
+                            'Pro' => $request->input("Pro.$sinTituloKey.$i"),
+                            'PA' => $request->input("PA.$sinTituloKey.$i"),
+                            'SA' => $request->input("SA.$sinTituloKey.$i"),
+                            'Tmin' => $request->input("Tmin.$sinTituloKey.$i"),
+                            'escaneo' => $request->input("escaneo.$sinTituloKey.$i"),
                             'declaracion' => $request->input("declaracion.$sinTituloKey.$i"),
                             'long_inspeccionada' => $request->input("long_inspeccionada.$sinTituloKey.$i"),
                         ]
@@ -2162,9 +2315,14 @@ class F_SGLE_708_02_PTController extends Controller
                     'tipo_indicacion' => $request->input("tipo_indicacion.$tituloKey.$i"),
                     'largo' => $request->input("largo.$tituloKey.$i"),
                     'ancho' => $request->input("ancho.$tituloKey.$i"),
-                    'diametro' => $request->input("diametro.$tituloKey.$i"),
-                    'ht' => $request->input("ht.$tituloKey.$i"),
-                    'dr' => $request->input("dr.$tituloKey.$i"),
+                    'altura' => $request->input("altura.$tituloKey.$i"),
+                    'X' => $request->input("X.$tituloKey.$i"),
+                    'Y' => $request->input("Y.$tituloKey.$i"),
+                    'Pro' => $request->input("Pro.$tituloKey.$i"),
+                    'PA' => $request->input("PA.$tituloKey.$i"),
+                    'SA' => $request->input("SA.$tituloKey.$i"),
+                    'Tmin' => $request->input("Tmin.$tituloKey.$i"),
+                    'escaneo' => $request->input("escaneo.$tituloKey.$i"),
                             'declaracion' => $request->input("declaracion.$tituloKey.$i"),
                     'long_inspeccionada' => $request->input("long_inspeccionada.$tituloKey.$i"),
                     ]
@@ -2242,7 +2400,7 @@ class F_SGLE_708_02_PTController extends Controller
         // Ruta base para guardar las imágenes
         $contratoRuta = ArchivosReportePt::componente($Contrato);
         $reporteRuta = ArchivosReportePt::componente($No_Reporte);
-        $rutaCarpeta = "public/Reportes/F_SGLE_708_02_PT/{$contratoRuta}/{$reporteRuta}/Fotos";
+        $rutaCarpeta = "public/Reportes/F_SGLE_708_04_PAUT/{$contratoRuta}/{$reporteRuta}/Fotos";
 
         // Obtener las imágenes existentes
         $existingImages = $request->input('existing_images', []);
@@ -2294,6 +2452,9 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $rutaNueva,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
+                        'posicion' => $request->imagen_posicion[$index] ?? 'automatico',
+                        'tamano' => $request->imagen_tamano[$index] ?? 'normal',
                     ];
                     $rutasGuardadas[] = $rutaNueva; // Guardar ruta para evitar duplicados
                 }
@@ -2313,6 +2474,9 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $rutaNueva,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
+                        'posicion' => $request->imagen_posicion[$index] ?? 'automatico',
+                        'tamano' => $request->imagen_tamano[$index] ?? 'normal',
                     ];
                     $rutasGuardadas[] = $rutaNueva;
                 }
@@ -2323,6 +2487,9 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $ruta,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
+                        'posicion' => $request->imagen_posicion[$index] ?? 'automatico',
+                        'tamano' => $request->imagen_tamano[$index] ?? 'normal',
                     ];
                     $rutasGuardadas[] = $ruta;
                 }
@@ -2350,6 +2517,9 @@ class F_SGLE_708_02_PTController extends Controller
                         'ruta' => $rutaNueva,
                         'comentario' => $comments[$index] ?? '',
                         'una_hoja' => $imagenHoja[$index] ?? 0,
+                        'pagina' => max(1, (int) ($request->imagen_pagina[$index] ?? 1)),
+                        'posicion' => $request->imagen_posicion[$index] ?? 'automatico',
+                        'tamano' => $request->imagen_tamano[$index] ?? 'normal',
                     ];
                     $rutasGuardadas[] = $rutaNueva;
                 }
@@ -2367,18 +2537,19 @@ class F_SGLE_708_02_PTController extends Controller
         $contratoSeleccionado = $validatedData['Detalles_Generales']['Contrato'];
         $Proyecto = $validatedData['Detalles_Generales']['Proyecto'];
 
-        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $id, 'F-SGLE-708-02-PT');
+        app(\App\Services\PaginacionReportesPnd::class)->guardarConfiguracion($request, (int) $id, 'F-SGLE-708-04-PAUT');
 
         return redirect()->route('indexINS2', ['contratoSeleccionado' => $contratoSeleccionado, 'Proyecto' => $Proyecto]);
     }
 
 
-    public function F_SGLE_708_02_PT($id)
+    public function F_SGLE_708_04_PAUT($id)
     {
         $data = $this->prepararDatosPdfPt($id);
-        $principal = PDF::loadView('Reportes.Reporte17025.PDF.Reporte_F_SGLE_708_02_PT_PDF', $data)
+        $principal = PDF::loadView('Reportes.Reporte17025.PDF.Reporte_F_SGLE_708_04_PAUT_PDF', $data)
             ->setPaper('letter', 'portrait')->output();
-        $fotografias = PDF::loadView('Reportes.Reporte17025.FotosPDF.Reporte_FOTOS_F_SGLE_708_02_PT_PDF', $data)
+        // La misma plantilla conserva encabezado, pie y paginación de las hojas fotográficas.
+        $fotografias = PDF::loadView('Reportes.Reporte17025.FotosPDF.Reporte_FOTOS_F_SGLE_708_04_PAUT_PDF', $data)
             ->setPaper('letter', 'portrait')->output();
 
         // Conserva las dimensiones carta originales; no estira los documentos a A4.
@@ -2393,7 +2564,7 @@ class F_SGLE_708_02_PTController extends Controller
                 $pdf->useTemplate($plantilla, 0, 0, $tamano['width'], $tamano['height']);
             }
         }
-        return response($pdf->Output('Reporte_F_SGLE_708_02_PT.PDF', 'S'), 200)
+        return response($pdf->Output('Reporte_F_SGLE_708_04_PAUT.PDF', 'S'), 200)
             ->header('Content-Type', 'application/pdf');
     }
 
@@ -2457,7 +2628,7 @@ class F_SGLE_708_02_PTController extends Controller
             'resultados.*.total' => 'nullable|string|max:255',
             'resultados.*.data' => 'required_if:resultados.*.tipo,fila|array',
         ];
-        foreach (['No', 'item', 'no_junta', 'no_indicacion', 'tipo_indicacion', 'largo', 'ancho', 'diametro', 'ht', 'dr', 'declaracion', 'long_inspeccionada'] as $campo) {
+        foreach (['No', 'item', 'no_junta', 'no_indicacion', 'tipo_indicacion', 'largo', 'ancho', 'altura', 'X', 'Y', 'Pro', 'PA', 'SA', 'Tmin', 'declaracion', 'escaneo'] as $campo) {
             $reglas["resultados.*.data.$campo"] = 'nullable|string|max:2000';
         }
         $validados = \Illuminate\Support\Facades\Validator::make(['resultados' => $datos], $reglas)->validate()['resultados'];
@@ -2536,7 +2707,13 @@ class F_SGLE_708_02_PTController extends Controller
             if (!is_array($foto)) continue;
             $ruta = !empty($foto['ruta']) ? $this->resolvePdfPath($foto['ruta']) : null;
             // Mantiene la posición y el comentario aun si falta físicamente una imagen.
-            $fotos[] = ['path' => $ruta, 'comment' => $foto['comentario'] ?? ''];
+            $fotos[] = [
+                'path' => $ruta,
+                'comment' => $foto['comentario'] ?? '',
+                'pagina' => max(1, (int) ($foto['pagina'] ?? 1)),
+                'posicion' => $foto['posicion'] ?? 'automatico',
+                'tamano' => $foto['tamano'] ?? 'normal',
+            ];
         }
         // La matriz admite 5 equipos, 10 ítems, 20 resultados y 4 fotografías por página.
         // Los datos adicionales continúan con la misma plantilla, sin descartarlos.
@@ -2545,7 +2722,14 @@ class F_SGLE_708_02_PTController extends Controller
         $paginasTextoHoja2 = self::paginasTextoHoja2Pt($equipo);
         $cantidadHojas2 = count($paginasItems) + ($paginasTextoHoja2[0]['conItems'] ? 0 : count($paginasTextoHoja2));
         [$paginasResultados, $resumenesResultados] = self::paginasResultadosPt($resultados);
-        $paginasFotos = array_chunk($fotos, 4) ?: [[]];
+        $paginasFotos = [];
+        if (collect($fotos)->contains(fn ($foto) => ($foto['posicion'] ?? 'automatico') !== 'automatico' || (int) ($foto['pagina'] ?? 1) > 1)) {
+            foreach (collect($fotos)->groupBy(fn ($foto) => (int) ($foto['pagina'] ?? 1))->sortKeys() as $fotosDeHoja) {
+                foreach ($fotosDeHoja->chunk(4) as $bloqueFotos) $paginasFotos[] = $bloqueFotos->values()->all();
+            }
+        } else {
+            $paginasFotos = array_chunk($fotos, 4) ?: [[]];
+        }
         $totales = [];
         foreach ($paginasResultados as $pagina) {
             $longitudes = array_map(fn($fila) => $fila['data']['long_inspeccionada'] ?? '', array_filter($pagina, fn($fila) => ($fila['tipo'] ?? '') === 'fila'));
