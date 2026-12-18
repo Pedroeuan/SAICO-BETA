@@ -1,7 +1,7 @@
 
 @extends('adminlte::page')
 
-@section('title', 'Prueba')
+@section('title', 'Contrato')
 
 @section('css')
 <!--datatable -->

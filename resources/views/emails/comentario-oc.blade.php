@@ -20,14 +20,14 @@
                 <h2 style="color: #003b80;">Hola {{ $nombreDestinatario }}</h2>
                 <p><strong>Asunto: </strong><span style="color: #E01A22;">{{ $asunto }}</span></p>
                 @if(!empty($numeroOC))
-                    <p><strong>Orden de Compra: </strong><span style="color: #003b80;">{{ $numeroOC }}</span></p>
+                    <p><strong>Cotización: </strong><span style="color: #003b80;">{{ $numeroOC }}</span></p>
                 @endif
                 @if(!empty($tipoComentario))
                     <p><strong>Tipo de comentario: </strong>{{ ucfirst($tipoComentario) }}</p>
                 @endif
                 <p>{!! $mensaje_email !!}</p>
                 <p style="text-align: center; margin: 20px 0;">
-                    <a href="{{ $url }}" style="background-color: #003b80; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Ver Orden de Compra</a>
+                    <a href="{{ $url }}" style="background-color: #003b80; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Ver Cotización</a>
                 </p>
                 <p style="font-size: 12px; color: #888888;">Este es un aviso automático. No responder a este correo.</p>
             </td>

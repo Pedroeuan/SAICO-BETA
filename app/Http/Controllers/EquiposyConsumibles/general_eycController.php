@@ -74,7 +74,8 @@ class general_eycController extends Controller
             ->get();
         }*/elseif($rol === 'Tics') {
             // Solo registros con ISO 9001
-            $generalConCertificadosConAlmacenConISOConClasificacion = general_eyc::where('Tipo','TICS')
+            $generalConCertificadosConAlmacenConISOConClasificacion = general_eyc::with(['certificados', 'almacen', 'ISO', 'clasificacion','lastHistorial','blocks'])
+                ->where('Tipo','TICS')
                 ->get();
             }else{
              //Todos los registros
@@ -99,10 +100,6 @@ class general_eycController extends Controller
 
     public function createEquipos()
     {
-        // Obtener el usuario autenticado
-        $user = Auth::user();
-        // Obtener el nombre del usuario
-        $Nombre = $user->name;
         $rol = Auth::user()->rol;
         $general = general_eyc::get();
         //$generalConCertificados = general_eyc::with('certificados')->where('Disponibilidad_Estado', 'DISPONIBLE')->get();

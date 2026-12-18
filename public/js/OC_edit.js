@@ -1,7 +1,13 @@
 $(function () {
     const tableBody = document.querySelector("#dynamicTable tbody");
     const form = document.getElementById("OC");
-    const catalogoData = Array.isArray(catalogo) ? catalogo : [];
+    const addRowBtn = document.getElementById("addRowBtn");
+
+    if (!tableBody || !form || !addRowBtn) {
+        return;
+    }
+
+    const catalogoData = (typeof catalogo !== 'undefined' && Array.isArray(catalogo)) ? catalogo : [];
 
     function catalogOptions(selectedId = "") {
         const options = catalogoData.map(item => {
@@ -70,7 +76,7 @@ $(function () {
             <td><input type="text" class="form-control unidad-input" name="unidad[]" placeholder="Unidad/Medida"></td>
             <td><input type="number" class="form-control valor-unitario-input" name="valor_unitario[]" placeholder="Valor Unitario" min="0" step="0.01"></td>
             <td><input type="number" class="form-control valor-total-input" name="valor_total[]" placeholder="Valor Total" step="0.01" readonly></td>
-            <td><button type="button" class="btn btn-danger btnEliminar"><i class="fa fa-times" aria-hidden="true"></i></button></td>
+            <td><button type="button" class="btn btn-danger btnEliminar" title="Eliminar detalle" aria-label="Eliminar detalle"><i class="fas fa-trash" aria-hidden="true"></i></button></td>
         `;
 
         row.querySelector(".item-input").value = detalle.item || "";
@@ -90,7 +96,7 @@ $(function () {
         showCatalogImage(row);
     });
 
-    document.getElementById("addRowBtn").addEventListener("click", () => addRow());
+    addRowBtn.addEventListener("click", () => addRow());
 
     tableBody.addEventListener("input", event => {
         if (event.target.matches(".cantidad-input, .valor-unitario-input")) {
@@ -169,4 +175,165 @@ $(function () {
     });
 
     mostrarFirmas(numFirmasSelect.value || '1');
+    });
+
+    /* Contrato existente: habilitar/deshabilitar el campo segun el radio. */
+    $(function () {
+        const radios = document.querySelectorAll('input[name="TieneContrato"]');
+        const campoContrato = document.getElementById('campoContrato');
+
+        if (!radios.length || !campoContrato) {
+            return;
+        }
+
+        function aplicarEstado(valor, limpiar = false) {
+            if (valor === 'si') {
+                campoContrato.readOnly = false;
+                campoContrato.required = true;
+                campoContrato.placeholder = 'Ejemplo: 640853841';
+
+                if (limpiar) {
+                    campoContrato.value = '';
+                }
+
+                return;
+            }
+
+            if (valor === 'n/a') {
+                campoContrato.readOnly = true;
+                campoContrato.required = false;
+                campoContrato.value = 'N/A';
+                campoContrato.placeholder = 'N/A';
+            }
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', async function () {
+                if (this.value === 'no') {
+                    campoContrato.readOnly = true;
+                    campoContrato.required = false;
+                    campoContrato.placeholder = 'Generando contrato interno...';
+
+                    try {
+                        const response = await fetch('/api/siguiente-contrato-interno');
+                        const data = await response.json();
+                        campoContrato.value = data.siguiente || '';
+                    } catch (error) {
+                        console.error('Error al obtener el contrato interno:', error);
+                        // El backend genera el contrato si el campo llega vacio.
+                        campoContrato.value = '';
+                        alert('No se pudo generar el contrato interno');
+                    }
+
+                    return;
+                }
+
+                aplicarEstado(this.value, this.value === 'si');
+            });
+        });
+
+        // En edicion no se restaura sessionStorage: se toma el valor actual.
+        const valorActual = (campoContrato.value || '').trim().toUpperCase();
+        const valorInicial = valorActual === 'N/A' ? 'n/a' : 'si';
+        const radioInicial = document.querySelector(
+            'input[name="TieneContrato"][value="' + valorInicial + '"]'
+        );
+
+        if (radioInicial) {
+            radioInicial.checked = true;
+            aplicarEstado(valorInicial);
+        }
+    });
+
+    /* Cliente existente: alternar select / input nuevo / N/A. */
+    $(function () {
+        const radios = document.querySelectorAll('input[name="TieneCliente"]');
+        const select = document.getElementById('campoClienteSelect');
+        const input = document.getElementById('campoClienteInput');
+
+        if (!radios.length || !select || !input) {
+            return;
+        }
+
+        function toggleCliente() {
+            const seleccionado = document.querySelector('input[name="TieneCliente"]:checked');
+
+            if (!seleccionado) {
+                return;
+            }
+
+            if (seleccionado.value === 'si') {
+                select.style.display = 'block';
+                select.disabled = false;
+                input.style.display = 'none';
+                input.disabled = true;
+                input.readOnly = false;
+                return;
+            }
+
+            select.style.display = 'none';
+            select.disabled = true;
+            input.style.display = 'block';
+            input.disabled = false;
+
+            if (seleccionado.value === 'n/a') {
+                input.value = 'N/A';
+                input.readOnly = true;
+                return;
+            }
+
+            input.readOnly = false;
+
+            if (input.value === 'N/A') {
+                input.value = '';
+            }
+
+            input.focus();
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', toggleCliente);
+        });
+
+        toggleCliente();
+    });
+
+    /* Numero de Cotización: alternar campo normal / N/A. */
+    $(function () {
+        const radios = document.querySelectorAll('input[name="TieneOC"]');
+        const input = document.getElementById('campoOCInput');
+        const inputNA = document.getElementById('campoOCInputNA');
+
+        if (!radios.length || !input || !inputNA) {
+            return;
+        }
+
+        function toggleOC() {
+            const seleccionado = document.querySelector('input[name="TieneOC"]:checked');
+
+            if (!seleccionado) {
+                return;
+            }
+
+            if (seleccionado.value === 'si') {
+                input.style.display = 'block';
+                input.disabled = false;
+                inputNA.style.display = 'none';
+                inputNA.disabled = true;
+                return;
+            }
+
+            input.style.display = 'none';
+            input.disabled = true;
+            inputNA.style.display = 'block';
+            inputNA.disabled = false;
+            inputNA.value = 'N/A';
+            inputNA.readOnly = true;
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', toggleOC);
+        });
+
+        toggleOC();
     });

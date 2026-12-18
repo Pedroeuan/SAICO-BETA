@@ -51,7 +51,8 @@ class HistorialAlmacenController extends Controller
 
     } elseif ($rol === 'Equipos') {
         $query->whereHas('Almacen.General_EyC.ISO', function ($q) {
-            $q->where('NombreISO', '9001');
+            // Equipos puede consultar registros de ambas normas ISO.
+            $q->whereIn('NombreISO', ['9001', '17025']);
         });
     }
     

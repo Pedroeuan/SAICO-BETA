@@ -10,6 +10,7 @@ use App\Http\Controllers\Procesamiento\ProcesamientoPdfController;
 
 
 use App\Http\Controllers\OC\OCController;
+use App\Http\Controllers\OC\GeneradorController;
 use App\Http\Controllers\TICS\TICSController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OC\CondicionesPagoController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Admin\UsuariosController;
 use App\Http\Controllers\Clientes\ClientesController;
 use App\Http\Controllers\Normas_IM\NormasIMController;
 use App\Http\Controllers\Normas_IM\PatronesGranoIMController;
+use App\Http\Controllers\TICS\PrestamosTICSController;
 use App\Http\Controllers\Manifiesto\ManifiestoController;
 use App\Http\Controllers\Solicitudes\SolicitudesController;
 use App\Http\Controllers\PDFReportes\PDFReportesController;
@@ -230,6 +232,9 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
         Route::post('/index/ReporteProyectoContrato', [ReporteController::class, 'indexReporteProyectoContrato'])->name('index.ReporteProyectoContrato');
         /*Rutas de Vistas del index despues del Guardado de Reportes */
         Route::get('/indexINS2', [ReporteController::class, 'indexINS2'])->name('indexINS2');
+        /*Vista de todos los reportes que contienen datos generales */
+        Route::get('/indexINS2/datos-generales', [ReporteController::class, 'indexDatosGenerales'])->name('indexINS2.datosGenerales');
+        Route::post('/indexINS2/datos-generales/actualizar', [ReporteController::class, 'actualizarDatosGenerales'])->name('indexINS2.datosGenerales.actualizar');
         /*Rutas de Vistas del index despues de la seleccion del Contrato */
         Route::get('/indexINS1', [ReporteController::class, 'indexINS1'])->name('indexINS1');
         /*Rutas de Vistas del index despues de la seleccion del Manifiesto */
@@ -652,7 +657,7 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     });
     
     /*EQUIPOS INVENTARIO-REGISTRO*/
-    Route::middleware('can:ventas-equipos-tecnicos-tics-access')->group(function () {
+    Route::middleware('can:equipos-tecnicos-tics-laboratorio-access')->group(function () {
     /*DEVOLUCIONES*/
     /*Rutas de Devolución para listar y devolver*/
     Route::get('/devolucion/EyC/{id}', [DevolucionController::class, 'editDevolucionListado'])->name('devolucion.EyC');
@@ -754,7 +759,6 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     /* */
     Route::get('/solicitudindex/solicitud/', [SolicitudesController::class, 'SolicitudIndex'])->name('solicitud.solicitudindex');
 
-
     /*MANIFIESTO*/
     /*Rutas de Vistas de Solicitudes-Aprobar solicitudes*/
     Route::post('/solicitud/Manifiesto/{id}', [ManifiestoController::class, 'create'])->name('solicitud.manifiesto');
@@ -815,6 +819,7 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     Route::delete('/OT_S/eliminar/{id}', [OrdenServicioController::class, 'destroy'])->name('OT_S.destroy');
     /*Formato PDF Ruta para ver el PDF*/
     Route::get('OT_S/PDF/{id}', [OrdenServicioController::class, 'OT_S_PDF'])->name('OT_S.PDF');
+
     });
 
     /*admin */
@@ -846,6 +851,10 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     Route::post('/OC/updateOC/{id}', [OCController::class, 'updateOC'])->name('OC.updateOC');
     /*Rutas de Vista de Edición-index*/
     Route::get('/OC/edit/{id}', [OCController::class, 'edit'])->name('OC.edit');
+    /*Ruta de botón Copiar Cotización-index*/
+    Route::post('/OC/copiar/{id}', [OCController::class, 'copiarOC'])->name('OC.copiar');
+    /*Ruta para confirmar la actualización de lineal_ideal desde la OC*/
+    Route::post('/OC/resolverLinealIdeal', [OCController::class, 'resolverLinealIdeal'])->name('OC.resolverLinealIdeal');
     /*Ruta de botón Eliminación-index-Usuarios*/
     Route::delete('/OC/eliminar/{id}', [OCController::class, 'destroy'])->name('OC.destroy');
     /*Ruta de botón Enviar a revisión-index*/
@@ -856,6 +865,9 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     Route::get('/OC/edit_revisar/{id}', [OCController::class, 'edit_revisar'])->name('OC.edit_revisar');
     /*Ruta de Actualizar OC*/
     Route::post('/OC/updateOC_Revision/{id}', [OCController::class, 'updateOC_Revision'])->name('OC.updateOC_Revision');
+
+    /*Ruta de Vista de Selección de OC-index para generador*/
+    Route::get('/OC/GeneradorOCindex', [GeneradorController::class, 'index'])->name('OC.GeneradorindexOC');
 
     /*Ruta de Vista del catálogo de OC*/
     Route::get('/OC/catalogo', [CatalogoOCController::class, 'create'])->name('OC.catalogo');
@@ -1035,16 +1047,16 @@ use App\Http\Controllers\OrdenServicio\OrdenServicioController;
     /*TICS PRESTAMO Y REGUARDO DE EQUIPOS DE TICS*/
     Route::middleware('can:tics-access')->group(function () {
     /*Ruta de Vista de create TICS*/
-    Route::get('/salidas-tics/index', [OCController::class, 'index'])->name('TICS.indexOC');
+    Route::get('/salidas-tics/index', [PrestamosTICSController::class, 'index'])->name('TICS.index');
     /*Ruta de Vista de Registro de TICS*/
-    Route::get('/salidas-tics/create', [OCController::class, 'create'])->name('TICS.createOC');
+    Route::get('/salidas-tics/create', [PrestamosTICSController::class, 'create'])->name('TICS.create');
     /*Ruta de Guardado*/
-    Route::post('/salidas-tics/store', [OCController::class, 'storeOC'])->name('TICS.storeOC'); 
+    Route::post('/salidas-tics/store', [PrestamosTICSController::class, 'store'])->name('TICS.store'); 
     /*Ruta de Actualizar TICS*/
-    Route::post('/salidas-tics/update/{id}', [OCController::class, 'updateOC'])->name('TICS.updateOC');
+    Route::post('/salidas-tics/update/{id}', [PrestamosTICSController::class, 'update'])->name('TICS.update');
     /*Rutas de Vista de Edición-index*/
-    Route::get('/TICS/edit/{id}', [OCController::class, 'edit'])->name('TICS.edit');
+    Route::get('/TICS/edit/{id}', [PrestamosTICSController::class, 'edit'])->name('TICS.edit');
     /*Ruta de botón Eliminación-index-TICS*/
-    Route::delete('/TICS/eliminar/{id}', [OCController::class, 'destroy'])->name('TICS.destroy');
+    Route::delete('/TICS/eliminar/{id}', [PrestamosTICSController::class, 'destroy'])->name('TICS.destroy');
     });
 //Route::get('/home',[App\Http\Controller\HomeController::class,'index'])->name('home');

@@ -2,6 +2,8 @@
 
 namespace App\Models\OC;
 
+use App\Models\Clientes\clientes;
+use App\Models\detallesOC\detallesOC;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -41,6 +43,13 @@ class OC extends Model
         return $this->hasMany(OCComentario::class, 'idOC', 'idOC')
             ->orderBy('created_at')
             ->orderBy('idComentario');
+    }
+
+    public function cambios()
+    {
+        return $this->hasMany(OCCambio::class, 'idOC', 'idOC')
+            ->orderBy('modificado_at')
+            ->orderBy('idOC_Cambios');
     }
 
     public function cliente()

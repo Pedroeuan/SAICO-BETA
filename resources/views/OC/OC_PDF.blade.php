@@ -698,32 +698,43 @@
                                 </td>
                                 <td>{{ $detalle->cantidad ?? '' }}</td>
                                 <td>{{ $detalle->unidad ?? '' }}</td>
-                                <td>{{ $detalle->valor_unitario ?? '' }}</td>
-                                <td>{{ $detalle->valor_total ?? '' }}</td>
+                                <td>${{ number_format((float) ($detalle->valor_unitario ?? 0), 2) }}</td>
+                                <td>${{ number_format((float) ($detalle->valor_total ?? 0), 2) }}</td>
                             </tr>
                         @endforeach
                         <tr>
                             <td class="sinborde-arriba-abajo-izquierda" colspan="4">
                             </td>
                             <td class="celdaColor2" style="width: 80%; text-align: left;">Subtotal:</td>
-                            <td style="width: 50%; text-align: left;">${{ number_format((float) ($totales['subtotal'] ?? 0), 2) }}</td>
+                            <td style="width: 50%; text-align: center;">${{ number_format((float) ($totales['subtotal'] ?? 0), 2) }}</td>
                         </tr>
                         <tr>
                             <td class="sinborde-arriba-abajo-izquierda" colspan="4">
                             </td>
                             <td class="celdaColor2" style="width: 80%; text-align: left;">IVA (16%):</td>
-                            <td style="width: 50%; text-align: left;">${{ number_format((float) ($totales['iva'] ?? 0), 2) }}</td>
+                            <td style="width: 50%; text-align: center;">${{ number_format((float) ($totales['iva'] ?? 0), 2) }}</td>
                         </tr>
                         <tr>
                             <td class="sinborde-arriba-abajo-izquierda" colspan="4">
                             </td>
                             <td class="celdaColor" style="width: 80%; text-align: left;">Total:</td>
-                            <td style="width: 50%; text-align: left;">${{ number_format((float) ($totales['total'] ?? 0), 2) }}</td>
+                            <td style="width: 50%; text-align: center;">${{ number_format((float) ($totales['total'] ?? 0), 2) }}</td>
                         </tr>
                     </tbody>
                 </table> 
 
                 <div style="margin-bottom: 15px;"></div>
+                @if(!empty($notas))
+                    <table class="datosresultados">
+                        <tr>
+                            <td class="celdaColor" style="width: 120px;">NOTAS:</td>
+                        </tr>
+                        <tr>
+                            <td style="width: 120px; text-align: left; white-space: pre-line;">{{ $notas }}</td>
+                        </tr>
+                    </table>
+                    <div style="margin-bottom: 15px;"></div>
+                @endif
                 <table class="datosresultados">
                     <tr>
                         <td class="celdaColor" style="width: 120px;">CONDICIONES DE PAGO:</td>
