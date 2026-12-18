@@ -1,6 +1,6 @@
 @extends('adminlte::page')
 
-@section('title', 'F-SGLE-708-02-PT')
+@section('title', 'F-SGLE-708-04-PAUT')
 
 {{-- Estilos del formulario --}}
 @push('css')
@@ -283,8 +283,8 @@
     }
     .pt-navegacion-form {
         position: fixed;
-        right: 18px;
-        bottom: 26px;
+        top: 454px;
+        right: auto;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -418,7 +418,7 @@
 <section class="content w-100">
     <div class="card w-100 p-3">
         <div class="card-body  w-100">
-            <form id="F-SGLE-708-02-PT" data-anotaciones-fotos data-modo="create" action="{{ route('Reportes_F_SGLE_708_02_PT.store') }}" method="post" enctype="multipart/form-data">
+            <form id="F-SGLE-708-02-PT" data-anotaciones-fotos data-modo="create" action="{{ route('Reportes_F_SGLE_708_04_PAUT.store') }}" method="post" enctype="multipart/form-data">
                 @if($errors->any())
                     <div class="alert alert-danger" role="alert">
                         <strong>No se pudo guardar el reporte:</strong>
@@ -427,10 +427,25 @@
                 @endif
 
                 @csrf
-                @include('Reportes.PINS.partials.serie-reportes', ['formatoSeriePnd' => 'F-SGLE-708-02-PT'])
+                <style>form#F-SGLE-708-02-PT > .row > .col-sm-12.border:has(input[name="titulo_pdf_tamano"]),form#F-SGLE-708-02-PT > .row > .col-sm-12.border:has(input[name="estilo_pdf_tamano"]){display:none!important}</style>
+                @include('Reportes.PINS.partials.serie-reportes', ['formatoSeriePnd' => 'F-SGLE-708-04-PAUT'])
 
                 <div class="row">
                 <button id="preFormBtn" type="button" class="btn btn-warning custom-btn my-2">Rellenar Campos Vacios "---"</button>
+                <div class="col-sm-12 border rounded p-2 mb-2">
+                    <label>Configuración del título del PDF</label>
+                    <div class="row">
+                        <div class="col-sm-6"><label for="titulo_pdf_tamano">Tamaño de letra</label><input id="titulo_pdf_tamano" class="form-control" type="number" name="titulo_pdf_tamano" min="8" max="18" value="{{ old('titulo_pdf_tamano', 11) }}"></div>
+                        <div class="col-sm-6"><label for="titulo_pdf_alineacion">Alineación</label><select id="titulo_pdf_alineacion" class="form-control" name="titulo_pdf_alineacion"><option value="left">Izquierda</option><option value="center" selected>Centro</option><option value="right">Derecha</option></select></div>
+                    </div>
+                </div>
+                <div class="col-sm-12 border rounded p-2 mb-2">
+                    <label>Configuración general de textos y tablas del PDF</label>
+                    <div class="row">
+                        <div class="col-sm-6"><label for="estilo_pdf_tamano">Tamaño general de letra</label><input id="estilo_pdf_tamano" class="form-control" type="number" name="estilo_pdf_tamano" min="5" max="10" value="{{ old('estilo_pdf_tamano', 6) }}"></div>
+                        <div class="col-sm-6"><label for="estilo_pdf_alineacion">Alineación general</label><select id="estilo_pdf_alineacion" class="form-control" name="estilo_pdf_alineacion"><option value="left">Izquierda</option><option value="center" selected>Centro</option><option value="right">Derecha</option></select></div>
+                    </div>
+                </div>
                 <div style="margin-bottom: 2px;"></div>
                 <!--***************************************** DATOS DEL CLIENTE *****************************************-->
                     <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">DATOS DEL CLIENTE</div>
@@ -559,6 +574,20 @@
                         </div>
                     </div>
                     
+                    <div class="col-sm-4">
+                        <div class="form-group">
+                            <label class="col-form-label" for="pt-lugar">Lugar de prueba:</label>
+                            <input id="pt-lugar" type="text"
+                                class="form-control inputForm @error('Detalles_Generales.Lugar') is-invalid @enderror"
+                                name="Detalles_Generales[Lugar]"
+                                value="{{ old('Detalles_Generales.Lugar') }}"
+                                @error('Detalles_Generales.Lugar') aria-invalid="true" aria-describedby="pt-lugar-error" @enderror>
+                            @error('Detalles_Generales.Lugar')
+                                <div id="pt-lugar-error" class="invalid-feedback"><span>{{ $message }}</span></div>
+                            @enderror
+                        </div>
+                    </div>
+
                     <!--***************************************** FECHAS*****************************************-->
                     <div style="margin-bottom: 2px;"></div>
                     <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">FECHAS</div>
@@ -647,61 +676,15 @@
                         </div>
                     </div>
 
-                    <!--***************************************** EQUIPOS DE MEDICIÓN UTILIZADOS  *****************************************-->
-                    <div style="margin-bottom: 2px;"></div>
-                    <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">EQUIPOS DE MEDICIÓN UTILIZADOS</div>
-                    @php
-                        $equiposPt = collect($idsGeneral_EyCs_Equipos ?? [])->where('Tipo', 'EQUIPOS')->unique('idGeneral_EyC');
-                        $certificadosPt = \App\Models\EquiposyConsumibles\certificados::whereIn('idGeneral_EyC', $equiposPt->pluck('idGeneral_EyC'))->get()->keyBy('idGeneral_EyC');
-                        $filasPt = old('Datos_Equipo') !== null
-                            ? old('Datos_Equipo.EQUIPOS_MEDICION', [])
-                            : array_merge(...\App\Http\Controllers\Reporte\Reporte17025\F_SGLE_708_02_PTController::paginasEquiposMedicionPt($Datos_Equipo ?? []));
-                        $catalogoPt = $equiposPt->map(fn($e) => ['ID' => (string)$e->idGeneral_EyC, 'DESCRIPCION' => $e->No_economico, 'MARCA' => $e->Marca, 'MODELO' => $e->Modelo, 'NO_SERIE' => $e->Serie, 'NO_CERTIFICADO' => $certificadosPt->get($e->idGeneral_EyC)?->No_certificado])->values();
-                    @endphp
-                        <div class="col-12 mb-3" id="pt-equipos-medicion">
-                        <div class="d-flex justify-content-center mb-3">
-                            <details class="form-group text-center pt-selector w-100" open>
-                                <summary class="pt-equipos-toggle btn btn-light border w-100 p-3 mb-2" style="display:flex; align-items:center; justify-content:space-between; gap:24px;"><span class="pt-equipos-titulo"><i class="fas fa-toolbox" aria-hidden="true"></i><span>Equipos</span></span><span class="pt-toggle-open" aria-label="Ocultar equipos" title="Ocultar equipos">▴</span><span class="pt-toggle-closed" aria-label="Mostrar equipos" title="Mostrar equipos">▾</span></summary>
-
-                                <select id="pt-equipo-catalogo" aria-label="Equipos disponibles" class="form-select" multiple size="6">
-                                    
-                                    @foreach($equiposPt->sortBy('Nombre_E_P_BP') as $equipo)
-                                        <option value="{{ $equipo->idGeneral_EyC }}">{{ $equipo->Nombre_E_P_BP }} — {{ $equipo->No_economico }} — {{ $equipo->Serie }}</option>
-                                    @endforeach
-                                </select><button type="button" class="btn btn-success mt-2" id="pt-equipos-agregar">Agregar equipos seleccionados</button>
-                            </details>
-                        </div>
-                            <div class="table-responsive">
-                            <table class="table table-bordered table-striped table-sm mb-0">
-                                <thead><tr>
-                                    @foreach(['Descripción', 'Marca', 'Modelo', 'N.º de serie', 'Trazabilidad', 'Referencia', 'N.º de certificado', 'Eliminar'] as $titulo)
-                                        <th scope="col" class="text-center align-middle">{{ $titulo }}</th>
-                                    @endforeach
-                                </tr></thead>
-                                <tbody id="pt-equipos-filas"></tbody>
-                            </table>
-                        </div>
-                    </div>
+                        @include('Reportes.Reporte17025.partials.equipos-medicion-paut')
 
 
+                    {{-- Campos de condiciones heredados de PT; no corresponden al Excel PAUT. --}}
+                    @if(false)
                      <!--***************************************** CONDICIONES DE LA PRUEBA  *****************************************-->
                     <div style="margin-bottom: 2px;"></div>
                     <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">CONDICIONES DE LA PRUEBA</div>
                 
-                    <div class="col-sm-4">
-                        <div class="form-group">
-                            <label class="col-form-label" for="pt-lugar">Lugar de Ensayo:</label>
-                            <input id="pt-lugar" type="text"
-                                class="form-control  inputForm @error('Detalles_Generales.Lugar') is-invalid @enderror" @error('Detalles_Generales.Lugar') aria-invalid="true" aria-describedby="pt-lugar-error" @enderror
-                                name="Detalles_Generales[Lugar]" 
-                                placeholder="Ejemplo:  "
-                                value="{{old('Detalles_Generales.Lugar')}}">
-                            @error('Detalles_Generales.Lugar')
-                                    <div id="pt-lugar-error" class="invalid-feedback"><span>{{ $message }}</span></div>
-                            @enderror
-                        </div>
-                    </div>
-
                     <div class="col-sm-4">
                         <div class="form-group">
                             <label class="col-form-label" for="pt-material">Tipo de Material:</label>
@@ -800,6 +783,8 @@
                         </div>
                     </div>
 
+                    @endif
+                    @include('Reportes.Reporte17025.Partials.paut-formulario', ['pautBloque' => 'condiciones'])
                      <!--***************************************** REFERENCIA Y MÉTODO  *****************************************-->
                     <div style="margin-bottom: 2px;"></div>
                     <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded">REFERENCIA Y MÉTODO</div>
@@ -820,14 +805,15 @@
 
                     <div class="col-sm-4">
                         <div class="form-group">
-                            <label class="col-form-label" for="pt-ensayo-realizado">Ensayo Realizado:</label>
-                            <textarea class="form-control @error('Detalles_Generales.Ensayo_realizado') is-invalid @enderror  is-waning" id="pt-ensayo-realizado" @error('Detalles_Generales.Ensayo_realizado') aria-invalid="true" aria-describedby="pt-ensayo-realizado-error" @enderror name="Detalles_Generales[Ensayo_realizado]" placeholder="Ejemplo: LIQUIDOS PENETRANTES . . .">{{old('Detalles_Generales.Ensayo_realizado')}}</textarea>
+                            <label class="col-form-label" for="pt-ensayo-realizado">Prueba utilizada:</label>
+                            <textarea class="form-control @error('Detalles_Generales.Ensayo_realizado') is-invalid @enderror  is-waning" id="pt-ensayo-realizado" @error('Detalles_Generales.Ensayo_realizado') aria-invalid="true" aria-describedby="pt-ensayo-realizado-error" @enderror name="Detalles_Generales[Ensayo_realizado]" placeholder="Ejemplo: ENSAYO ULTRASÓNICO POR ARREGLO DE FASES">{{old('Detalles_Generales.Ensayo_realizado')}}</textarea>
                             @error('Detalles_Generales.Ensayo_realizado')
                                     <div id="pt-ensayo-realizado-error" class="invalid-feedback"><span>{{ $message }}</span></div>
                             @enderror
                         </div>
                     </div>
 
+                    @if(false)
                     <div class="col-sm-4">
                         <div class="form-group">
                             <label class="col-form-label" for="pt-tipo-metodo">Tipo y Método:</label>
@@ -842,9 +828,10 @@
                         </div>
                     </div>
 
+                    @endif
                     <div class="col-sm-6">
                         <div class="form-group">
-                            <label class="col-form-label" for="pt-codigo-estandar">Código y/o Estadar Utilizado:</label>
+                            <label class="col-form-label" for="pt-codigo-estandar">Código y/o estándar utilizado:</label>
                             <input id="pt-codigo-estandar" type="text"
                                 class="form-control  inputForm @error('Detalles_Generales.Codigo_estandar') is-invalid @enderror" @error('Detalles_Generales.Codigo_estandar') aria-invalid="true" aria-describedby="pt-codigo-estandar-error" @enderror
                                 name="Detalles_Generales[Codigo_estandar]" 
@@ -896,7 +883,7 @@
                             '*Este informe es único y exclusivamente válido en su estado original y completo; contando con las firmas de los responsables.',
                             '*Los procedimientos utilizados y resultados obtenidos en esta prueba se basan en el cumplimiento de la norma NMX-EC-17025-IMNC-2018.',
                             '*Los resultados emitidos se relacionan solamente con el ITEM con Id. interno _____ descrito en el presente informe, no aplica a items similares.',
-                            '*Los datos emitidos en este iforme provienen del Reporte de Campo de Líquidos Penetrantes con Folio _______.',
+                            '*Los datos emitidos en este iforme provienen del Reporte de Campo de Ensayo de ultrasonido utilizando el equipo de arreglo de fase con Folio ________________.',
                             '*Los datos referentes al ITEM son proporcionados por el cliente y plasmados en el reporte de campo y el informe de ensayo de la misma forma.',
                             '*Los resultados se expresan de acuerdo con la NOM-008-SCFI-NOM-008-SE-2021.',
                             '*La incertidumbre de medida se estima en base a la norma NMX-CH-140-IMNC-2002 "Guía para la evaluación de la incertidumbre de medida en los resultados de las mediciones".',
@@ -978,6 +965,9 @@
                         @endforeach
                     </div>
 
+                    @include('Reportes.Reporte17025.Partials.paut-formulario', ['pautBloque' => 'campos'])
+                    {{-- Bloque heredado de PT: no forma parte de la captura visible de PAUT. --}}
+                    @if(false)
                     <!--***************************************** CONSUMIBLES UTILIZADOS *****************************************-->
                             <div style="margin-bottom: 2px;"></div>
                                     <div class="d-flex justify-content-center align-items-center p-2 bg-primary text-white rounded mb-2">CONSUMIBLES UTILIZADOS</div>
@@ -1273,6 +1263,7 @@
                                         </div>
                                     </div>
 
+                    @endif
                                             <!--***************************************** FIN DATOS DEL EQUIPO *****************************************-->
                                             <!--***************************************** INICIO RESULTADOS *****************************************-->
 
@@ -1292,39 +1283,26 @@
                                                     <th rowspan="2" class="text-center align-middle">#</th>
                                                     <th rowspan="2" class="text-center align-middle">No.</th>
                                                     <th rowspan="2" class="text-center align-middle">ITEM</th>
-                                                    <th rowspan="2" class="text-center align-middle">No. de Junta</th>
-                                                    <th rowspan="2" class="text-center align-middle">No. Indicación</th>
-                                                    <th rowspan="2" class="text-center align-middle">Tipo de Indicación</th>
-                                                    <th colspan="3" class="text-center align-middle">DIM. DE INDICACIÓN</th>
-                                                    <th colspan="2" class="text-center align-middle">LOCALIZACIÓN</th>
-                                                    <th rowspan="2" class="text-center align-middle">Declaración de la Conformidad</th>
-                                                    <th rowspan="2" class="text-center align-middle">Longitud Inspeccionada</th>
+                                                    <th rowspan="2" class="text-center align-middle">No. de junta</th>
+                                                    <th rowspan="2" class="text-center align-middle">No. indicación</th>
+                                                    <th rowspan="2" class="text-center align-middle">Tipo de indicación</th>
+                                                    <th colspan="3" class="text-center align-middle">Dimensiones de la indicación (mm)</th>
+                                                    <th colspan="2" class="text-center align-middle">Eje de la soldadura</th>
+                                                    <th rowspan="2" class="text-center align-middle">Pro. (mm)</th>
+                                                    <th rowspan="2" class="text-center align-middle">PA (mm)</th>
+                                                    <th rowspan="2" class="text-center align-middle">SA (mm)</th>
+                                                    <th rowspan="2" class="text-center align-middle">Tmin (mm)</th>
+                                                    <th rowspan="2" class="text-center align-middle">Declaración de conformidad</th>
+                                                    <th rowspan="2" class="text-center align-middle">Datos del archivo (Escaneo)</th>
                                                     <th rowspan="2" class="text-center align-middle">Eliminar</th>
                                                 </tr>
 
                                                 <tr>
-                                                    <th class="text-center align-middle">LARGO</th>
-                                                    <th class="text-center align-middle">ANCHO</th>
-                                                    <th class="text-center align-middle">Ø</th>
-                                                    <th class="text-center align-middle">H.T.</th>
-                                                    <th class="text-center align-middle">D.R</th>
-                                                </tr>
-
-                                                <tr id="inputRow">
-                                                    <th></th> <!-- Para ID vacío -->
-                                                    <th><input type="text" class="form-control default-input" data-column="1" aria-label="Valor predeterminado: No." style="width:100px"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="2" aria-label="Valor predeterminado: ITEM" style="width:150px; "></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="3" aria-label="Valor predeterminado: No. de Junta" style="width:120px"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="4" aria-label="Valor predeterminado: No. Indicaci?n" style="width: 140px"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="5" aria-label="Valor predeterminado: Tipo de Indicaci?n" style="width: 80px;"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="6" aria-label="Valor predeterminado: Largo" style="width: 80px;"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="7" aria-label="Valor predeterminado: Ancho" style="width: 80px;"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="8" aria-label="Valor predeterminado: Di?metro" style="width: 80px;"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="9" aria-label="Valor predeterminado: H.T." style="width: 120px;"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="10" aria-label="Valor predeterminado: D.R." style="width: 120px;"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="11" aria-label="Valor predeterminado: Declaraci?n de la Conformidad" style="width: 120px;"></th>
-                                                    <th><input type="text" class="form-control default-input" data-column="12" aria-label="Valor predeterminado: Longitud Inspeccionada" style="width: 120px;"></th>
-                                                    <th></th> <!-- Para botón de eliminar -->
+                                                    <th class="text-center align-middle">Largo</th>
+                                                    <th class="text-center align-middle">Ancho</th>
+                                                    <th class="text-center align-middle">Altura</th>
+                                                    <th class="text-center align-middle">X (mm)</th>
+                                                    <th class="text-center align-middle">Y (mm)</th>
                                                 </tr>
                                             </thead>
 
@@ -1708,6 +1686,11 @@
                                                 <!-- Aquí se agregarán dinámicamente los campos -->
                                             </div>
                                         </div>
+                                        <div class="form-group mt-3">
+                                            <label>Observaciones de fotografías por hoja</label>
+                                            <small class="form-text text-muted">Escribe solo la observación de cada hoja que utilizarás.</small>
+                                            <div id="observacionesFotosHojas" data-observaciones-fotos></div>
+                                        </div>
                                         
 
                                         <!-- Modal para recortar la imagen -->
@@ -1771,7 +1754,7 @@
                                         </div>
 
                                         {{-- Selección y vista previa de los documentos del técnico para el QR. --}}
-                                        @include('Reportes.IM.partials.documentos-usuario', ['formatoDocumentos' => 'F-SGLE-708-02-PT'])
+                                        @include('Reportes.IM.partials.documentos-usuario', ['formatoDocumentos' => 'F-SGLE-708-04-PAUT'])
                                         <div class="container">
                                             <div class="float-right">
                                                 <button type="submit" class="btn btn-info bg-primary">Guardar</button>
@@ -1826,7 +1809,7 @@
 
 <script>
 @php
-    $camposResultadosPt = ['No', 'item', 'no_junta', 'no_indicacion', 'tipo_indicacion', 'largo', 'ancho', 'diametro', 'ht', 'dr', 'declaracion', 'long_inspeccionada'];
+    $camposResultadosPt = ['No', 'item', 'no_junta', 'no_indicacion', 'tipo_indicacion', 'largo', 'ancho', 'altura', 'X', 'Y', 'Pro', 'PA', 'SA', 'Tmin', 'declaracion', 'escaneo'];
     $resultadosInicialesPt = [];
     if (session()->hasOldInput() && is_array(json_decode(old('resultados_ordenados_pt', ''), true))) {
         $resultadosInicialesPt = json_decode(old('resultados_ordenados_pt'), true);
@@ -1863,7 +1846,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const body = table.tBodies[0];
     const form = table.closest('form');
     const fields = @json($camposResultadosPt);
-    const labels = ['No.', 'ITEM', 'No. de Junta', 'No. Indicación', 'Tipo de Indicación', 'Largo', 'Ancho', 'Ø', 'H.T.', 'D.R.', 'Declaración de la Conformidad', 'Longitud Inspeccionada'];
+    const labels = ['No.', 'ITEM', 'No. de junta', 'No. indicación', 'Tipo de indicación', 'Largo (mm)', 'Ancho (mm)', 'Altura (mm)', 'X (mm)', 'Y (mm)', 'Pro. (mm)', 'PA (mm)', 'SA (mm)', 'Tmin (mm)', 'Declaración de conformidad', 'Datos del archivo (Escaneo)'];
+    table.tHead.innerHTML = '<tr><th rowspan="2">#</th><th rowspan="2">No.</th><th rowspan="2">ITEM</th><th rowspan="2">No. de junta</th><th rowspan="2">No. indicación</th><th rowspan="2">Tipo de indicación</th><th colspan="3">Dimensiones de la indicación (mm)</th><th colspan="2">Eje de la soldadura</th><th rowspan="2">Pro. (mm)</th><th rowspan="2">PA (mm)</th><th rowspan="2">SA (mm)</th><th rowspan="2">Tmin (mm)</th><th rowspan="2">Declaración de conformidad</th><th rowspan="2">Datos del archivo (Escaneo)</th><th rowspan="2">Eliminar</th></tr><tr><th>Largo</th><th>Ancho</th><th>Altura</th><th>X (mm)</th><th>Y (mm)</th></tr>';
+    const defaults = table.tHead.insertRow();
+    defaults.id = 'inputRow';
+    defaults.appendChild(document.createElement('th'));
+    labels.forEach((label, index) => {
+        const cell = document.createElement('th');
+        const input = document.createElement('input');
+        input.type = 'text'; input.className = 'form-control default-input'; input.dataset.column = index + 1;
+        input.style.minWidth = '100px'; cell.append(input); defaults.append(cell);
+    });
+    defaults.appendChild(document.createElement('th'));
     const initial = @json($resultadosInicialesPt);
     const storageKey = 'pt17025-resultados-' + @json($id ?? 'nuevo');
     let guardarResultadosSesion = false;
@@ -1901,7 +1895,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function addTitle(group, text = '') {
         const row = document.createElement('tr'); row.className = 'titulo-row'; row.dataset.titulo = group;
-        const td = inputCell(`titulos_text[${group}]`, text, 'Ingrese título'); td.colSpan = 13;
+        const td = inputCell(`titulos_text[${group}]`, text, 'Ingrese título'); td.colSpan = fields.length + 1;
         td.firstElementChild.classList.add('titulo-text');
         const hidden = document.createElement('input'); hidden.type = 'hidden'; hidden.className = 'titulo-id'; hidden.name = 'titulos_ids[]'; hidden.value = group; td.append(hidden);
         row.append(td, removeCell(true)); body.append(row); currentGroup = group;
@@ -1914,13 +1908,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function addLong(group, text = '') {
         const row = document.createElement('tr'); row.className = 'long-row'; row.dataset.titulo = group;
-        const label = document.createElement('td'); label.colSpan = 11; label.textContent = 'Longitud total inspeccionada:';
+        const label = document.createElement('td'); label.colSpan = fields.length - 1; label.textContent = 'Longitud total inspeccionada:';
         const td = inputCell(`Long_Inspecc[${group}][]`, text, 'Longitud total inspeccionada'); td.colSpan = 2; td.firstElementChild.classList.add('long-text');
         row.append(label, td, removeCell()); body.append(row);
     }
     function addSummary(group, incertidumbre = '', total = '') {
         const row = document.createElement('tr'); row.className = 'long-row resumen-row'; row.dataset.titulo = group;
-        const empty = document.createElement('td'); empty.colSpan = 6;
+        const empty = document.createElement('td'); empty.colSpan = fields.length - 6;
         const uLabel = document.createElement('th'); uLabel.colSpan = 3; uLabel.className = 'text-center align-middle'; uLabel.textContent = 'Incertidumbre ( U )';
         const u = inputCell('', incertidumbre, 'Incertidumbre'); u.colSpan = 2; u.firstElementChild.classList.add('resumen-incertidumbre');
         const tLabel = document.createElement('th'); tLabel.className = 'text-center align-middle'; tLabel.textContent = 'Total';
@@ -2078,88 +2072,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 </script>
 <script src="{{ asset('js/Reportes_CombinacionCeldasAgrupadas.js') }}"></script>
-<!-- Equipos de medición utilizados -->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const tbody = document.getElementById('pt-equipos-filas');
-    const select = document.getElementById('pt-equipo-catalogo');
-    const agregarEquipos = document.getElementById('pt-equipos-agregar');
-    const listaEquipos = document.createElement('div');
-    listaEquipos.className = 'pt-equipo-lista';
-    select.after(listaEquipos);
-    select.hidden = true;
-    const opcionesEquipo = Array.from(select.options).filter(option => option.value);
-    function actualizarListaEquipos() {
-        listaEquipos.replaceChildren();
-        opcionesEquipo.forEach(option => {
-            const label = document.createElement('label');
-            label.className = 'pt-equipo-opcion' + (option.selected ? ' pt-selected' : '');
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox'; checkbox.checked = option.selected;
-            const texto = document.createElement('span');
-            const partes = option.textContent.trim().split(' — ');
-            const nombre = document.createElement('strong'); nombre.textContent = partes[0];
-            const detalle = document.createElement('small'); detalle.textContent = partes.slice(1).join(' · ');
-            texto.append(nombre, detalle); label.append(checkbox, texto);
-            checkbox.addEventListener('change', () => {
-                option.selected = checkbox.checked;
-                label.classList.toggle('pt-selected', checkbox.checked);
-                actualizarContadorEquipos();
-            });
-            listaEquipos.append(label);
-        });
-        if (!listaEquipos.children.length) {
-            const vacio = document.createElement('div'); vacio.className = 'pt-equipo-empty';
-            vacio.textContent = opcionesEquipo.length ? 'No se encontraron equipos con esa búsqueda.' : 'No hay equipos disponibles.';
-            listaEquipos.append(vacio);
-        }
-        actualizarContadorEquipos();
-    }
-    function actualizarContadorEquipos() {
-        const cantidad = select.selectedOptions.length;
-        agregarEquipos.textContent = cantidad ? `Agregar ${cantidad} equipo${cantidad === 1 ? '' : 's'} seleccionado${cantidad === 1 ? '' : 's'}` : 'Selecciona equipos para agregar';
-        agregarEquipos.disabled = cantidad === 0;
-    }
-    actualizarListaEquipos();
-    const catalogo = @json($catalogoPt);
-    let filas = @json(array_values($filasPt));
-    function render() {
-        tbody.replaceChildren();
-        filas.forEach((equipo, index) => {
-            const tr = document.createElement('tr');
-            const id = document.createElement('input');
-            id.type = 'hidden'; id.name = `Datos_Equipo[EQUIPOS_MEDICION][${index}][ID]`; id.value = equipo.ID || '';
-            ['DESCRIPCION','MARCA','MODELO','NO_SERIE','TRAZABILIDA','REFERENCIA','NO_CERTIFICADO'].forEach((campo, column) => {
-                const td = document.createElement('td'); td.className = 'align-middle text-center';
-                const input = document.createElement('input');
-                input.className = 'form-control form-control-sm'; input.style.minWidth = '120px';
-                input.name = `Datos_Equipo[EQUIPOS_MEDICION][${index}][${campo}]`;
-                input.value = equipo[campo] || '';
-                input.setAttribute('aria-label', campo);
-                input.addEventListener('input', () => equipo[campo] = input.value);
-                if (column === 0) td.append(id);
-                input.id = `pt-equipo-${index}-${campo}`;
-                td.append(input); tr.append(td);
-            });
-            const td = document.createElement('td'); td.className = 'align-middle text-center'; const button = document.createElement('button');
-            button.type = 'button'; button.className = 'btn btn-danger btn-sm'; button.textContent = '×'; button.setAttribute('aria-label', 'Eliminar equipo');
-            button.addEventListener('click', () => { filas.splice(index, 1); render(); });
-            td.append(button); tr.append(td); tbody.append(tr);
-        });
-    }
-    document.getElementById('pt-equipos-agregar').addEventListener('click', () => {
-        Array.from(select.selectedOptions).forEach(option => {
-            const equipo = catalogo.find(item => String(item.ID) === option.value);
-            if (equipo && !filas.some(item => String(item.ID) === String(equipo.ID))) filas.push({...equipo, TRAZABILIDA:'', REFERENCIA:''});
-            option.selected = false;
-        });
-        actualizarListaEquipos();
-        render();
-    });
-    render();
-});
-</script>
-
 <!-- Filas de ítems a inspeccionar -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -2350,6 +2262,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }); navigation.append(button);
     });
     document.body.append(navigation);
+    function ubicarNavegacion() { const borde = (form.closest('.card') || form).getBoundingClientRect(); navigation.style.left = Math.max(8, Math.min(borde.right + 8, window.innerWidth - 58)) + 'px'; }
+    ubicarNavegacion(); window.addEventListener('resize', ubicarNavegacion);
     const dialog = document.createElement('dialog'); dialog.className = 'pt-foto-visor'; dialog.setAttribute('aria-label', 'Vista ampliada de la imagen');
     const header = document.createElement('div'); header.className = 'pt-visor-cabecera';
     const title = document.createElement('strong'); title.textContent = 'Vista previa de la imagen';
@@ -2365,6 +2279,28 @@ document.addEventListener('DOMContentLoaded', function () {
         image.src = photo.currentSrc || photo.src;
         if (!dialog.open) dialog.showModal();
     });
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const contenedor = document.querySelector('[data-observaciones-fotos]');
+    if (!contenedor) return;
+    const valores = JSON.parse(contenedor.dataset.valores || '{}');
+    function actualizarObservaciones() {
+        let maximo = 0;
+        document.querySelectorAll('input[name^="imagen_pagina"]').forEach(input => { maximo = Math.max(maximo, Number(input.value) || 1); });
+        Object.keys(valores).forEach(numero => { maximo = Math.max(maximo, Number(numero) || 0); });
+        for (let hoja = 1; hoja <= maximo; hoja++) {
+            if (contenedor.querySelector(`[data-hoja-observacion="${hoja}"]`)) continue;
+            const grupo = document.createElement('div'); grupo.className = 'input-group mt-2'; grupo.dataset.hojaObservacion = hoja;
+            grupo.innerHTML = `<span class="input-group-text">Hoja ${hoja}</span><textarea class="form-control" name="observaciones_fotos_hoja[${hoja}]" rows="2" placeholder="Observaciones de la hoja ${hoja}"></textarea>`;
+            contenedor.appendChild(grupo);
+            grupo.querySelector('textarea').value = valores[hoja] || valores[String(hoja)] || '';
+        }
+    }
+    actualizarObservaciones();
+    document.addEventListener('input', event => { if (event.target.name?.startsWith('imagen_pagina')) actualizarObservaciones(); });
+    document.addEventListener('change', event => { if (event.target.name?.startsWith('imagen_pagina')) actualizarObservaciones(); });
 });
 </script>
 @endsection

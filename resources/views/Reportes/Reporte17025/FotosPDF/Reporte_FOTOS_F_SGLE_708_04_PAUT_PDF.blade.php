@@ -1,6 +1,6 @@
 {{-- Preparacion de datos y funciones del documento --}}
 @php
-    /* PAG.4: plantilla autónoma del reporte fotográfico PT. */
+    /* PAG.4: plantilla autónoma del reporte fotográfico PAUT. */
     $g = $Detalles_Generales ?? [];
     $d = $Datos_Equipo ?? [];
     $escPt = fn($v) => e(is_scalar($v) ? (string) $v : '');
@@ -38,16 +38,16 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
             . '<img class="banda-superior" src="' . $recursosFormatoPt['superior'] . '">'
             . '<img class="logo-aico" src="' . $recursosFormatoPt['aico'] . '">'
             . '<div class="titulo-informe">Informe de Ensayo<br><em>Testing report</em><br>'
-            . '<span>Liquidos Penetrantes</span><br><em>Liquid Penetrant</em></div>'
+            . '<span>Ensayo de ultrasonido con arreglo de fase</span><br><em>Ultrasonic testing using phase array instrument</em></div>'
             . '<img class="logo-ema" src="' . $recursosFormatoPt['ema'] . '">'
             . '<div class="identificacion"><div class="codigo"><div class="numero-pagina-pt">Pág. '
             . $pagina . ' de ' . $totalPaginasPt
-            . '</div>F-SGLE-708-02 (PT) VER. 1</div><div class="numero-box">'
+            . '</div>F-SGLE-708-04 (PAUT) VER. 0</div><div class="numero-box">'
             . '<div class="numero-label">No. de Informe:<br><em>Number of report:</em></div>'
             . '<div class="numero-informe">' . $escPt($g['No_Reporte'] ?? '')
             . '</div></div></div></div>';
     };
-    $piePt = function ($hojaExcel) use ($textoPt, $piesExcelPt, $recursosFormatoPt) {
+    $piePt = function ($hojaExcel = 4) use ($textoPt, $piesExcelPt, $recursosFormatoPt) {
         return '<div class="pie-pt">' . $textoPt($piesExcelPt[$hojaExcel])
             . '</div><img class="banda-inferior" src="' . $recursosFormatoPt['inferior'] . '">';
     };
@@ -97,12 +97,12 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
             $lineas[] = $linea;
         }
         if (count($lineas) * 6.48 > $alto + 0.01) {
-            throw new \RuntimeException("El campo «{$campo}» no cabe en el espacio disponible del informe PT a 6 pt.");
+            throw new \RuntimeException("El campo «{$campo}» no cabe en el espacio disponible del informe PAUT a 6 pt.");
         }
         $renderizarLinea = function ($linea) use ($fragmentosPt) {
             $html = '';
             foreach ($fragmentosPt($linea) as $fragmento) {
-                // Times-Roman no incluye estos caracteres; conservar sólo sus glifos en una fuente serif Unicode.
+                // Times-Roman no incluye estos caracteres; conservar solo sus glifos en una fuente serif Unicode.
                 $html .= preg_match('/[^\x{0000}-\x{00FF}]/u', $fragmento)
                     ? '<span style="font-family:DejaVu Serif, serif">' . e($fragmento) . '</span>'
                     : e($fragmento);
@@ -116,7 +116,7 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>F-SGLE-708-02 (PT) — {{ $g['No_Reporte'] ?? '' }}</title>
+    <title>F-SGLE-708-04 (PAUT) - {{ $g['No_Reporte'] ?? '' }}</title>
     {{-- Bloque de estilos del documento --}}
     <style>
         @page {
@@ -422,6 +422,10 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
         .pagina-fotos-pt .foto-marco img {
             max-width:228pt;
         }
+        /* Una foto de fila completa puede usar todo el ancho disponible. */
+        .pagina-fotos-pt .fotografias td.foto-celda-ancha .foto-marco img {
+            max-width:468pt;
+        }
         .pagina-fotos-pt .foto-marco img.foto-contenida {
             display:block;
             margin:0 auto;
@@ -461,85 +465,121 @@ Documento Controlado, prohibida su reproducción parcial o total sin autorizaci�
     </style>
 </head>
 {{-- Bloque de contenido del documento --}}
-<body>
     @foreach($paginasFotosPt as $fotosPaginaPt)
         @php
             $paginaPt = $paginaInicialFotosPt + $loop->index;
             $grupoFotoPt = $loop->index;
+            $numeroHojaFotoPt = collect($fotosPaginaPt)->pluck('pagina')->filter(fn ($numero) => (int) $numero > 1)->min() ?: ($grupoFotoPt + 1);
+            $observacionHojaFotoPt = $d['OBSERVACIONES_FOTOS'][$numeroHojaFotoPt] ?? $d['Observaciones_Fotos'] ?? $d['Observaciones'] ?? '';
+
+            $personalizadoPt = collect($fotosPaginaPt)->contains(fn ($f) => ($f['posicion'] ?? 'automatico') !== 'automatico' || ($f['tamano'] ?? 'normal') === 'ancho');
+            if ($personalizadoPt) {
+                $filasFotosPt = [];
+                $parPt = [];
+                foreach ($fotosPaginaPt as $indiceFotoPt => $fotoPt) {
+                    $posicionPt = $fotoPt['posicion'] ?? 'automatico';
+                    if (($fotoPt['tamano'] ?? 'normal') === 'ancho' || $posicionPt === 'fila-completa') {
+                        if ($parPt) {
+                            $filasFotosPt[] = $parPt;
+                            $parPt = [];
+                        }
+                        $filasFotosPt[] = [['indice' => $indiceFotoPt, 'colspan' => 2]];
+                        continue;
+                    }
+                    $parPt[] = ['indice' => $indiceFotoPt, 'colspan' => 1, 'pos' => $posicionPt];
+                    if (count($parPt) === 2) {
+                        if (str_ends_with($parPt[0]['pos'], 'derecha') || str_ends_with($parPt[1]['pos'], 'izquierda')) {
+                            $parPt = array_reverse($parPt);
+                        }
+                        $filasFotosPt[] = $parPt;
+                        $parPt = [];
+                    }
+                }
+                if ($parPt) {
+                    $filasFotosPt[] = $parPt;
+                }
+            } else {
+                $celdaPt = fn($i, $col = 1) => ['indice' => $i, 'colspan' => $col];
+                $filasFotosPt = match (true) {
+                    count($fotosPaginaPt) <= 1 => [[$celdaPt(0, 2)]],
+                    count($fotosPaginaPt) === 2 => [[$celdaPt(0), $celdaPt(1)]],
+                    count($fotosPaginaPt) === 3 => [[$celdaPt(0), $celdaPt(1)], [$celdaPt(2, 2)]],
+                    default => [[$celdaPt(0), $celdaPt(1)], [$celdaPt(2), $celdaPt(3)]],
+                };
+            }
+
+            // Con más de dos filas se reduce el marco para no invadir las firmas.
+            $altoMarcoPt = match (true) {
+                count($filasFotosPt) <= 2 => 150,
+                count($filasFotosPt) === 3 => 105,
+                default => 75,
+            };
+
+            // La altura de cada rótulo se calcula según las filas realmente armadas.
             $rotulosFotosPt = [];
-            $lineasFilasFotosPt = [0, 0];
-            for ($iFotoPt = 0; $iFotoPt < 4; $iFotoPt++) {
-                $comentarioFotoPt = $fotosPaginaPt[$iFotoPt]['comment'] ?? '';
-                $rotulosFotosPt[$iFotoPt] = $comentarioFotoPt !== ''
-                    ? $textoFijoP1($comentarioFotoPt, 200, 84, 6, 'Comentario foto ' . ($grupoFotoPt * 4 + $iFotoPt + 1))
-                    : '';
-                $lineasFilasFotosPt[intdiv($iFotoPt, 2)] = max(
-                    $lineasFilasFotosPt[intdiv($iFotoPt, 2)],
-                    $rotulosFotosPt[$iFotoPt] === '' ? 0 : substr_count($rotulosFotosPt[$iFotoPt], '<br>') + 1
-                );
+            $lineasFilasFotosPt = [];
+            foreach ($filasFotosPt as $iFilaPt => $filaPt) {
+                $lineasFilasFotosPt[$iFilaPt] = 0;
+                foreach ($filaPt as $c) {
+                    $i = $c['indice'];
+                    $comentarioPt = $fotosPaginaPt[$i]['comment'] ?? '';
+                    $rotulosFotosPt[$i] = $comentarioPt !== '' ? $textoFijoP1($comentarioPt, 200, 84, 6, 'Comentario foto ' . ($grupoFotoPt * 4 + $i + 1)) : '';
+                    $lineasPt = $rotulosFotosPt[$i] === '' ? 0 : substr_count($rotulosFotosPt[$i], '<br>') + 1;
+                    $lineasFilasFotosPt[$iFilaPt] = max($lineasFilasFotosPt[$iFilaPt], $lineasPt);
+                }
             }
             if (array_sum($lineasFilasFotosPt) > 13) {
-                throw new \RuntimeException('Los comentarios fotográficos de esta página PT no caben sin invadir las observaciones o firmas.');
+                throw new \RuntimeException('Los comentarios fotográficos de esta página no caben sin invadir las observaciones o firmas.');
             }
         @endphp
         <div class="hoja-pt pagina-fotos-pt">
             {!! $marcaPt !!}{!! $cabeceraPt($paginaPt) !!}
             <div class="cuerpo-pt">
                 <div class="seccion">Reporte fotográfico <em>(Photographic report)</em></div>
-                {{-- Registro fotografico --}}
                 <table class="fotografias">
-                    @for($filaFotoPt = 0; $filaFotoPt < 2; $filaFotoPt++)
+                    @foreach($filasFotosPt as $indiceFilaFotoPt => $filaFotoPt)
                         <tr class="fila-imagen">
-                            @for($colFotoPt = 0; $colFotoPt < 2; $colFotoPt++)
+                            @foreach($filaFotoPt as $celdaFotoPt)
                                 @php
-                                    $indiceFotoPt = $filaFotoPt * 2 + $colFotoPt;
-                                    $fotoPt = $fotosPaginaPt[$indiceFotoPt] ?? null;
-                                    $medidasFotoPt = !empty($fotoPt['path']) && is_file($fotoPt['path'])
-                                        ? @getimagesize($fotoPt['path'])
-                                        : false;
-                                    if ($medidasFotoPt && ($medidasFotoPt[0] <= 0 || $medidasFotoPt[1] <= 0)) {
-                                        $medidasFotoPt = false;
-                                    }
-                                    if ($medidasFotoPt) {
-                                        $escalaFotoPt = min(228 / $medidasFotoPt[0], 148 / $medidasFotoPt[1]);
-                                        $anchoFotoPt = $medidasFotoPt[0] * $escalaFotoPt;
-                                        $altoFotoPt = $medidasFotoPt[1] * $escalaFotoPt;
+                                    $fotoPt = $fotosPaginaPt[$celdaFotoPt['indice']] ?? null;
+                                    $existeFotoPt = !empty($fotoPt['path']) && is_file($fotoPt['path']);
+                                    $medidasFotoPt = $existeFotoPt ? @getimagesize($fotoPt['path']) : false;
+                                    $estiloFotoPt = '';
+                                    if ($medidasFotoPt && $medidasFotoPt[0] > 0 && $medidasFotoPt[1] > 0) {
+                                        $anchoMaximoPt = $celdaFotoPt['colspan'] === 2 ? 468 : 228;
+                                        $escalaPt = min($anchoMaximoPt / $medidasFotoPt[0], ($altoMarcoPt - 2) / $medidasFotoPt[1]);
+                                        $altoFotoPt = $medidasFotoPt[1] * $escalaPt;
+                                        $estiloFotoPt = 'width:' . ($medidasFotoPt[0] * $escalaPt) . 'pt; height:' . $altoFotoPt . 'pt; top:' . (($altoMarcoPt - $altoFotoPt) / 2) . 'pt;';
                                     }
                                 @endphp
-                                <td>
-                                    <div class="foto-marco">
-                                        @if(!empty($fotoPt['path']) && is_file($fotoPt['path']))
-                                            <img src="{{ $fotoPt['path'] }}" @if($medidasFotoPt) class="foto-contenida" style="width:{{ $anchoFotoPt }}pt; height:{{ $altoFotoPt }}pt; top:{{ (150 - $altoFotoPt) / 2 }}pt;" @endif alt="">
-                                        @else
-                                            <img class="foto-vacia" alt="" src="{{ public_path('images/Reportes17025/PT/foto-vacia.png') }}">
+                                <td @if($celdaFotoPt['colspan'] === 2) colspan="2" class="foto-celda-ancha" @endif>
+                                    <div class="foto-marco" style="height:{{ $altoMarcoPt }}pt">
+                                        @if($existeFotoPt)
+                                            <img src="{{ $fotoPt['path'] }}" @if($estiloFotoPt !== '') class="foto-contenida" style="{{ $estiloFotoPt }}" @endif alt="">
                                         @endif
                                     </div>
                                 </td>
-                            @endfor
+                            @endforeach
                         </tr>
                         <tr class="fila-rotulo">
-                            @for($colFotoPt = 0; $colFotoPt < 2; $colFotoPt++)
-                                @php
-                                    $indiceFotoPt = $filaFotoPt * 2 + $colFotoPt;
-                                @endphp
-                                <td>
-                                    <div class="contenido-rotulo" style="height:{{ 7 + max(1, $lineasFilasFotosPt[$filaFotoPt]) * 6.48 }}pt">
-                                        <div class="foto-rotulo">
-                                            @if($rotulosFotosPt[$indiceFotoPt] !== '')
-                                                <div class="foto-comentario">{!! $rotulosFotosPt[$indiceFotoPt] !!}</div>
-                                            @endif
-                                        </div>
+                            @foreach($filaFotoPt as $celdaFotoPt)
+                                <td @if($celdaFotoPt['colspan'] === 2) colspan="2" class="foto-celda-ancha" @endif>
+                                    <div class="contenido-rotulo" style="height:{{ 7 + max(1, $lineasFilasFotosPt[$indiceFilaFotoPt]) * 6.48 }}pt">
+                                        @if(($rotulosFotosPt[$celdaFotoPt['indice']] ?? '') !== '')
+                                            <div class="foto-comentario">{!! $rotulosFotosPt[$celdaFotoPt['indice']] !!}</div>
+                                        @endif
                                     </div>
                                 </td>
-                            @endfor
+                            @endforeach
                         </tr>
-                    @endfor
+                    @endforeach
                 </table>
                 <div class="seccion">Observaciones <em>(Remarks)</em></div>
-                <div class="observaciones">{!! $textoFijoP1($d['Observaciones_Fotos'] ?? $d['Observaciones'] ?? '', 502, 63, 6, 'Observaciones fotográficas') !!}</div>
+                <div class="observaciones">{!! $textoFijoP1($observacionHojaFotoPt, 502, 63, 6, 'Observaciones fotográficas hoja ' . $numeroHojaFotoPt) !!}</div>
             </div>
-            {!! $firmasPt(true) !!}{!! $piePt(4) !!}
+            {!! $firmasPt() !!}{!! $piePt() !!}
         </div>
     @endforeach
 </body>
 </html>
+
