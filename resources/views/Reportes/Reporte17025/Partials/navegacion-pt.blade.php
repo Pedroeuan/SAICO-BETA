@@ -1,7 +1,9 @@
+{{-- Botón flotante para desplazarse al inicio o al final del formulario PAUT. --}}
+{{-- Se oculta al imprimir y se mantiene alineado con el formulario. --}}
 <script>
 // Mismo botón y comportamiento de navegación usados en los formularios IM.
 document.addEventListener('DOMContentLoaded', function () {
-    const formulario = document.getElementById('F-SGLE-708-02-PT');
+    const formulario = document.getElementById('F-SGLE-708-04-PAUT') || document.getElementById('F-SGLE-708-02-PT');
     if (!formulario || document.getElementById('navegacion-formulario-0402')) return;
 
     const boton = document.createElement('button');
@@ -21,7 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const borde = (formulario.closest('.card') || formulario).getBoundingClientRect();
         const limiteDerecho = document.documentElement.clientWidth - 50;
         boton.style.left = Math.max(8, Math.min(borde.right + 10, limiteDerecho)) + 'px';
-        boton.style.top = Math.max(100, Math.min(borde.top + 16, window.innerHeight - 58)) + 'px';
+        boton.style.top = '454px';
         const recorrido = Math.max(0, caja.height - window.innerHeight);
         subir = recorrido > 0 && -caja.top > recorrido / 2;
         boton.textContent = subir ? '↑' : '↓';
