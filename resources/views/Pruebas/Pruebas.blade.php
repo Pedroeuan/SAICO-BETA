@@ -27,6 +27,22 @@
 
 @section('content')
 @include('Reportes.Reporte17025.Partials.tabs')
+@php
+    $tituloApartado = match (request('categoria')) {
+        'im' => ['Integridad mecánica', 'Servicios de integridad mecánica'],
+        '17025' => ['Laboratorio de ensayos', 'Pruebas no destructivas'],
+        default => ['Pruebas no destructivas', 'Servicios de pruebas no destructivas'],
+    };
+    $colorApartado = match (request('categoria')) {
+        'im' => '#0070C0',
+        '17025' => '#198754',
+        default => '#C04040',
+    };
+@endphp
+<style>
+    .titulo-servicios17025 { margin:18px 0 22px; text-align:center; font-size:25px; font-weight:700; text-transform:uppercase; }
+    .titulo-servicios17025 span { font-size:20px; font-weight:500; }
+</style>
 @if(request('categoria') === '17025')
     @php
         $servicios17025 = [
@@ -36,9 +52,10 @@
             ['ULTRASONIDO', 'ULTRASONIDO', 'ULTRASONIDO.svg'],
         ];
     @endphp
+    <h2 class="titulo-servicios17025" style="color:{{ $colorApartado }}">{{ $tituloApartado[0] }}<br><span>{{ $tituloApartado[1] }}</span></h2>
     <style>
         .services17025-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; padding-bottom:32px; }
-        .service17025-card { display:block; background:#C04040; color:white; text-decoration:none; transition:transform .3s ease; }
+        .service17025-card { display:block; background:{{ $colorApartado }}; color:white; text-decoration:none; transition:transform .3s ease; }
         .service17025-card:hover { transform:scale(1.03); color:white; text-decoration:none; }
         .service17025-card:focus-visible { outline:3px solid #0869ad; outline-offset:4px; }
         @media(max-width:991px) { .services17025-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -49,7 +66,7 @@
             <a class="service17025-card" href="{{ route('Seleccion.Servicios.Pruebas', ['categoria' => '17025', ($codigo === 'ULTRASONIDO' ? 'servicio17025' : 'formato17025') => $codigo]) }}">
                 <svg width="100%" height="200" role="img" aria-label="{{ $nombre }} — {{ $codigo }}" viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg">
                     <title>{{ $nombre }} — {{ $codigo }}</title>
-                    <rect width="100%" height="100%" fill="#C04040" />
+                    <rect width="100%" height="100%" fill="{{ $colorApartado }}" />
                     <image href="{{ asset('images/Menu Servicios SVG/' . $imagen) }}" x="10%" y="8%" width="80%" height="68%" />
                     <text x="50%" y="88%" fill="white" font-size="18" font-weight="bold" text-anchor="middle">
                         @if(str_starts_with($nombre, 'ULTRASONIDO CON '))
@@ -64,6 +81,7 @@
         @endforeach
     </div>
 @else
+<h2 class="titulo-servicios17025" style="color:{{ $colorApartado }}">{{ $tituloApartado[0] }}<br><span>{{ $tituloApartado[1] }}</span></h2>
 <div class="row">
     @if(request('categoria') === 'im')
         <div class="col-sm-6 col-lg-4 mb-3">

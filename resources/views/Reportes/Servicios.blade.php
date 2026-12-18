@@ -49,6 +49,13 @@
 
 @section('content')
 @include('Reportes.Reporte17025.Partials.tabs')
+@php
+    $colorServicioSeleccionado = match (request('categoria')) {
+        'im' => '#0070C0',
+        '17025' => '#198754',
+        default => '#C04040',
+    };
+@endphp
 <h3 align="center">SELECCIÓN DE PRUEBA, NORMA O CODIGO Y FORMATO</h3>
 <br>
                 <section class="content">
@@ -125,7 +132,7 @@
                                                 role="img" aria-label="IMAGEN DE LA PRUEBA" 
                                                 focusable="false" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                                                 <title>IMAGEN DE LA PRUEBA</title>
-                                                <rect width="100%" height="100%" fill="#C04040"></rect>
+                                                <rect width="100%" height="100%" fill="{{ $colorServicioSeleccionado }}"></rect>
                                                 <image id="pruebaImagen" href="{{ asset('images/Menu Servicios SVG/FOCO_BLANCO.svg') }}" x="10%" y="10%" width="80%" height="70%" alt="Imagen de la prueba" />
                                                 <text id="pruebaTexto" x="50%" y="95%" fill="white" font-size="20" text-anchor="middle" font-weight="bold">IMAGEN DE LA PRUEBA</text>
                                             </svg>
@@ -200,6 +207,7 @@
     const formatoNombreLabel = document.getElementById('formatoNombre');
     const formatoNombrePersonalizadoInput = document.getElementById('formatoNombrePersonalizado');
     const lblNormaCodigo = document.getElementById('lblNormaCodigo');
+    const colorServicioSeleccionado = @json($colorServicioSeleccionado);
 
     // Lista de pruebas que necesitan el color azul
     const pruebasAzul = [
@@ -264,11 +272,14 @@
         const pruebaNombre = selectedOption.dataset.text;
 
         // Cambia el color según la prueba seleccionada y Nombre o codigo/Procedimiento
-        if (pruebasAzul.includes(pruebaNombre)) {
+        if (colorServicioSeleccionado === '#198754') {
+            pruebaRect.setAttribute("fill", colorServicioSeleccionado);
+            lblNormaCodigo.textContent = "Norma o Código";
+        } else if (pruebasAzul.includes(pruebaNombre)) {
             pruebaRect.setAttribute("fill", "#0070C0"); // Azul
             lblNormaCodigo.textContent = "Procedimiento";
         } else {
-            pruebaRect.setAttribute("fill", "#C04040"); // Color original
+            pruebaRect.setAttribute("fill", colorServicioSeleccionado);
             lblNormaCodigo.textContent = "Norma o Código";
         }
 

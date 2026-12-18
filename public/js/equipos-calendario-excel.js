@@ -1,9 +1,9 @@
-/**
+﻿/**
  * Genera un XLSX anual con JSZip, ya cargado por las pantallas de inventario.
  * No escribe en la BD. Los estados son una instantánea al descargar el libro.
  * Las hojas, relaciones, dibujos y estilos siguen la estructura OOXML de Excel.
  */
-window.exportarCalendarioEquipos = async ({ anio, eventos, estado, titulo, logoUrl }) => {
+window.exportarCalendarioEquipos = async ({ anio, iso = 'todas', eventos, estado, titulo, logoUrl }) => {
     if (!window.JSZip) throw new Error('JSZip no disponible');
     let logo = null;
     if (logoUrl) {
@@ -20,12 +20,12 @@ window.exportarCalendarioEquipos = async ({ anio, eventos, estado, titulo, logoU
     const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     // Exportar el año completo, independientemente de los filtros visuales de la pantalla.
-    const datos = eventos.filter(e => e.fecha && Number(e.fecha.slice(0, 4)) === anio).sort((a,b) => a.fecha.localeCompare(b.fecha) || String(a.numero).localeCompare(String(b.numero)));
+    const datos = eventos.filter(e => e.fecha && Number(e.fecha.slice(0, 4)) === anio && (iso === 'todas' || String(e.iso || '') === iso)).sort((a,b) => a.fecha.localeCompare(b.fecha) || String(a.numero).localeCompare(String(b.numero)));
     const estiloEstado = list => list.some(e => estado(e) === 'Vencido') ? 4 : list.some(e => estado(e) === 'Próximo a vencer') ? 5 : list.length ? 6 : 3;
     const filas = new Map(), altos = new Map(), merges = [], enlaces = [];
     const poner = (r,c,v,s=0,h=25) => { if (!filas.has(r)) filas.set(r,[]); filas.get(r).push(cell(r,c,v,s)); altos.set(r,Math.max(altos.get(r)||0,h)); };
     const banda = (r,c,fin,v,s,h) => { poner(r,c,v,s,h); merges.push(`${col(c)}${r}:${col(fin)}${r}`); };
-    banda(1,0,logo?17:22,`SAICO  /  CALENDARIO ANUAL ${anio}`,7,46);
+    banda(1,0,logo?17:22,`SAICO  /  CALENDARIO ANUAL ${anio}  /  ACREDITACIÓN ${iso === 'todas' ? '9001 + 17025' : iso}`,7,46);
     banda(2,0,logo?17:22,titulo,1,30);
     if(logo){poner(1,18,'',0,46);merges.push('S1:W2');}
     [[`${datos.length}\nACTIVIDADES PROGRAMADAS`,8],[`${datos.filter(e=>estado(e)==='Vencido').length}\nVENCIDAS`,9],[`${datos.filter(e=>estado(e)==='Próximo a vencer').length}\nPRÓXIMAS A VENCER`,10],[`${datos.filter(e=>estado(e)==='Vigente').length}\nVIGENTES`,11]].forEach(([v,s],i)=>banda(4,i*6,Math.min(i*6+4,22),v,s,58));
@@ -49,12 +49,12 @@ window.exportarCalendarioEquipos = async ({ anio, eventos, estado, titulo, logoU
         }
         banda(r+8,c,c+6,`${datos.filter(e=>e.fecha.startsWith(p)).length} actividades programadas`,2,25);
     }
-    const hoja=(body,widths,mergeList,filter='',zoom=90)=>`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="${ns}"><sheetPr><tabColor rgb="FF123F79"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="${zoom}"><pane ySplit="${filter?5:8}" topLeftCell="A${filter?6:9}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${filter}<mergeCells count="${mergeList.length}">${mergeList.map(v=>`<mergeCell ref="${v}"/>`).join('')}</mergeCells>${!filter && enlaces.length ? `<hyperlinks>${enlaces.join('')}</hyperlinks>` : ''}<printOptions horizontalCentered="1" verticalCentered="${filter?0:1}"/><pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" paperSize="8" fitToWidth="1" fitToHeight="${filter?0:1}"/><headerFooter><oddFooter>&amp;LSAICO · ${anio}&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter><ignoredErrors><ignoredError sqref="${filter?`A6:I${Math.max(6,datos.length+5)}`:'A1:W48'}" numberStoredAsText="1"/></ignoredErrors>${logo ? '<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdLogo"/>' : ''}</worksheet>`;
+    const hoja=(body,widths,mergeList,filter='',zoom=90)=>`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="${ns}"><sheetPr><tabColor rgb="FF123F79"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="${zoom}"><pane ySplit="${filter?5:8}" topLeftCell="A${filter?6:9}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${filter}<mergeCells count="${mergeList.length}">${mergeList.map(v=>`<mergeCell ref="${v}"/>`).join('')}</mergeCells>${!filter && enlaces.length ? `<hyperlinks>${enlaces.join('')}</hyperlinks>` : ''}<printOptions horizontalCentered="1" verticalCentered="${filter?0:1}"/><pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" paperSize="8" fitToWidth="1" fitToHeight="${filter?0:1}"/><headerFooter><oddFooter>&amp;LSAICO · ${anio}&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter><ignoredErrors><ignoredError sqref="${filter?`A6:J${Math.max(6,datos.length+5)}`:'A1:W48'}" numberStoredAsText="1"/></ignoredErrors>${logo ? '<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdLogo"/>' : ''}</worksheet>`;
     const calendario=hoja([...filas].sort((a,b)=>a[0]-b[0]).map(([r,c])=>`<row r="${r}" ht="${altos.get(r)}" customHeight="1">${c.join('')}</row>`).join(''),Array.from({length:23},(_,i)=>i===7||i===15?2.5:7.5),merges);
-    const cab=['Fecha','ID / Económico','Nombre del equipo','Actividad','Estado','Marca','Modelo','Serie','Certificado'];
-    const registros=[cab,...datos.map(e=>[e.fecha,e.numero,e.nombre,e.tipo,estado(e),e.marca,e.modelo,e.serie,e.certificado])];
+    const cab=['Fecha','Acreditación','ID / Económico','Nombre del equipo','Actividad','Estado','Marca','Modelo','Serie','Certificado'];
+    const registros=[cab,...datos.map(e=>[e.fecha,e.iso || 'Sin acreditación',e.numero,e.nombre,e.tipo,estado(e),e.marca,e.modelo,e.serie,e.certificado])];
     const row=(r,c,h)=>`<row r="${r}" ht="${h}" customHeight="1">${c}</row>`;
-    const detalle=hoja(row(1,cell(1,0,`SAICO  /  ACTIVIDADES ${anio}`,7),44)+row(2,cell(2,0,titulo,1),30)+row(3,cell(3,0,`${datos.length} actividades · Filtra por columna · Estados calculados al exportar`,2),26)+registros.map((v,i)=>row(i+5,v.map((x,c)=>cell(i+5,c,x,!i?1:c===4?estiloEstado([datos[i-1]]):i%2?12:13)).join(''),i?44:32)).join(''),[16,22,48,22,24,22,24,25,30],logo?['A1:G1','A2:G2','H1:I2','A3:I3']:['A1:I1','A2:I2','A3:I3'],`<autoFilter ref="A5:I${registros.length+4}"/>`,85);
+    const detalle=hoja(row(1,cell(1,0,`SAICO  /  ACTIVIDADES ${anio}  /  ACREDITACIÓN ${iso === 'todas' ? '9001 + 17025' : iso}`,7),44)+row(2,cell(2,0,titulo,1),30)+row(3,cell(3,0,`${datos.length} actividades · Filtra por columna · Estados calculados al exportar`,2),26)+registros.map((v,i)=>row(i+5,v.map((x,c)=>cell(i+5,c,x,!i?1:c===5?estiloEstado([datos[i-1]]):i%2?12:13)).join(''),i?44:32)).join(''),[16,14,22,48,22,24,22,24,25,30],logo?['A1:H1','A2:H2','I1:J2','A3:J3']:['A1:J1','A2:J2','A3:J3'],`<autoFilter ref="A5:J${registros.length+4}"/>`,85);
     // Los índices de estos estilos se usan al construir celdas: mantener su orden.
     const specs = [
         ['FFFFFF',0,'left',0], ['123F79',1,'left',2], ['F1F4F8',0,'center',0], ['FFFFFF',3,'center',1],

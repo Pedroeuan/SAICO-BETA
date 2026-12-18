@@ -1749,6 +1749,13 @@
 <script src="{{ asset('js/notificaciones.js') }}"></script>
 <script src="{{ asset('js/Alta_Equipos.js') }}"></script>
 <script>
+// 9001 sigue siendo el valor inicial, pero el alta de Equipos permite seleccionar 17025.
+document.querySelectorAll('#equiposForm select[name="ISO"]').forEach(function (select) {
+    const seleccionado = select.value || '9001';
+    select.removeAttribute('readonly');
+    select.innerHTML = '<option value="9001">9001</option><option value="17025">17025</option>';
+    select.value = seleccionado === '17025' ? '17025' : '9001';
+});
 
 
 document.getElementById('btnImportar').addEventListener('click', function () {

@@ -2115,6 +2115,13 @@
 <script src="{{ asset('js/Edit_Equipos.js') }}"></script>
 
 <Script>
+// La acreditación pertenece al equipo y puede corregirse al editarlo.
+document.querySelectorAll('#equiposForm select[name="ISO"]').forEach(function (select) {
+    const seleccionado = select.value || '{{ optional($generalConISO)->NombreISO ?? '9001' }}';
+    select.removeAttribute('readonly');
+    select.innerHTML = '<option value="9001">9001</option><option value="17025">17025</option>';
+    select.value = seleccionado === '17025' ? '17025' : '9001';
+});
 
 </script>
 @endsection

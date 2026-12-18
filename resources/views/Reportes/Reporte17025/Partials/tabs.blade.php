@@ -54,7 +54,7 @@
     <a style="--category-color:#0070C0" href="{{ route('Menu.Servicios', ['categoria' => 'im']) }}" class="{{ request('categoria') === 'im' ? 'active' : '' }}" @if(request('categoria') === 'im') aria-current="page" @endif>
         <i class="fas fa-microscope" aria-hidden="true"></i> IM
     </a>
-    <a style="--category-color:#C04040" href="{{ route('Menu.Servicios', ['categoria' => '17025']) }}" class="{{ request('categoria') === '17025' ? 'active' : '' }}" @if(request('categoria') === '17025') aria-current="page" @endif>
+    <a style="--category-color:#198754" href="{{ route('Menu.Servicios', ['categoria' => '17025']) }}" class="{{ request('categoria') === '17025' ? 'active' : '' }}" @if(request('categoria') === '17025') aria-current="page" @endif>
         <i class="fas fa-flask" aria-hidden="true"></i> 17025
     </a>
 </nav>

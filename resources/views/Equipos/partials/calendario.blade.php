@@ -30,6 +30,7 @@
                 'modelo' => $equipoCalendario->Modelo,
                 'serie' => $equipoCalendario->Serie,
                 'tipo' => $etiquetaCalendario,
+                'iso' => optional($equipoCalendario->ISO)->NombreISO,
                 'ultima' => $fechaValida(optional($certificadoEquipo)->{'Fecha_' . $campoCalendario}),
                 'fecha' => $fechaValida(optional($certificadoEquipo)->{'Prox_fecha_' . $campoCalendario}),
                 'certificado' => optional($certificadoEquipo)->No_certificado,
@@ -1213,8 +1214,9 @@ figcaption{
         </div>
     </div>
     <div id="equipo-cal-panel" hidden>
-        <div class="equipo-cal-encabezado"><div><span class="equipo-cal-marca">EQUIPOS</span><h3>Agenda de {{ $modoCalendario === 'mantenimiento' ? 'mantenimientos' : 'calibraciones y verificaciones' }}</h3></div><i class="far fa-calendar-alt" aria-hidden="true"></i></div>
+        <div class="equipo-cal-encabezado"><div><span class="equipo-cal-marca">EQUIPOS · ACREDITACIÓN <strong id="equipo-cal-norma-label">9001</strong></span><h3>Agenda de {{ $modoCalendario === 'mantenimiento' ? 'mantenimientos' : 'calibraciones y verificaciones' }}</h3></div><i class="far fa-calendar-alt" aria-hidden="true"></i></div>
         <div class="equipo-cal-filtros">
+            <label>Acreditación <select id="equipo-cal-iso" class="form-control"><option value="9001">9001</option><option value="17025">17025</option><option value="todas">Todas</option></select></label>
             <label>Vista del calendario <select id="equipo-cal-periodo" class="form-control"><option value="mes">Mensual</option><option value="anio">Año completo</option></select></label>
             <label>Año <select id="equipo-cal-anio" class="form-control"></select></label>
             <label>Mes y año <input type="month" id="equipo-cal-mes" class="form-control"></label>

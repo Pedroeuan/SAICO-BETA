@@ -7,6 +7,7 @@
     const mes = document.getElementById('equipo-cal-mes');
     const anioFiltro = document.getElementById('equipo-cal-anio');
     const periodo = document.getElementById('equipo-cal-periodo');
+    const filtroIso = document.getElementById('equipo-cal-iso');
     const anual = document.getElementById('equipo-cal-anual');
     const buscar = document.getElementById('equipo-cal-buscar');
     const filtroEstado = document.getElementById('equipo-cal-estado');
@@ -38,7 +39,7 @@
         identidad.append(nodo('span', evento.numero, 'equipo-detalle-numero'), titulo);
         contenido.replaceChildren(identidad);
         const datos = nodo('dl', '', 'equipo-detalle-datos');
-        for (const [titulo, valor] of Object.entries({Tipo: evento.tipo, Marca: evento.marca, Modelo: evento.modelo, Serie: evento.serie, 'Última fecha': formato(evento.ultima), 'Próxima fecha': formato(evento.fecha), Estado: estado(evento), Certificado: evento.certificado})) {
+        for (const [titulo, valor] of Object.entries({Acreditación: evento.iso || 'Sin acreditación', Tipo: evento.tipo, Marca: evento.marca, Modelo: evento.modelo, Serie: evento.serie, 'Última fecha': formato(evento.ultima), 'Próxima fecha': formato(evento.fecha), Estado: estado(evento), Certificado: evento.certificado})) {
             const campo = nodo('div', '', 'equipo-detalle-campo');
             if (titulo === 'Estado' || titulo === 'Próxima fecha') campo.classList.add('equipo-detalle-destacado');
             campo.append(nodo('dt', titulo), nodo('dd', valor || 'Sin dato'));
@@ -123,13 +124,14 @@
         if (!/^\d{4}-\d{2}$/.test(mes.value)) return;
         const [anio, numeroMes] = mes.value.split('-').map(Number);
         const esAnual = periodo.value === 'anio';
+        document.getElementById('equipo-cal-norma-label').textContent = filtroIso.value === 'todas' ? '9001 / 17025' : filtroIso.value;
         anioFiltro.value = String(anio);
         mes.closest('label').hidden = esAnual;
         grid.parentElement.hidden = esAnual;
         anual.hidden = !esAnual;
         document.getElementById('equipo-cal-titulo').textContent = esAnual ? `Año ${anio}` : new Date(anio, numeroMes - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
         const termino = buscar.value.trim().toLocaleLowerCase('es');
-        const filtrados = eventos.filter(e => `${e.numero} ${e.nombre} ${e.serie} ${e.marca} ${e.modelo}`.toLocaleLowerCase('es').includes(termino) && (!filtroEstado.value || estado(e) === filtroEstado.value));
+        const filtrados = eventos.filter(e => (filtroIso.value === 'todas' || String(e.iso || '') === filtroIso.value) && `${e.numero} ${e.nombre} ${e.serie} ${e.marca} ${e.modelo}`.toLocaleLowerCase('es').includes(termino) && (!filtroEstado.value || estado(e) === filtroEstado.value));
         const delMes = filtrados.filter(e => e.fecha && e.fecha.slice(0, 7) === mes.value);
         const delAnio = filtrados.filter(e => e.fecha && e.fecha.slice(0, 4) === String(anio));
         anual.replaceChildren();
@@ -199,7 +201,7 @@
     anioFiltro.value = String(hoy.getFullYear());
     anioFiltro.addEventListener('change', () => { mes.value = `${anioFiltro.value}-${mes.value.slice(5)}`; render(); });
     periodo.addEventListener('change', render);
-    [mes, filtroEstado].forEach(e => e.addEventListener('change', render));
+    [mes, filtroEstado, filtroIso].forEach(e => e.addEventListener('change', render));
     buscar.addEventListener('input', render);
     document.getElementById('equipo-cal-hoy').addEventListener('click', () => { mes.value = mesActual; periodo.value = 'mes'; render(); });
     for (const [id, cambio] of [['equipo-cal-anterior', -1], ['equipo-cal-siguiente', 1]]) {
@@ -214,11 +216,12 @@
         });
     }
     document.getElementById('equipo-cal-cerrar').addEventListener('click', () => dialog.close());
+    filtroIso.value = '9001';
     // La exportación recibe todos los eventos; el exportador selecciona el año completo.
     document.getElementById('equipo-cal-excel').addEventListener('click', async function () {
         this.disabled = true;
         try {
-            await window.exportarCalendarioEquipos({ anio: Number(anioFiltro.value), eventos, estado, titulo: root.querySelector('.equipo-cal-encabezado h3').textContent, logoUrl: root.dataset.logo });
+            await window.exportarCalendarioEquipos({ anio: Number(anioFiltro.value), iso: filtroIso.value, eventos, estado, titulo: root.querySelector('.equipo-cal-encabezado h3').textContent, logoUrl: root.dataset.logo });
         } catch (error) {
             console.error('No se pudo exportar el calendario', error);
             window.alert('No se pudo generar el Excel. Recarga la página e inténtalo nuevamente.');
