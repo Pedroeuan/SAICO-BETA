@@ -89,6 +89,10 @@
 @endsection
 
 @section('content')
+<br>
+<br>
+<br>
+
 <section class="content-header">
     <div class="container-fluid">
         <h1>Generador de estimación</h1>
