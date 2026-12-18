@@ -28,12 +28,7 @@
 
         const abrir = (blob) => {
             const objeto = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = objeto;
-            a.download = 'reporte_' + reporteId + '.pdf';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
+            window.location.href = objeto;
             setTimeout(() => URL.revokeObjectURL(objeto), 60000);
             document.getElementById('spinner').style.display = 'none';
             document.getElementById('titulo').textContent = 'PDF listo';
