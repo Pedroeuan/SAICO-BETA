@@ -106,7 +106,7 @@
     <div class="container-fluid">
         <div class="card card-primary">
             <div class="card-header">
-                <h3 class="card-title">Datos de la estimación</h3>
+                <h3 class="card-title">Generador de estimación</h3>
             </div>
 
             <form id="formEstimacion" action="{{ route('OC.Generadorstore') }}" method="POST">
